@@ -22,6 +22,7 @@ from pathlib import Path
 from core import estructura_ops, mcp_deshacer, partidas_ops as ops
 from core.config import ESTADOS_PROYECTO_NOMBRE, puede_editar
 from core.mcp_esquemas import REPORTES_DOCX, REPORTES_XLSX
+from core.config import MONEDA_FALLBACK
 
 
 #: Qué permiso pide cada escritura que no es de «presupuesto»/«cronograma».
@@ -149,7 +150,7 @@ class Operaciones:
         finally:
             conn.rollback()
         return {"dry_run": True, "saved": False,
-                "currency": proy.get('moneda') or 'Soles',
+                "currency": proy.get('moneda') or MONEDA_FALLBACK,
                 "direct_cost": {"before": t0['cd'], "after": t1['cd']},
                 "total": {"before": t0['total'], "after": t1['total']},
                 "predecessors_removed": quitadas,
@@ -228,7 +229,7 @@ class Operaciones:
              "client": r['cliente'] or '', "location": r['ubicacion'] or '',
              "site_manager": r['administrador'] or '',
              "state": r['estado'] or 'elaboracion',
-             "currency": r['moneda'] or 'Soles',
+             "currency": r['moneda'] or MONEDA_FALLBACK,
              "modified": r['modificado_en']} for r in filas]}
 
     def project_info(self, project_id: int):
@@ -254,7 +255,7 @@ class Operaciones:
             "location": p.get('ubicacion') or '', "state": est,
             "cost_date": p.get('costo_al') or '', "term_days": p.get('plazo'),
             "start_date": p.get('fecha_inicio') or '',
-            "currency": p.get('moneda') or 'Soles',
+            "currency": p.get('moneda') or MONEDA_FALLBACK,
             "workday_hours": p.get('jornada_laboral') or 8,
             "editable": {k: puede and puede_editar(est, k) for k in
                          ('presupuesto', 'pie', 'specs', 'cronograma')},
@@ -326,7 +327,7 @@ class Operaciones:
                 "description": p['descripcion'], "unit": p['unidad'] or '',
                 "performance": p['rendimiento'] or 0,
                 "workday_hours": proy.get('jornada_laboral') or 8,
-                "currency": proy.get('moneda') or 'Soles',
+                "currency": proy.get('moneda') or MONEDA_FALLBACK,
                 "unit_price": p['precio_unitario'] or 0,
                 "by_type": tipos,
                 "resources": [
@@ -426,7 +427,7 @@ class Operaciones:
                     **({"effective_pct": round(100 * x['valor'] / t['cd'], 2)}
                        if x['tipo'] == 'rubro' and t['cd'] else
                        {"pct": x['pct']})} for x in lineas]
-        return {"project_id": project_id, "currency": p.get('moneda') or 'Soles',
+        return {"project_id": project_id, "currency": p.get('moneda') or MONEDA_FALLBACK,
                 "direct_cost": t['cd'], "footer": pie, "total": t['total'],
                 "titles": [{"item_id": i['partida']['id'],
                             "item": i['partida']['item'],
@@ -548,7 +549,7 @@ class Operaciones:
         from core.database import get_config, get_db
         from core.paises import impuesto, indirectos_defecto
         self._puede_escribir()
-        moneda = currency or get_config('moneda_defecto', 'Soles')
+        moneda = currency or get_config('moneda_defecto', 'Dólares')
         if currency and currency not in monedas():
             raise ErrorMCP(f"moneda desconocida: {currency!r}; las hay: "
                            + ", ".join(sorted(monedas())))
@@ -587,7 +588,7 @@ class Operaciones:
 
     @staticmethod
     def _solo_estructura(proy: dict, eleccion: str | None, hace_falta: bool) -> bool:
-        if (proy.get('moneda') or 'Soles') == 'Soles':
+        if (proy.get('moneda') or MONEDA_FALLBACK) == 'Soles':
             return eleccion == 'structure_only'
         if hace_falta and eleccion is None:
             raise ErrorMCP(
@@ -1520,7 +1521,7 @@ class Operaciones:
                [{"name": n, "value": round(t[k] or 0, 2)} for n, k in
                 (("Gastos generales", 'gf'), ("Utilidad", 'utilidad'),
                  ("Subtotal", 'subtotal'), ("Impuesto", 'igv'))])
-        moneda = p.get('moneda') or 'Soles'
+        moneda = p.get('moneda') or MONEDA_FALLBACK
         por_sub: dict = {}
         titulos, partidas = [], []
         for i in items:
@@ -2177,7 +2178,7 @@ class Operaciones:
                          balance=round(presup[rid] - otros.get(rid, 0)
                                        - (f['cantidad'] or 0), 2))
             lineas.append(d)
-        moneda = proy.get('moneda') or 'Soles'
+        moneda = proy.get('moneda') or MONEDA_FALLBACK
         res = dict(self._cabecera_req(q), project_id=pid,
                    project={"name": proy['nombre'],
                             "location": proy.get('ubicacion') or '',

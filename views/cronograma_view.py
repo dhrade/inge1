@@ -55,6 +55,7 @@ from utils.i18n import N_, tr
 from utils.icons import qss_icon_url
 from utils.theme import nivel_fg as _nivel_fg
 from utils.pantalla import acotar_a_pantalla
+from core.config import MONEDA_FALLBACK
 
 
 # ── Paleta consistente con proyecto_view.py ────────────────────────────────
@@ -123,7 +124,7 @@ class CronogramaView(QWidget):
         super().__init__(parent)
         self.pid       = pid
         self._proy     = proyecto
-        self._moneda   = proyecto.get('moneda', 'Soles')
+        self._moneda   = proyecto.get('moneda', MONEDA_FALLBACK)
         self._on_back  = on_back
         self._on_editar = on_editar   # abre «Editar proyecto» (para cambiar el plazo)
         self._build_ui()

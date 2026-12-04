@@ -6,7 +6,7 @@
 
 Corre con:  QT_QPA_PLATFORM=offscreen venv/bin/python3 tests/test_perfil_pais.py
 
-Sin país guardado todo se comporta como Perú (nadie ve cambios hasta elegir).
+Sin país guardado todo se comporta como Ecuador (Presupuesto Ec).
 Con Colombia: COP, NIT, IVA 19 % en proyectos nuevos, sin autocompletado
 UBIGEO y el mapa en Bogotá.
 Usa una COPIA temporal del seed.
@@ -43,26 +43,27 @@ def _borrar_pais():
     conn = d.get_db()
     conn.execute("DELETE FROM configuracion WHERE clave IN ('pais',"
                  " 'etiqueta_id_tributaria', 'impuesto_nombre', 'impuesto_pct')")
-    conn.execute("UPDATE configuracion SET valor='Soles' WHERE clave='moneda_defecto'")
+    conn.execute("UPDATE configuracion SET valor='Dólares' WHERE clave='moneda_defecto'")
     conn.commit()
     conn.close()
 
 
-def test_sin_pais_todo_es_como_antes():
+def test_sin_pais_todo_es_ecuador():
     _borrar_pais()
     assert paises.pais_configurado() is None
-    assert paises.es_peru()
+    assert paises.pais_actual() == 'EC'
+    assert not paises.es_peru()
     assert paises.etiqueta_tributaria() == 'RUC'
-    assert paises.impuesto() == ('IGV', 18.0)
-    assert paises.nombre_rubro_impuesto() == 'IGV (18%)'
+    assert paises.impuesto() == ('IVA', 15.0)
+    assert paises.nombre_rubro_impuesto() == 'IVA (15%)'
 
 
 def test_la_deteccion_solo_propone_paises_latinoamericanos():
     assert paises.detectar_pais('CO') == 'CO'
     assert paises.detectar_pais('BO') == 'BO'
-    assert paises.detectar_pais('ES') == 'PE'     # sistema en es_ES
-    assert paises.detectar_pais('US') == 'PE'     # sistema en en_US
-    assert paises.detectar_pais('') == 'PE'
+    assert paises.detectar_pais('ES') == 'EC'     # sistema en es_ES
+    assert paises.detectar_pais('US') == 'EC'     # sistema en en_US
+    assert paises.detectar_pais('') == 'EC'
 
 
 def test_cada_pais_usa_una_moneda_que_existe():

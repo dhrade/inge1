@@ -50,7 +50,7 @@ datas = [
     # Licencia OFL de Roboto Condensed: viaja junto a la fuente (OFL §2).
     ('resources/fonts/*.txt',                'resources/fonts'),
     ('resources/styles/*.qss',               'resources/styles'),
-    ('presupuestos_seed.db',                 '.'),
+    ('presupuesto_ec_seed.db',               '.'),
     ('ingepresupuesto-icon.svg',             '.'),
     # Base UBIGEO del Perú (INEI) para autocompletar la ubicación.
     ('resources/ubigeo_peru.json',           'resources'),

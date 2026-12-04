@@ -35,6 +35,7 @@ from core.pdf_reports import (
     _png_donut_bytes, _clean_costo_al, strip_titulo_memoria,
     MO_COLOR, MAT_COLOR, EQ_COLOR, SC_COLOR,
 )
+from core.config import MONEDA_FALLBACK
 
 
 # ── Helpers de estilo ───────────────────────────────────────────────────────
@@ -631,7 +632,7 @@ def generar_word_resumen_ejecutivo(pid: int, archivo: str, sub=None) -> str:
     if sub is not None:             # un solo sub-presupuesto (#77)
         from core import reporte_sub as _RS
         items, totales, proy = _RS.aplicar(pid, proy, items, sub)
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
 
     doc = Document()
@@ -812,7 +813,7 @@ def generar_word_resumen_ejecutivo(pid: int, archivo: str, sub=None) -> str:
                 _cell_border(c, 'bottom', sz=2, color='F1F5F9')
 
     # Monto en letras: el de la fila del total recién impresa (issue #56)
-    letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or 'Soles')
+    letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or MONEDA_FALLBACK)
     p_letras = doc.add_paragraph()
     p_letras.paragraph_format.space_before = Pt(8)
     r_l = p_letras.add_run(f"Son: {letras}.")

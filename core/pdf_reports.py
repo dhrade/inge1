@@ -139,6 +139,7 @@ FORMATO_CLAVES = {
 # Excel del Presupuesto lo pintaba de naranja oscuro por su cuenta (Marco:
 # «en el PDF aparece negro y en Excel de otro color»).
 from utils.theme import NIVEL_FG as _NIVEL_FG_TEMA, NIVEL_MAX as N_NIVELES  # noqa: E402
+from core.config import MONEDA_FALLBACK
 
 ESQUEMAS_FABRICA = {
     'clasico':   {'nombre': 'Clásico', 'sub': '#1F2A38',
@@ -957,7 +958,7 @@ def _html_meta_proyecto(proy: dict) -> str:
         ("Costo al",       proy.get('costo_al') or '—'),
         ("Plazo",          f"{proy.get('plazo') or 0} días calendario"),
         ("Modalidad",      proy.get('modalidad') or 'Contrata'),
-        ("Moneda",         f"{proy.get('moneda') or 'Soles'} ({_moneda_simbolo(proy.get('moneda') or 'Soles')})"),
+        ("Moneda",         f"{proy.get('moneda') or MONEDA_FALLBACK} ({_moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)})"),
     ]
     body = "".join(
         f'<tr><td class="k">{escape(k)}</td><td class="v">{escape(str(v))}</td></tr>'
@@ -1140,7 +1141,7 @@ def _filas_separador(tipo, n_col: int) -> list:
 def _html_presupuesto(pid: int, proy: dict, items: list, totales: dict, *,
                      incluir_meta=True, todo_costo=False,
                      extracto=False, rotulo_subtotal: str = '') -> str:
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     _o_hp, _od_hp, _os_hp = _brand_colors()
 
@@ -1424,7 +1425,7 @@ def _html_presupuesto(pid: int, proy: dict, items: list, totales: dict, *,
 
     # Monto total en letras — debajo del pie, alineado a la derecha. Sale de
     # la fila del total que se acaba de imprimir (issue #56).
-    total_letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or 'Soles')
+    total_letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or MONEDA_FALLBACK)
     parts.append('<p style="margin-top:18pt">&nbsp;</p>')
     parts.append(
         f'<p align="right" style="margin-top:0;font-style:italic;'
@@ -1444,7 +1445,7 @@ def _html_presupuesto_por_formula(pid: int, proy: dict, items: list) -> str:
     subtotal de costo directo, y al final un cuadro con lo que pesa cada una.
     Lo piden los expedientes técnicos en Perú (PowerCost lo tiene)."""
     from core import formula_polinomica as fp
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     col = colores_titulos()[0]
     formulas = fp.listar_formulas(pid, crear=False) or [
@@ -1528,7 +1529,7 @@ _ACU_TIPO_COLOR = {'MO': MO_COLOR, 'MAT': MAT_COLOR,
 @con_moneda_del_proyecto
 def _html_acus(pid: int, proy: dict, items: list) -> str:
     o, od, _os = _brand_colors()
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     conn = get_db()
 
@@ -2832,7 +2833,7 @@ def _html_cronograma_curva_s(pid: int, proy: dict, items: list, *,
                               escala: str = 'semana') -> str:
     """Curva S — avance acumulado en % a lo largo del tiempo."""
     from core.cronograma import distribuir_ventanas, ventanas_periodos
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     plazo = int(proy.get('plazo') or 30)
     cron = _cargar_cronograma_data(pid)
@@ -3340,7 +3341,7 @@ def _html_cronograma_adquisiciones_legacy(pid: int, proy: dict, items: list, *,
     al nuevo formato mediante _html_cronograma_adquisiciones."""
     o, od, _os = _brand_colors()
     from core.cronograma import distribuir_periodos
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     plazo = int(proy.get('plazo') or 30)
     cron = _cargar_cronograma_data(pid)
@@ -3760,7 +3761,7 @@ def _html_insumos_bloque(pid: int, proy: dict, insumos: list) -> str:
     """Cuerpo del reporte de insumos para un conjunto ya resuelto de
     recursos (todo el proyecto o los de un sub-presupuesto)."""
     o, od, _os = _brand_colors()
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
 
     from core import temas
@@ -4142,7 +4143,7 @@ def _html_gastos_generales(pid: int, proy: dict, totales: dict) -> str:
     componen el pie del presupuesto."""
     o, od, _os = _brand_colors()
     from core.pie import pie_efectivo
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     cd  = totales.get('cd', 0) or 0
 
@@ -4284,7 +4285,7 @@ def _html_gastos_generales(pid: int, proy: dict, totales: dict) -> str:
 @con_moneda_del_proyecto
 def _html_resumen_ejecutivo(pid: int, proy: dict, items: list, totales: dict) -> str:
     o, od, _os = _brand_colors()
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dec = get_decimales_ppto()
     conn = get_db()
     if proy.get('_sub_filtro'):     # un solo sub-presupuesto (#77)
@@ -4447,7 +4448,7 @@ def _html_resumen_ejecutivo(pid: int, proy: dict, items: list, totales: dict) ->
     )
     # Monto total escrito en letras (formato peruano de obras): el de la
     # fila del total que se acaba de imprimir (issue #56).
-    total_letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or 'Soles')
+    total_letras = _monto_en_letras(pie_rows[-1][1], proy.get('moneda') or MONEDA_FALLBACK)
     parts.append(
         f'<p style="margin-top:6pt;font-style:italic;color:{SLATE_700};'
         f' font-size:9pt">Son: {escape(total_letras)}.</p>'
@@ -6345,7 +6346,7 @@ class _PdfRenderer:
         # En lugar de "Moneda", mostrar el Monto Total del proyecto
         # (la moneda ya queda implícita en el símbolo del monto).
         y = y_after_title + 60
-        sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+        sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
         dec = get_decimales_ppto()
         monto_total_txt = "—"
         try:
@@ -7727,7 +7728,7 @@ def _html_valorizacion(val: dict, proy: dict, filas: list, resumen: dict) -> str
     Acumulado · Saldo por partida, con subtotales de título y fila TOTAL.
     Reusa las clases CSS de `table.data` (mismo look que el resto de reportes).
     """
-    sym = _moneda_simbolo(proy.get('moneda') or 'Soles')
+    sym = _moneda_simbolo(proy.get('moneda') or MONEDA_FALLBACK)
     dm = get_decimales_metrado()
     dp = get_decimales_ppto()
     _o, _od, _os = _brand_colors()

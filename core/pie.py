@@ -200,7 +200,8 @@ def lineas_por_defecto(proy) -> list[tuple]:
     Colombia usa AIU con IVA sobre la utilidad, Brasil un solo BDI, el resto
     gastos generales + utilidad + impuesto; un complemento puede traer otras."""
     from core import paises
-    igv = proy['igv_pct'] if proy['igv_pct'] is not None else 18.0
+    igv = (proy['igv_pct'] if proy['igv_pct'] is not None
+           else paises.impuesto()[1])
     datos = {'gastos_generales': proy['gf_pct'] or 10.0,
              'utilidad': proy['utilidad_pct'] or 5.0, 'impuesto': igv}
     nombre, rubro = paises.impuesto()[0], paises.nombre_rubro_impuesto(igv)

@@ -29,6 +29,7 @@ from widgets.num_item import NumItem
 from utils.formatting import fmt, fecha_local
 from utils.session import get_ultimo_proyecto, set_ultimo_proyecto
 from utils.i18n import tr, N_
+from core.config import MONEDA_FALLBACK
 
 # ── Label con elipsis en múltiples líneas ────────────────────────────────────
 
@@ -415,7 +416,7 @@ def _mostrar_menu_proyecto(pid: int, pos, parent,
     nombre  = row['nombre'] or tr("Proyecto {pid}").format(pid=pid)
     es_fav  = bool(row['favorito'])
     estado  = row['estado'] or 'elaboracion'
-    moneda  = row['moneda'] or 'Soles'
+    moneda  = row['moneda'] or MONEDA_FALLBACK
 
     menu = QMenu(parent)
 
@@ -1593,7 +1594,7 @@ class _ListView(QWidget):
         for r, row in enumerate(rows):
             pid    = row['id']
             es_fav = bool(row.get('favorito'))
-            moneda = row.get('moneda', 'Soles')
+            moneda = row.get('moneda', MONEDA_FALLBACK)
             estado = row.get('estado') or 'elaboracion'
             bg_e, fg_e, lbl_e = ESTADO_COLOR.get(estado, ("#F0F1F2", SLATE_300, estado))
             lbl_e = tr(lbl_e)
@@ -2523,9 +2524,9 @@ class DashboardView(QWidget):
             mod = row.get('modificado_en') or row.get('creado_en') or ''
             cached = self._tot_cache.get(pid)
             if cached and cached[0] == mod:
-                totales[pid] = fmt(cached[1], row.get('moneda', 'Soles'))
+                totales[pid] = fmt(cached[1], row.get('moneda', MONEDA_FALLBACK))
             else:
-                faltan.append((pid, mod, row.get('moneda', 'Soles')))
+                faltan.append((pid, mod, row.get('moneda', MONEDA_FALLBACK)))
 
         # Conteo de partidas-hoja: UNA query agregada para todos los modos
         try:

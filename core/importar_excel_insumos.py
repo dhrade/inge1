@@ -374,7 +374,7 @@ class Opciones:
     tipo_fijo: str | None = None           # 'MAT' para toda una lista de materiales
     cantidad_en_unidad: bool = False
     quitar_impuesto: bool = False
-    impuesto_pct: float = 18.0
+    impuesto_pct: float = 15.0
     omitir_sin_precio: bool = True
     prefijo: str = ''
     # Por qué se propuso cada cosa (para explicárselo al usuario).

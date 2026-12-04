@@ -20,6 +20,7 @@ from core.database import get_db, get_config
 from core import requerimientos as REQ
 from core.ai_specs import _llamar_ia
 from core.prompts_ia import instrucciones_tdr
+from core.config import MONEDA_FALLBACK
 
 _PLAZO_UNIDAD = {'dias': 'días calendario', 'meses': 'meses'}
 _TIPO_TXT = {'mat': 'ADQUISICIÓN DE BIENES / MATERIALES',
@@ -41,7 +42,7 @@ def _moneda_simbolo(proyecto_id: int) -> tuple[str, str]:
                          (proyecto_id,)).fetchone()
     finally:
         conn.close()
-    m = (r['moneda'] if r else '') or 'Soles'
+    m = (r['moneda'] if r else '') or MONEDA_FALLBACK
     return (m, 'US$' if 'olar' in m or 'USD' in m.upper() else 'S/')
 
 

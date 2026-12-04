@@ -15,6 +15,7 @@ Proveedores soportados:
 import threading
 
 from core.database import get_db, get_config, set_config
+from core.config import MONEDA_FALLBACK
 
 
 # ── Detección de proveedor ─────────────────────────────────────────────────
@@ -938,7 +939,7 @@ def generar_memoria_descriptiva(proyecto_id: int, prompt_extra: str = None,
                 or '  (estructura aún sin títulos de nivel 1)')
     # Resumen de costos = el del PIE de presupuesto (rubros activos: GG,
     # Supervisión, Expediente Técnico, Liquidación, IGV…) + monto en letras.
-    moneda = proyecto['moneda'] or 'Soles'
+    moneda = proyecto['moneda'] or MONEDA_FALLBACK
     try:
         from core.pdf_reports import (_build_pie_rows, _monto_en_letras,
                                        _moneda_simbolo)
@@ -1696,7 +1697,7 @@ Cliente: {p['cliente'] or '—'}
 Ubicación: {p['ubicacion'] or '—'}
 Modalidad: {p['modalidad'] or 'Contrata'}
 Jornada laboral: {p['jornada_laboral'] or 8} h/día
-Moneda: {p['moneda'] or 'Soles'}
+Moneda: {p['moneda'] or MONEDA_FALLBACK}
 {_bloque_notas}
 PARTIDAS: {n_partidas_total} en total · {n_sin_spec} sin especificaciones técnicas
 INSUMOS (consolidado): {n_mo} MO · {n_mat} MAT · {n_eq} EQ

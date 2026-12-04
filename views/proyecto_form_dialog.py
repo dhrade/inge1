@@ -16,6 +16,7 @@ from core.database import get_db, _recalcular_pu
 from models.usuario import Usuario
 from utils.formatting import parse_num
 from utils.i18n import tr
+from core.config import MONEDA_FALLBACK
 
 
 class ProyectoFormDialog(QDialog):
@@ -158,7 +159,7 @@ class ProyectoFormDialog(QDialog):
         self.inp_ubic.setText(p.get('ubicacion', '') or '')
         self.inp_sub.setText(p.get('sub_presupuesto', '') or '')
         self.inp_costo_al.setText(p.get('costo_al', '') or '')
-        idx = self.cmb_moneda.findData(p.get('moneda', 'Soles'))
+        idx = self.cmb_moneda.findData(p.get('moneda', MONEDA_FALLBACK))
         if idx >= 0:
             self.cmb_moneda.setCurrentIndex(idx)
         idx = self.cmb_estado.findData(p.get('estado', 'elaboracion'))

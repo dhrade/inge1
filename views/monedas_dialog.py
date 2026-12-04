@@ -41,7 +41,7 @@ def moneda_en_uso(nombre: str) -> int:
                          (nombre,)).fetchone()[0]
     finally:
         conn.close()
-    if get_config('moneda_defecto', 'Soles') == nombre:
+    if get_config('moneda_defecto', 'Dólares') == nombre:
         n += 1
     return int(n)
 

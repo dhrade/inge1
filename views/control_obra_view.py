@@ -39,6 +39,7 @@ import core.almacen as ALM
 import core.curva_s as CS
 import core.clasificador as clasificador
 import core.ai_requerimientos as AR
+from core.config import MONEDA_FALLBACK
 
 
 def _dir_reportes() -> str:
@@ -654,7 +655,7 @@ class _ValorizacionesPanel(QWidget):
         # Editable solo si la valorización está abierta Y la obra «En ejecución».
         abierta = (resumen.get('estado') == 'abierta') and _co_editable(self._proy)
         dm = get_decimales_metrado()
-        moneda = self._proy.get('moneda', 'Soles')
+        moneda = self._proy.get('moneda', MONEDA_FALLBACK)
 
         # Profundidad jerárquica = puntos del ítem relativos al más superficial
         # (igual que el presupuesto) → sangría de la descripción.
@@ -819,7 +820,7 @@ class _ValorizacionesPanel(QWidget):
             self.tbl_total.setColumnWidth(c, self.tbl.columnWidth(c))
 
     def _pintar_resumen(self, resumen):
-        moneda = self._proy.get('moneda', 'Soles')
+        moneda = self._proy.get('moneda', MONEDA_FALLBACK)
         pct = resumen.get('pct_fisico', 0) or 0
         self.lbl_resumen.setText(
             tr("Avance físico: {pct:.2f}%    ·    "
@@ -910,7 +911,7 @@ class _ValorizacionesPanel(QWidget):
         # seguir apuntando a la misma fila de la tabla.
         filas = self._expandir_subs(filas)
         dm = get_decimales_metrado()
-        moneda = self._proy.get('moneda', 'Soles')
+        moneda = self._proy.get('moneda', MONEDA_FALLBACK)
         def money(v):
             return fmt_num(v, moneda)
         self.tbl.blockSignals(True)
@@ -4502,7 +4503,7 @@ class _CurvaSRealPanel(QWidget):
         return f"{v:.1f}%" if v is not None else ""
 
     def _mon(self, v):
-        return fmt_num(v, self._proy.get('moneda', 'Soles')) if v is not None else ""
+        return fmt_num(v, self._proy.get('moneda', MONEDA_FALLBACK)) if v is not None else ""
 
     def _fila_curva(self, r, idx=None):
         row = self.tbl.rowCount()

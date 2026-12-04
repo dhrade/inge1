@@ -1151,7 +1151,7 @@ def guardar_importacion(info: dict, partidas_data: list, acus_data: dict = None,
         (info.get('nombre') or 'Proyecto importado', info.get('cliente', ''),
          info.get('ubicacion', ''), info.get('sub_presupuesto', ''),
          info.get('costo_al', ''),
-         info.get('moneda') or get_config('moneda_defecto', 'Soles') or 'Soles',
+         info.get('moneda') or get_config('moneda_defecto', 'Dólares') or 'Dólares',
          gf_def, util_def, impuesto()[1])
     )
     pid = cur.lastrowid

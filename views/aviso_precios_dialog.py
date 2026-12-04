@@ -16,6 +16,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QCheckBox, QMessageBox
 
 from utils.i18n import tr
+from core.config import MONEDA_FALLBACK
 
 CON_PRECIOS = 'con_precios'
 SOLO_ESTRUCTURA = 'solo_estructura'
@@ -31,7 +32,7 @@ def moneda_de_proyecto(pid: int) -> str:
             "SELECT moneda FROM proyectos WHERE id=?", (pid,)).fetchone()
     finally:
         conn.close()
-    return (row['moneda'] if row else None) or 'Soles'
+    return (row['moneda'] if row else None) or MONEDA_FALLBACK
 
 
 def preguntar_precios(parent, moneda: str) -> str | None:
@@ -39,7 +40,7 @@ def preguntar_precios(parent, moneda: str) -> str | None:
 
     En soles no pregunta nada: los precios son de ahí. Si el usuario marcó
     «No volver a preguntar», devuelve la opción que eligió aquella vez."""
-    if (moneda or 'Soles') == 'Soles':
+    if (moneda or MONEDA_FALLBACK) == 'Soles':
         return CON_PRECIOS
     qs = QSettings("ingePresupuestos", "avisos")
     recordada = qs.value(_QS_CLAVE, "")

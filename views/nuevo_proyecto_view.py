@@ -21,6 +21,7 @@ from models.usuario import Usuario
 from utils.i18n import N_, tr
 from utils.icons import icon, icon_colored
 from utils.pantalla import acotar_a_pantalla
+from core.config import MONEDA_FALLBACK
 
 # ── Paleta Elementary ─────────────────────────────────────────────────────────
 BLUE_500  = "#F37329"
@@ -771,7 +772,7 @@ class NuevoProyectoView(QWidget):
 
         grid.addWidget(_label(tr("Moneda")), 3, 2)
         self.cmb_moneda = _cmb([(m, m) for m in monedas()])
-        _moneda_def = get_config('moneda_defecto', 'Soles')
+        _moneda_def = get_config('moneda_defecto', MONEDA_FALLBACK)
         _idx_mon = self.cmb_moneda.findData(_moneda_def)
         if _idx_mon >= 0:
             self.cmb_moneda.setCurrentIndex(_idx_mon)
@@ -1163,7 +1164,7 @@ class NuevoProyectoView(QWidget):
                      self.inp_sub, self.inp_grupo):
             _inp.setCursorPosition(0)
 
-        idx = self.cmb_moneda.findData(p.get('moneda', 'Soles'))
+        idx = self.cmb_moneda.findData(p.get('moneda', MONEDA_FALLBACK))
         if idx >= 0: self.cmb_moneda.setCurrentIndex(idx)
 
         idx = self.cmb_estado.findData(p.get('estado', 'elaboracion'))
@@ -1217,7 +1218,7 @@ class NuevoProyectoView(QWidget):
         self.inp_costo_al.setText(QDate.currentDate().toString('dd/MM/yyyy'))
         self.inp_grupo.clear()
         self.txt_notas.mostrar_ghost()
-        _moneda_def = get_config('moneda_defecto', 'Soles')
+        _moneda_def = get_config('moneda_defecto', MONEDA_FALLBACK)
         _idx_mon = self.cmb_moneda.findData(_moneda_def)
         self.cmb_moneda.setCurrentIndex(_idx_mon if _idx_mon >= 0 else 0)
         self.cmb_estado.setCurrentIndex(0)

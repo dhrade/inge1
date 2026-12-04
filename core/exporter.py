@@ -17,6 +17,7 @@ from core.database import (get_db, calcular_totales, get_acu_items, get_decimale
 from utils.formatting import (
     ITEM_TRAMOS_POR_LINEA, con_moneda_del_proyecto, fmt as _fmt_moneda, fmt_doc,
     fmt_pct, monto_en_letras, separadores)
+from core.config import MONEDA_FALLBACK
 
 # Fuente Inter (variable) empaquetada con la app — un solo .ttf que
 # contiene todos los pesos y variantes (italic en su propio archivo).
@@ -1340,7 +1341,7 @@ def exportar_acus(proyecto_id, sub=None):
     # Símbolo de moneda + decimales
     try:
         from core.pdf_reports import _moneda_simbolo
-        sym = _moneda_simbolo(proyecto['moneda'] or 'Soles')
+        sym = _moneda_simbolo(proyecto['moneda'] or MONEDA_FALLBACK)
     except Exception:
         sym = 'S/'
 
@@ -1407,7 +1408,7 @@ def exportar_acus(proyecto_id, sub=None):
             bloques += [TextBlock(f_reg, '   ·   Rendimiento: '),
                         TextBlock(f_bold, rend_txt)]
         bloques += [TextBlock(f_reg, '   ·   Costo Unit.: '),
-                    TextBlock(f_bold, _fmt_moneda(cu, proyecto['moneda'] or 'Soles'))]
+                    TextBlock(f_bold, _fmt_moneda(cu, proyecto['moneda'] or MONEDA_FALLBACK))]
         meta_rich = CellRichText(*bloques)
         # PRE-aplicar mismo fill que la fila del item (acu-head card) en todas
         # las cols antes de mergear — sin esto el bg solo queda en col 1 y se
@@ -1723,7 +1724,7 @@ def exportar_insumos(proyecto_id, por_sub: bool = False, sub=None):
         # Símbolo moneda
         try:
             from core.pdf_reports import _moneda_simbolo
-            sym = _moneda_simbolo(proyecto['moneda'] or 'Soles')
+            sym = _moneda_simbolo(proyecto['moneda'] or MONEDA_FALLBACK)
         except Exception:
             sym = 'S/'
 

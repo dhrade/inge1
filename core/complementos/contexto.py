@@ -18,6 +18,7 @@ from types import MappingProxyType
 from core.mcp_operaciones import ErrorMCP, Operaciones
 from utils.i18n import tr
 from ingepresupuestos import api
+from core.config import MONEDA_FALLBACK
 
 
 class OperacionesComplemento(Operaciones):
@@ -161,7 +162,7 @@ def presupuesto(pid: int, usuario, complemento: str | None = None) -> api.Presup
         plazo_dias=int(proy.get('plazo') or 0),
         jornada=float(proy.get('jornada_laboral') or 8),
         estado=proy.get('estado') or 'elaboracion',
-        moneda=moneda(proy.get('moneda') or 'Soles'),
+        moneda=moneda(proy.get('moneda') or MONEDA_FALLBACK),
         decimales=get_decimales_ppto(), partidas=tuple(partidas),
         pie=tuple(api.LineaPie(x['nombre'], x['codigo'] or '', x['tipo'],
                                x['pct'] or 0.0, x['valor'],

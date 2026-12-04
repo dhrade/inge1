@@ -22,14 +22,14 @@ El pie por defecto y los indirectos de un país también van aquí (`pie`,
 `indirectos`); sin ellos rige el general. Los complementos activos añaden o
 reemplazan países (`todos()`); `PAISES` es solo lo de fábrica.
 
-Sin la clave `pais` todo se comporta como Perú: a quien ya usaba el programa
-no le cambia nada hasta que elija otro país.
+Sin la clave `pais` todo se comporta como Ecuador (Presupuesto Ec): moneda
+Dólares, RUC, IVA 15 %. La base inicial ya trae `pais = EC`.
 """
 from __future__ import annotations
 
 import json
 
-PAIS_DEFECTO = 'PE'
+PAIS_DEFECTO = 'EC'
 
 
 def _l(codigo, nombre, tipo, pct=0.0, *, activo=True, mostrar_pct=True) -> dict:
@@ -68,6 +68,17 @@ PIE_BDI = [
     _l('SUB', 'Subtotal',   'subtotal', 0),
     _l('IGV', '{impuesto}', 'pct_sub',  'impuesto'),
 ]
+# Ecuador: costos indirectos (gastos generales y administración) y utilidad como
+# % del costo directo, subtotal y IVA sobre el subtotal. «Imprevistos» queda
+# disponible pero apagado. Los porcentajes son valores de partida: cada proyecto
+# los ajusta (Parámetros del proyecto) y no son un mínimo legal.
+PIE_ECUADOR = [
+    _l('GG',   'Costos Indirectos', 'rubro',    'gastos_generales'),
+    _l('IMP',  'Imprevistos',       'pct_cd',   0.0, activo=False),
+    _l('UTIL', 'Utilidad',          'pct_cd',   'utilidad'),
+    _l('SUB',  'Subtotal',          'subtotal', 0),
+    _l('IGV',  '{impuesto_pct}',    'pct_sub',  'impuesto'),
+]
 INDIRECTOS_GENERAL = (10.0, 5.0)     # gastos generales %, utilidad %
 
 # iso: nombre, moneda (clave de config.MONEDAS), etiqueta tributaria,
@@ -78,7 +89,7 @@ INDIRECTOS_GENERAL = (10.0, 5.0)     # gastos generales %, utilidad %
 PAISES: dict[str, dict] = {
     'PE': dict(nombre='Perú',                 moneda='Soles',             id='RUC',  imp=('IGV', 18.0),   centro=(-12.0464, -77.0428)),
     'CO': dict(nombre='Colombia',             moneda='Pesos Colombianos', id='NIT',  imp=('IVA', 19.0),   centro=(4.7110, -74.0721), pie=PIE_AIU),
-    'EC': dict(nombre='Ecuador',              moneda='Dólares',           id='RUC',  imp=('IVA', 15.0),   centro=(-0.1807, -78.4678)),
+    'EC': dict(nombre='Ecuador',              moneda='Dólares',           id='RUC',  imp=('IVA', 15.0),   centro=(-0.1807, -78.4678), pie=PIE_ECUADOR),
     'BO': dict(nombre='Bolivia',              moneda='Bolivianos',        id='NIT',  imp=('IVA', 13.0),   centro=(-16.4897, -68.1193)),
     # Brasil (issue #21): no hay un impuesto único de obra (ISS, PIS y COFINS van
     # dentro del BDI), así que la línea de impuesto queda en 0 % y editable.
@@ -176,7 +187,7 @@ def es_peru() -> bool:
 
 def detectar_pais(iso_sistema: str | None = None) -> str:
     """País que PROPONE la bienvenida (el usuario lo confirma): el del sistema
-    solo si es latinoamericano; si no, Perú. Muchos equipos vienen en español
+    solo si es latinoamericano; si no, Ecuador. Muchos equipos vienen en español
     de España o en inglés sin que el usuario viva allí —el de Marco está en
     `es_ES`—, y un «Guardar» sin mirar los dejaba en euros. España sigue en
     la lista para elegirla a mano."""

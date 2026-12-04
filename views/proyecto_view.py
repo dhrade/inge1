@@ -64,6 +64,7 @@ from utils import partidas_clipboard as _pclip
 from utils.theme import C as _C, nivel_fg as _nivel_fg, nivel_bg as _nivel_bg, NIVEL_MAX as _NIVEL_MAX
 from utils.formatting import ITEM_TRAMOS_POR_LINEA, separadores as _separadores
 from utils.pantalla import acotar_minimo
+from core.config import MONEDA_FALLBACK
 
 # Botones de alineación de Especificaciones y Memoria: (icono, tooltip, Qt).
 _ALINEACIONES_TEXTO = (
@@ -555,7 +556,7 @@ class _SeleccionarRecursoDialog(QDialog):
         row = conn.execute("SELECT moneda FROM proyectos WHERE id=?",
                            (self._proyecto_id,)).fetchone()
         conn.close()
-        return moneda_cfg((row and row['moneda']) or 'Soles')['simbolo']
+        return moneda_cfg((row and row['moneda']) or MONEDA_FALLBACK)['simbolo']
 
     def __init__(self, proyecto_id: int, recurso_id_excluir: int,
                  desc_origen: str, parent=None):
@@ -2179,7 +2180,7 @@ class ProyectoView(QWidget):
                          _dt.now().isoformat(timespec='seconds'))
         except Exception:
             pass
-        self._moneda  = self._proy.get('moneda', 'Soles')
+        self._moneda  = self._proy.get('moneda', MONEDA_FALLBACK)
         # Estado del proyecto + flags granulares por nivel (espejo del Flask
         # original):
         #   _ed_presupuesto → tree, ACU, metrados, sub-presupuestos
@@ -13198,7 +13199,7 @@ class ProyectoView(QWidget):
     def recargar_tras_edicion(self):
         """Llamado por MainWindow al volver del formulario de edición."""
         self._proy   = self._cargar_proyecto()
-        self._moneda = self._proy.get('moneda', 'Soles')
+        self._moneda = self._proy.get('moneda', MONEDA_FALLBACK)
         self.tree.setProperty('moneda', self._moneda)
         # Recalcular estado/banderas: un cambio de estado (p.ej. aprobado →
         # elaboración) debe desbloquear la edición y refrescar la pill SIN
@@ -13215,7 +13216,7 @@ class ProyectoView(QWidget):
         # salir y volver a entrar.
         if getattr(self, '_cron_view', None) is not None:
             self._cron_view._proy   = self._proy
-            self._cron_view._moneda = self._proy.get('moneda', 'Soles')
+            self._cron_view._moneda = self._proy.get('moneda', MONEDA_FALLBACK)
             if self._root_stack.currentWidget() is self._cron_view:
                 self._cron_view.cargar()
         # Igual para Control de Obra (lee moneda/estado del proyecto).

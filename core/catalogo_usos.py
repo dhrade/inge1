@@ -366,7 +366,7 @@ def mostrar_unidad(conn, unidad: str) -> None:
 # ── Empezar con base limpia ──────────────────────────────────────────────────
 def _ruta_seed() -> Path:
     from core.config import BASE_DIR
-    return Path(BASE_DIR) / 'presupuestos_seed.db'
+    return Path(BASE_DIR) / 'presupuesto_ec_seed.db'
 
 
 def _firmas_seed(seed: Path) -> tuple[set, set]:

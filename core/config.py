@@ -95,16 +95,17 @@ def get_product_icon_path() -> Path | None:
 
 def _sembrar_db_si_falta() -> None:
     """Primer arranque: si NO existe ``DB_PATH`` y SÍ existe la base semilla
-    ``BASE_DIR/presupuestos_seed.db`` (parte del producto, bundleada con
+    ``BASE_DIR/presupuesto_ec_seed.db`` (parte del producto, bundleada con
     PyInstaller), la copia al destino del usuario. Idempotente: si la BD
     del usuario ya existe, no hace nada (no sobrescribe sus datos).
 
-    Esto da al usuario una BD inicial con catálogos pre-cargados (INEI,
-    biblioteca CAPECO, etc.) en lugar de empezar con tablas vacías.
+    Esto da al usuario una BD inicial ya configurada para Ecuador (país, USD,
+    IVA) y sin datos de ejemplo de otros países. ``presupuestos_seed.db`` (la
+    base heredada) queda solo como dato de prueba de los tests.
     """
     if DB_PATH.exists():
         return
-    seed = BASE_DIR / "presupuestos_seed.db"
+    seed = BASE_DIR / "presupuesto_ec_seed.db"
     if not seed.exists():
         return
     try:
@@ -302,5 +303,9 @@ def monedas() -> dict:
     return {**MONEDAS, **monedas_propias()}
 
 
+#: Moneda cuando un proyecto no trae ninguna (Presupuesto Ec: dólares).
+MONEDA_FALLBACK = 'Dólares'
+
+
 def moneda_cfg(moneda: str) -> dict:
-    return monedas().get(moneda) or MONEDAS['Soles']
+    return monedas().get(moneda) or MONEDAS[MONEDA_FALLBACK]

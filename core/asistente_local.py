@@ -16,6 +16,7 @@ Componentes:
 from __future__ import annotations
 import random
 from core.database import get_db, calcular_totales
+from core.config import MONEDA_FALLBACK
 
 
 # ── ASCII Tux ─────────────────────────────────────────────────────────────────
@@ -353,7 +354,7 @@ def _simbolo(proyecto_id: int) -> str:
                          (proyecto_id,)).fetchone()
     finally:
         conn.close()
-    return moneda_cfg((r and r['moneda']) or 'Soles')['simbolo']
+    return moneda_cfg((r and r['moneda']) or MONEDA_FALLBACK)['simbolo']
 
 
 def analizar_proyecto(proyecto_id: int) -> str:
@@ -633,7 +634,7 @@ def totales_detalle(proyecto_id: int) -> str:
     pie, _ = pie_efectivo(conn, proyecto_id, cd)
     proy = conn.execute("SELECT moneda FROM proyectos WHERE id=?", (proyecto_id,)).fetchone()
     conn.close()
-    S = moneda_cfg((proy and proy['moneda']) or 'Soles')['simbolo']
+    S = moneda_cfg((proy and proy['moneda']) or MONEDA_FALLBACK)['simbolo']
 
     lineas = [TUX_TIP, "", "Totales del proyecto:", ""]
     lineas.append(f"  {'Costo Directo (CD)':28s} {S} {cd:>14,.2f}")

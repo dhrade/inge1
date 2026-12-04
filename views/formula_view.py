@@ -53,6 +53,7 @@ from utils.icons import icon
 # ── Paleta — aliases de tokens centralizados (utils/theme.py) ────────────────
 from utils.theme import C
 from utils.pantalla import acotar_a_pantalla
+from core.config import MONEDA_FALLBACK
 
 ORANGE       = C.brand
 ORANGE_DARK  = C.brand_hover
@@ -1162,7 +1163,7 @@ class FormulaView(QWidget):
         """Todos los índices de la obra con su incidencia, para tener el mapa."""
         IndicesDelProyectoDialog(
             self.pid, self._monomios,
-            self._proyecto_meta.get('moneda', 'Soles'),
+            self._proyecto_meta.get('moneda', MONEDA_FALLBACK),
             self._formula_id, self,
         ).exec()
 
@@ -1223,7 +1224,7 @@ class FormulaView(QWidget):
             ))
             return
 
-        moneda = self._proyecto_meta.get('moneda', 'Soles')
+        moneda = self._proyecto_meta.get('moneda', MONEDA_FALLBACK)
         cd = self._cd or sum(
             float(c.get('monto') or 0)
             for mm in self._monomios for c in (mm.get('componentes') or [])
@@ -1278,7 +1279,7 @@ class FormulaView(QWidget):
             return
         DesgloseIUDialog(
             self.pid, it.text(), nombre_it.text() if nombre_it else '',
-            self._proyecto_meta.get('moneda', 'Soles'),
+            self._proyecto_meta.get('moneda', MONEDA_FALLBACK),
             self._formula_id, self,
         ).exec()
 
@@ -1775,7 +1776,7 @@ class FormulaView(QWidget):
 
         m_orig = self._monomios[origen]
         comp = next(c for c in m_orig['componentes'] if c['codigo'] == codigo)
-        moneda = self._proyecto_meta.get('moneda', 'Soles')
+        moneda = self._proyecto_meta.get('moneda', MONEDA_FALLBACK)
         r = QMessageBox.question(
             self, tr("El índice ya está en otro monomio"),
             tr("«{nombre}» ({monto}) ya "
@@ -2000,7 +2001,7 @@ class FormulaView(QWidget):
         if not self._ius or not self._cd:
             self.lbl_pie_info.setText("")
             return
-        moneda = self._proyecto_meta.get('moneda', 'Soles')
+        moneda = self._proyecto_meta.get('moneda', MONEDA_FALLBACK)
         txt = tr("C.D. <b>{cd}</b> · <b>{n}</b> índices").format(
             cd=fmt(self._cd, moneda), n=len(self._ius))
         sin = getattr(self, '_monto_sin_indice', 0.0)

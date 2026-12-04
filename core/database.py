@@ -387,10 +387,10 @@ def init_db():
             plazo INTEGER DEFAULT 60,
             gf_pct REAL DEFAULT 10.0,
             utilidad_pct REAL DEFAULT 5.0,
-            igv_pct REAL DEFAULT 18.0,
+            igv_pct REAL DEFAULT 15.0,
             grupo_analisis TEXT DEFAULT '',
             jornada_laboral REAL DEFAULT 8.0,
-            moneda TEXT DEFAULT 'Soles',
+            moneda TEXT DEFAULT 'Dólares',
             modalidad TEXT DEFAULT 'Contrata',
             creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
@@ -770,7 +770,7 @@ def init_db():
     for col, ddl in [
         ('grupo_analisis',  "ALTER TABLE proyectos ADD COLUMN grupo_analisis TEXT DEFAULT ''"),
         ('jornada_laboral', "ALTER TABLE proyectos ADD COLUMN jornada_laboral REAL DEFAULT 8.0"),
-        ('moneda',          "ALTER TABLE proyectos ADD COLUMN moneda TEXT DEFAULT 'Soles'"),
+        ('moneda',          "ALTER TABLE proyectos ADD COLUMN moneda TEXT DEFAULT 'Dólares'"),
         ('modalidad',       "ALTER TABLE proyectos ADD COLUMN modalidad TEXT DEFAULT 'Contrata'"),
         ('grupo',           "ALTER TABLE partidas ADD COLUMN grupo TEXT DEFAULT ''"),
         ('es_hito',         "ALTER TABLE cronograma_partidas ADD COLUMN es_hito INTEGER DEFAULT 0"),

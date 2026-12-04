@@ -10,6 +10,7 @@ import unicodedata as _ud
 from contextlib import contextmanager as _contextmanager
 from contextvars import ContextVar as _ContextVar
 from core.config import moneda_cfg
+from core.config import MONEDA_FALLBACK
 
 
 def norm_busqueda(s: str) -> str:
@@ -19,7 +20,7 @@ def norm_busqueda(s: str) -> str:
     )
 
 
-def fmt_num(valor: float, moneda: str = 'Soles', decimales: int = 2) -> str:
+def fmt_num(valor: float, moneda: str = MONEDA_FALLBACK, decimales: int = 2) -> str:
     cfg = moneda_cfg(moneda)
     sep_miles = cfg['sep_miles']
     sep_dec   = cfg['sep_dec']
@@ -40,12 +41,12 @@ def moneda_defecto() -> str:
     proyecto y por eso no tienen moneda propia (issue #1)."""
     try:
         from core.database import get_config
-        return get_config('moneda_defecto', 'Soles') or 'Soles'
+        return get_config('moneda_defecto', MONEDA_FALLBACK) or MONEDA_FALLBACK
     except Exception:
-        return 'Soles'
+        return MONEDA_FALLBACK
 
 
-def fmt(valor: float, moneda: str = 'Soles', decimales: int = 2) -> str:
+def fmt(valor: float, moneda: str = MONEDA_FALLBACK, decimales: int = 2) -> str:
     cfg = moneda_cfg(moneda)
     sep_miles = cfg['sep_miles']
     sep_dec   = cfg['sep_dec']
@@ -505,7 +506,7 @@ def _moneda_de_args(args: dict) -> 'str | None':
                 f = conn.execute(sql, (args[nombre],)).fetchone()
             finally:
                 conn.close()
-            return (f['moneda'] or 'Soles') if f else None
+            return (f['moneda'] or MONEDA_FALLBACK) if f else None
     return None
 
 
@@ -587,10 +588,10 @@ def moneda_plural(moneda: str) -> str:
     """Nombre de la moneda para la línea «Son: … CON 00/100 <MONEDA>»."""
     return {
         'Dólares': 'DÓLARES AMERICANOS',
-    }.get(moneda or 'Soles', str(moneda or 'Soles').upper())
+    }.get(moneda or MONEDA_FALLBACK, str(moneda or MONEDA_FALLBACK).upper())
 
 
-def monto_en_letras(monto: float, moneda: str = 'Soles') -> str:
+def monto_en_letras(monto: float, moneda: str = MONEDA_FALLBACK) -> str:
     """'CIENTO OCHENTA Y UN MIL TRESCIENTOS CON 28/100 SOLES'.
 
     Única para todos los reportes. Parte del texto a dos decimales, el mismo
