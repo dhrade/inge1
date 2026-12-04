@@ -3423,5 +3423,7 @@
  "El proyecto no tiene planillas de acero.": "The project has no rebar schedules.",
  "Planilla de Acero": "Rebar Schedule",
  "Exportar Planilla de Acero": "Export Rebar Schedule",
- "El proyecto está en solo lectura.": "The project is read-only."
+ "El proyecto está en solo lectura.": "The project is read-only.",
+ "Basado en": "Based on",
+ "No hay un servicio de contacto configurado.": "No contact service is configured."
 }
