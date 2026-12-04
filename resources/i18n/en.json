@@ -3425,5 +3425,19 @@
  "Exportar Planilla de Acero": "Export Rebar Schedule",
  "El proyecto está en solo lectura.": "The project is read-only.",
  "Basado en": "Based on",
- "No hay un servicio de contacto configurado.": "No contact service is configured."
+ "No hay un servicio de contacto configurado.": "No contact service is configured.",
+ "Parámetros normativos": "Regulatory parameters",
+ "Parámetro": "Parameter",
+ "Vigente desde": "Effective from",
+ "Acuerdo, decreto o resolución que respalda el valor": "Agreement, decree or resolution supporting the value",
+ "Parámetro:": "Parameter:",
+ "Nuevo valor:": "New value:",
+ "Vigente desde:": "Effective from:",
+ "Fuente:": "Source:",
+ "Guardar valor": "Save value",
+ "Valor guardado.": "Value saved.",
+ "Salario mensual de ejemplo:": "Sample monthly salary:",
+ "Cargas sociales:": "Social charges:",
+ "Costo mensual": "Monthly cost",
+ "SBU, IVA y cargas sociales con su vigencia y fuente. Los marcados «A confirmar» son valores de partida: verifíquelos con la norma vigente. Un valor nuevo rige desde la fecha que indique.": "SBU, VAT and social charges with their effective date and source. Items marked “To confirm” are starting values: check them against current regulations. A new value applies from the date you give."
 }

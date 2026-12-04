@@ -3424,5 +3424,19 @@
  "Exportar Planilla de Acero": "Exportar Planilha de Aço",
  "El proyecto está en solo lectura.": "O projeto está somente leitura.",
  "Basado en": "Baseado em",
- "No hay un servicio de contacto configurado.": "Não há um serviço de contato configurado."
+ "No hay un servicio de contacto configurado.": "Não há um serviço de contato configurado.",
+ "Parámetros normativos": "Parâmetros normativos",
+ "Parámetro": "Parâmetro",
+ "Vigente desde": "Vigente desde",
+ "Acuerdo, decreto o resolución que respalda el valor": "Acordo, decreto ou resolução que respalda o valor",
+ "Parámetro:": "Parâmetro:",
+ "Nuevo valor:": "Novo valor:",
+ "Vigente desde:": "Vigente desde:",
+ "Fuente:": "Fonte:",
+ "Guardar valor": "Salvar valor",
+ "Valor guardado.": "Valor salvo.",
+ "Salario mensual de ejemplo:": "Salário mensal de exemplo:",
+ "Cargas sociales:": "Encargos sociais:",
+ "Costo mensual": "Custo mensal",
+ "SBU, IVA y cargas sociales con su vigencia y fuente. Los marcados «A confirmar» son valores de partida: verifíquelos con la norma vigente. Un valor nuevo rige desde la fecha que indique.": "SBU, IVA e encargos sociais com sua vigência e fonte. Os marcados «A confirmar» são valores iniciais: verifique-os com a norma vigente. Um novo valor vale a partir da data indicada."
 }

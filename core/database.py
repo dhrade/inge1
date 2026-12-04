@@ -766,6 +766,10 @@ def init_db():
     from core.cuadrillas import TABLAS_SQL as _cuadrillas_sql
     conn.executescript(_cuadrillas_sql)
     conn.commit()
+    # Parámetros normativos de Ecuador (SBU, IVA, cargas): tablas + valores de
+    # partida que falten; nunca pisa lo que el usuario ya fijó.
+    from core import normativa_ec as _nec
+    _nec.sembrar_defecto(conn)
     # Migración: agregar columnas nuevas si no existen (SQLite no soporta IF NOT EXISTS en ALTER)
     for col, ddl in [
         ('grupo_analisis',  "ALTER TABLE proyectos ADD COLUMN grupo_analisis TEXT DEFAULT ''"),

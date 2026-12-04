@@ -93,6 +93,7 @@ class ConfiguracionView(QWidget):
     # ahora cada tarjeta es una sección, igual que «Editar formato».
     _SECCIONES = (
         ('pais',        N_("País"),                    N_("General")),
+        ('normativa',   N_("Parámetros normativos"),   N_("General")),
         ('empresa',     N_("Empresa"),                 N_("General")),
         ('jornada',     N_("Jornada laboral"),         N_("General")),
         ('decimales',   N_("Decimales"),               N_("General")),
@@ -173,6 +174,7 @@ class ConfiguracionView(QWidget):
         es_admin = bool(u and u.es_admin)
         builders = {
             'pais':        lambda: self._pagina(self._card_pais()),
+            'normativa':   lambda: self._pagina(self._card_normativa()),
             'empresa':     lambda: self._pagina(self._card_empresa()),
             # La moneda vive en «País» desde el 24 sep 2026: tenerla también
             # aquí, con otro Guardar, confundía (Marco).
@@ -637,6 +639,30 @@ class ConfiguracionView(QWidget):
         self._lbl_jornada_estado.setText(
             "✓  " + tr("Jornada por defecto: {val} horas. Se aplica a proyectos nuevos.").format(val=val)
         )
+
+    # ── Card parámetros normativos (Ecuador) ─────────────────────────────
+
+    def _card_normativa(self) -> QFrame:
+        from views.parametros_normativos_view import ParametrosNormativosForm
+        card = QFrame()
+        card.setObjectName("cfgCard")
+        card.setAttribute(Qt.WA_StyledBackground, True)
+        card.setStyleSheet(_CARD_SS)
+        vl = QVBoxLayout(card)
+        vl.setContentsMargins(24, 20, 24, 24)
+        vl.setSpacing(12)
+        lbl = QLabel(tr("Parámetros normativos"))
+        lbl.setStyleSheet(_SEC_SS)
+        vl.addWidget(lbl)
+        nota = QLabel(tr(
+            "SBU, IVA y cargas sociales con su vigencia y fuente. Los marcados "
+            "«A confirmar» son valores de partida: verifíquelos con la norma "
+            "vigente. Un valor nuevo rige desde la fecha que indique."))
+        nota.setWordWrap(True)
+        nota.setStyleSheet(_NOTE_SS)
+        vl.addWidget(nota)
+        vl.addWidget(ParametrosNormativosForm(card))
+        return card
 
     # ── Card país (issue #9) ─────────────────────────────────────────────
 
