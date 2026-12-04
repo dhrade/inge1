@@ -220,7 +220,7 @@ class _WorkerBusquedaLugar(QThread):
                    + urllib.parse.urlencode({'q': self.texto, 'format': 'jsonv2',
                                              'limit': 6, 'accept-language': 'es'}))
             req = urllib.request.Request(url, headers={
-                'User-Agent': f'IngePresupuestos/{CURRENT_VERSION} (+https://ingepresupuestos.com)'})
+                'User-Agent': f'PresupuestoEc/{CURRENT_VERSION}'})
             with urllib.request.urlopen(req, timeout=12) as r:
                 data = json.load(r)
             self.listo.emit([{'nombre': d.get('display_name') or '',
@@ -1062,7 +1062,7 @@ class NuevoProyectoView(QWidget):
         lbl_hint = QLabel(tr(
             "✨ <b>Mientras más describas tu proyecto, mayor será la "
             "precisión con la que la IA te apoyará</b> al sugerir partidas, "
-            "validar tu presupuesto o responder en el chat de Tuxia."
+            "validar tu presupuesto o responder en el chat de Yayo."
         ))
         lbl_hint.setWordWrap(True)
         lbl_hint.setTextFormat(Qt.RichText)

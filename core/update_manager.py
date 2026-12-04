@@ -32,11 +32,13 @@ from core.config import USER_DATA_DIR
 # ─────────────────────────────────────────────────────────────────────────────
 
 #: Versión actual del binario. Bumpear en cada release.
-CURRENT_VERSION = "3.2.10"
+CURRENT_VERSION = "0.1.0"
 
 #: URL del ``version.json`` remoto.
 #: Servido desde Cloudflare R2 (bucket público vía custom domain).
-VERSION_URL = "https://downloads.ingepresupuestos.com/version.json"
+# Vacía = sin comprobación automática de versiones (Presupuesto Ec no publica
+# todavía su propio version.json). Al tener uno, poner aquí su URL.
+VERSION_URL = ""
 
 #: Archivos locales de estado.
 UPDATE_STATE_FILE = USER_DATA_DIR / "update_state.json"
@@ -260,12 +262,14 @@ def fetch_version_info(timeout: float = 5.0) -> Optional[VersionInfo]:
     """GET al ``version.json`` remoto. Devuelve ``None`` en cualquier error.
 
     Usa ``requests`` si está instalado; fallback a ``urllib`` (stdlib)."""
+    if not VERSION_URL:
+        return None
     try:
         import requests  # type: ignore
         resp = requests.get(
             VERSION_URL,
             timeout=timeout,
-            headers={'User-Agent': f'ingePresupuestos/{CURRENT_VERSION}'},
+            headers={'User-Agent': f'PresupuestoEc/{CURRENT_VERSION}'},
         )
         resp.raise_for_status()
         return VersionInfo.from_dict(resp.json())
@@ -280,7 +284,7 @@ def fetch_version_info(timeout: float = 5.0) -> Optional[VersionInfo]:
         import urllib.error
         req = urllib.request.Request(
             VERSION_URL,
-            headers={'User-Agent': f'ingePresupuestos/{CURRENT_VERSION}'},
+            headers={'User-Agent': f'PresupuestoEc/{CURRENT_VERSION}'},
         )
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read().decode('utf-8'))
@@ -295,6 +299,11 @@ def fetch_version_info(timeout: float = 5.0) -> Optional[VersionInfo]:
 
 def chequear_actualizacion() -> CheckResult:
     """Chequea actualización contra el servidor. Nunca tira excepción."""
+    if not VERSION_URL:
+        return CheckResult(
+            error="Las actualizaciones automáticas no están configuradas "
+                  "en esta versión."
+        )
     info = fetch_version_info()
     if info is None:
         return CheckResult(
@@ -310,4 +319,6 @@ def chequear_actualizacion() -> CheckResult:
 def debe_chequear_silencioso(min_horas: float = 24.0) -> bool:
     """True si tocó otro check silencioso (han pasado más de ``min_horas``
     desde el último). Evita spamear al servidor en cada arranque."""
+    if not VERSION_URL:
+        return False
     return _horas_desde_ultimo_check() >= min_horas

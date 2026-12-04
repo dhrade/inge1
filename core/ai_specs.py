@@ -257,7 +257,7 @@ def _openrouter_free_del_catalogo() -> str | None:
         import urllib.request
         req = urllib.request.Request(
             'https://openrouter.ai/api/v1/models',
-            headers={'User-Agent': 'ingePresupuestos'})
+            headers={'User-Agent': 'PresupuestoEc'})
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode('utf-8'))
         libres = [m['id'] for m in data.get('data', [])
@@ -283,7 +283,7 @@ def _llamar_openrouter(prompt: str, api_key: str, max_tokens: int):
             r = client.chat.completions.create(
                 model=mid, max_tokens=max_tokens,
                 messages=[{'role': 'user', 'content': prompt}],
-                extra_headers={'X-Title': 'ingePresupuestos'},
+                extra_headers={'X-Title': 'Presupuesto Ec'},
             )
             return _texto_chat(r)
 

@@ -224,7 +224,7 @@ class _CustomTitleBar(QFrame):
         self.btn_cls.clicked.connect(self._on_close)
 
         # Título (sin icono — el logo de la app está en el sidebar más abajo)
-        self._lbl_title = QLabel(parent_window.windowTitle() or "ingePresupuestos")
+        self._lbl_title = QLabel(parent_window.windowTitle() or "Presupuesto Ec")
         f = QFont()
         f.setPointSize(10)
         f.setWeight(QFont.DemiBold)
@@ -472,7 +472,7 @@ class MainWindow(QMainWindow):
         self._resize_edge: str | None = None
         self._resize_origin = None
         self._resize_geom = None
-        self.setWindowTitle("IngePresupuestos")
+        self.setWindowTitle("Presupuesto Ec")
         # 520 de alto: 1366×768 al 125 % deja ~580 px útiles (ronda 3.2.10).
         self.setMinimumSize(780, 520)
         # Tamaño inicial cómodo (sino el WM le da el min size). El usuario
@@ -958,10 +958,10 @@ class MainWindow(QMainWindow):
         nombre_proy = row['nombre'] if row else tr("Proyecto {pid}").format(pid=proyecto_id)
         if sys.platform == 'win32':
             nombre_corto = nombre_proy[:120] + "…" if len(nombre_proy) > 120 else nombre_proy
-            self.setWindowTitle(f"{nombre_corto}  —  IngePresupuestos")
+            self.setWindowTitle(f"{nombre_corto}  —  Presupuesto Ec")
         else:
             nombre_corto = nombre_proy[:60] + "…" if len(nombre_proy) > 60 else nombre_proy
-            self.setWindowTitle(f"IngePresupuestos  -  {nombre_corto}")
+            self.setWindowTitle(f"Presupuesto Ec  -  {nombre_corto}")
         self._headerbar.setVisible(False)
         # Estamos volviendo a un proyecto — ocultar banner si estaba visible
         self._ocultar_banner_volver()
@@ -1281,7 +1281,7 @@ class MainWindow(QMainWindow):
             new_top = min(g.bottom() - min_h, g.top() + dy)
             g.setTop(new_top)
         self.setGeometry(g)
-        self.setWindowTitle("IngePresupuestos")
+        self.setWindowTitle("Presupuesto Ec")
 
     def _nuevo_proyecto(self):
         if not self.usuario:
@@ -1297,7 +1297,7 @@ class MainWindow(QMainWindow):
                 w.limpiar()
                 self.stack.setCurrentIndex(i)
                 if sys.platform == 'win32':
-                    self.setWindowTitle(tr("Nuevo Proyecto") + "  —  IngePresupuestos")
+                    self.setWindowTitle(tr("Nuevo Proyecto") + "  —  Presupuesto Ec")
                 else:
                     self.setWindowTitle("IngePresupuestos  -  " + tr("Nuevo Proyecto"))
                 return
@@ -1312,7 +1312,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(vista)
         self.stack.setCurrentWidget(vista)
         if sys.platform == 'win32':
-            self.setWindowTitle(tr("Nuevo Proyecto") + "  —  IngePresupuestos")
+            self.setWindowTitle(tr("Nuevo Proyecto") + "  —  Presupuesto Ec")
         else:
             self.setWindowTitle("IngePresupuestos  -  " + tr("Nuevo Proyecto"))
 

@@ -66,16 +66,12 @@ def _app_info() -> list[tuple[str, str]]:
     versión se lea siempre actualizada."""
     return [
         (tr("Versión"),          CURRENT_VERSION),
-        (tr("Desarrollado por"), "Ing. Marco Sumari"),
-        (tr("Institución"),      tr("Sumari SAC · Arquitectura + Ingeniería")),
+        (tr("Basado en"),        "IngePresupuestos · Ing. Marco Sumari (GPL-3.0-or-later)"),
         (tr("Plataforma"),       tr("Multiplataforma (Linux · Windows · macOS)")),
         ("Backend",          "Python 3 + SQLite 3"),
         ("UI",               "PySide6 (Qt 6)"),
         (tr("Reportes"),         "PDF · Excel · ODS · Word · ODT"),
         (tr("Licencia"),         tr("GPL-3.0-or-later · software libre")),
-        (tr("Sitio web"),        "<a href='https://ingepresupuestos.com'>ingepresupuestos.com</a>"),
-        # Enlace interno: abre la ventana «Apoya al proyecto» (ver la fila).
-        (tr("Apoya al proyecto"), "<a href='apoyar'>" + tr("Probándolo, reportando o con un aporte") + "</a>"),
     ]
 
 
@@ -98,7 +94,7 @@ class _SendWorker(QThread):
                 headers={
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'User-Agent': f'IngePresupuestos/{CURRENT_VERSION}',
+                    'User-Agent': f'PresupuestoEc/{CURRENT_VERSION}',
                 },
                 method='POST'
             )
@@ -685,7 +681,7 @@ class AcercaView(QWidget):
         v.addWidget(body, 1)
         return card
 
-    _DEFAULT_FORM_URL = "https://ingepresupuestos.com/api/contacto"
+    _DEFAULT_FORM_URL = ""   # sin servicio de contacto configurado
 
     # ── Carga / guardado de configuración ──────────────────────────────────
     def _cargar_datos_contacto(self):
@@ -723,6 +719,10 @@ class AcercaView(QWidget):
         if self._worker is not None:
             return
         url = self.inp_url.text().strip() or self._DEFAULT_FORM_URL
+        if not url:
+            self.lbl_err.setText(tr("No hay un servicio de contacto configurado."))
+            self.lbl_err.setVisible(True)
+            return
         mensaje = self.txt_mensaje.toPlainText().strip()
         if not mensaje:
             self.lbl_err.setText(tr("Por favor escribe un mensaje antes de enviar."))

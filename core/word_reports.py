@@ -330,7 +330,7 @@ def _add_header_marca(doc: Document, proy: dict, titulo: str):
     # `accent_reportes()` (slate-900 en sobrio, naranja-700 en marca).
     from core.pdf_reports import get_formato
     _fmt = get_formato()
-    _empresa   = _fmt.get('rep_empresa_nombre')    or 'IngePresupuestos'
+    _empresa   = _fmt.get('rep_empresa_nombre')    or 'Presupuesto Ec'
     _subtitulo = _fmt.get('rep_empresa_subtitulo') or 'Sistema de Presupuestos de Obra Pública'
     _dk_hex = (_fmt.get('rep_color_marca_dk') or '').lstrip('#')
     if not _dk_hex:

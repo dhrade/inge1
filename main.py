@@ -139,9 +139,9 @@ def _ofrecer_appimage(ventana):
             return
         box = QMessageBox(ventana)
         box.setWindowTitle("Menú de aplicaciones")
-        box.setText("¿Agregar IngePresupuestos al menú de aplicaciones?")
+        box.setText("¿Agregar Presupuesto Ec al menú de aplicaciones?")
         box.setInformativeText(
-            "Estás usando IngePresupuestos como AppImage. Se agrega un lanzador "
+            "Estás usando Presupuesto Ec como AppImage. Se agrega un lanzador "
             "con su icono al menú y los archivos .db muestran su icono de "
             "documento. No se copia nada: el lanzador apunta a este archivo, "
             "así que déjalo donde está.")
@@ -225,7 +225,7 @@ def main():
     )
 
     app = QApplication(sys.argv)
-    app.setApplicationName("ingePresupuestos")
+    app.setApplicationName("Presupuesto Ec")
     app.setApplicationVersion("2.0")
     app.setOrganizationName("Ing. Marco Sumari Tellez")
     # Wayland asocia la ventana a su .desktop por este nombre, y de eso sale

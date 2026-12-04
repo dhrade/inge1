@@ -188,10 +188,13 @@ def detectar_captura(mensaje: str) -> str | None:
     m = mensaje.strip().lower()
     while m and m[0] in ',;:':
         m = m[1:].strip()
-    if m.startswith('tuxia '):
-        m = m[6:].strip()
-    elif m.startswith('tuxia, '):
-        m = m[7:].strip()
+    for _nombre in ('yayo', 'tuxia'):          # nombre actual y el anterior
+        if m.startswith(_nombre + ', '):
+            m = m[len(_nombre) + 2:].strip()
+            break
+        if m.startswith(_nombre + ' '):
+            m = m[len(_nombre) + 1:].strip()
+            break
     for pref in _CAPTURA_PREFIXES:
         if m.startswith(pref):
             idx = _find_payload_start(mensaje, pref)

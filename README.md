@@ -1,18 +1,26 @@
 <!--
 SPDX-License-Identifier: GPL-3.0-or-later
-Copyright (C) 2026 Marco Sumari
+Copyright (C) 2026 Marco Sumari (IngePresupuestos, obra original)
 -->
 
-# IngePresupuestos
+# Presupuesto Ec
 
-**Software de presupuestos de obra civil** — nativo, multiplataforma (Linux · Windows · macOS), pensado para ingenieros, arquitectos y contratistas peruanos.
+**Software de presupuestos de obra civil para Ecuador** — nativo y multiplataforma
+(Windows · Linux · macOS 12 y 13).
 
-**Autor:** Ing. Marco Sumari · **Sumari · Arquitectura + Ingeniería**
-**Licencia:** [GPL-3.0-or-later](LICENSE) — software libre
-**Web:** https://ingepresupuestos.com · **Manual:** https://docs.ingepresupuestos.com
+**Licencia:** [GPL-3.0-or-later](LICENSE) — software libre.
 
-> **Software libre.** Todo el código está bajo GPL-3.0-or-later: puedes usarlo,
-> estudiarlo, modificarlo y redistribuirlo.
+> **Origen.** Presupuesto Ec es un derivado de
+> [IngePresupuestos](https://github.com/ingelibre/ingepresupuestos), de Marco Sumari,
+> publicado bajo GPL-3.0-or-later. Se conservan los avisos de autoría originales.
+
+> **Estado: en adaptación a Ecuador.** Se está reemplazando lo propio de Perú
+> (INEI, IGV, UBIGEO, bases de precios en soles…) por su equivalente ecuatoriano
+> (INEC, IVA, SBU, cargas del IESS…). La documentación de abajo es heredada y
+> todavía describe partes del programa original.
+
+**Asistente Yayo (opcional).** Las funciones de IA están apagadas por defecto y solo
+funcionan si el usuario configura su propio proveedor (Configuración → Asistente Yayo).
 
 ---
 

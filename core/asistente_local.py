@@ -122,12 +122,11 @@ TIPS = [
     "En proyectos por contrata-suma alzada, el riesgo cae sobre el contratista; metrado exacto = $$.",
     "En precios unitarios, el riesgo cae sobre el Estado; ACU detallado y específico = sin discusiones.",
     # ── Curiosidades / mensajes culturales ───────────────────────────────
-    "ingePresupuestos nació para darle a los ingenieros peruanos una alternativa a S10 con mejor UX. ¡Gracias por usarlo!",
-    "Tux, la mascota de Linux, nació en 1996 dibujado por Larry Ewing. Soy su prima — tuxia.",
+    "Presupuesto Ec calcula tus APU con rendimientos y salarios configurables para Ecuador. ¡Gracias por usarlo!",
+    "Tux, la mascota de Linux, nació en 1996 dibujado por Larry Ewing. Soy su prima — Yayo.",
     "El 'oxidado' del concreto (carbonatación) es lo que nos da trabajo a los presupuestistas. Gracias, química.",
     "El precio del cobre afecta los conductores eléctricos del ACU — revisa monomio E si dudas.",
     "Capeco publica las tablas de rendimientos cada 5 años. La última versión vigente: revisa su sitio oficial.",
-    "El INEI publica índices unificados de construcción cada mes — patrón URL estable, ingePresupuestos los descarga solo.",
 ]
 
 
@@ -321,7 +320,7 @@ def bienvenida(proyecto_nombre: str = '', hay_ia: bool = True) -> str:
     if not hay_ia:
         return (
             f"{TUX_NORMAL}\n\n"
-            "tuxia en modo local: todavía no hay una IA configurada.\n\n"
+            "Yayo en modo local: todavía no hay una IA configurada.\n\n"
             "Ahora mismo puedo:\n"
             "  • Analizar el proyecto y pendientes (/analizar)\n"
             "  • Totales, top insumos y partidas (/total)\n"
@@ -331,7 +330,7 @@ def bienvenida(proyecto_nombre: str = '', hay_ia: bool = True) -> str:
         )
     return (
         f"{TUX_NORMAL}\n\n"
-        "tuxia listo y operativo. Soy tu asistente virtual.\n\n"
+        "Yayo listo y operativo. Soy tu asistente virtual.\n\n"
         f"✦ {motiv}\n\n"
         "Puedo ayudarte con:\n"
         "  • Rendimientos, cuadrillas e insumos del ACU\n"
@@ -920,7 +919,7 @@ def ayuda_completa() -> str:
     """Lista completa de comandos disponibles, con descripciones."""
     return (
         f"{TUX_NORMAL}\n\n"
-        "Comandos de tuxia:\n\n"
+        "Comandos de Yayo:\n\n"
         "  Información del proyecto\n"
         "  ─────────────────────────\n"
         "  /analizar      Análisis completo (estructura + alertas + top 3)\n"
@@ -1396,11 +1395,11 @@ MANUAL = [
     # ── Asistente / chat ──────────────────────────────────────────────
     {
         'tema': 'abrir chat',
-        'keywords': ['abrir chat', 'abrir asistente', 'mostrar tuxia',
+        'keywords': ['abrir chat', 'abrir asistente', 'mostrar tuxia', 'mostrar yayo',
                      'esconder chat'],
         'respuesta':
             "Botón «Asistente» en la toolbar del proyecto, o click sobre el "
-            "icono flotante de tuxia (esquina inferior derecha)."
+            "icono flotante de Yayo (esquina inferior derecha)."
     },
 ]
 
@@ -1699,9 +1698,9 @@ def detectar_conversacional(mensaje: str) -> str | None:
     # Saludos
     if m in ('hola', 'hi', 'hey', 'buenas', 'buenos dias', 'buenos días',
              'buenas tardes', 'buenas noches', 'que tal', 'qué tal',
-             'hola tuxia', 'hola tux', 'saludos'):
+             'hola tuxia', 'hola yayo', 'hola tux', 'saludos'):
         opciones = [
-            "¡Hola! 🐧 Soy tuxia, tu asistente de presupuestos. ¿En qué te ayudo?",
+            "¡Hola! 🐧 Soy Yayo, tu asistente de presupuestos. ¿En qué te ayudo?",
             "¡Buenas! ¿Tienes alguna duda sobre el proyecto o la partida abierta?",
             "¡Saludos! Puedes preguntarme por rendimientos, precios, metrados, o pedirme análisis. También /help para ver comandos.",
             "¡Hola! Estoy aquí para ayudarte con tu presupuesto. Pregunta libremente o usa /help para ver atajos.",
@@ -1736,7 +1735,7 @@ def detectar_conversacional(mensaje: str) -> str | None:
              'como te llamas', 'cómo te llamas'):
         return (
             f"{TUX_NORMAL}\n\n"
-            "Soy tuxia — la prima pingüino de Tux. Te ayudo con tu "
+            "Soy Yayo — la prima pingüino de Tux. Te ayudo con tu "
             "presupuesto: rendimientos, ACU, metrados, precios, fórmula "
             "polinómica y más. Usa /help para ver mis comandos."
         )

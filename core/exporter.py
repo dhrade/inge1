@@ -601,7 +601,7 @@ def _xlsx_header_pdf_style(ws, proyecto, titulo, n_cols, *, cols_partition=None)
     from core.pdf_reports import get_formato
     from utils.theme import accent_reportes
     _fmt = get_formato()
-    _empresa  = _fmt.get('rep_empresa_nombre')    or 'IngePresupuestos'
+    _empresa  = _fmt.get('rep_empresa_nombre')    or 'Presupuesto Ec'
     _subtitulo = _fmt.get('rep_empresa_subtitulo') or 'Sistema de Presupuestos de Obra Pública'
     # Color del header: respeta `rep_color_marca_dk` custom, fallback a `od`
     # de `accent_reportes()` (slate-800 en sobrio, naranja-700 en marca).

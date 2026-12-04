@@ -2233,7 +2233,7 @@ class ProyectoView(QWidget):
         # de forma consistente, sin importar si el guard también verifica
         # `is not None` o no.
         from core.database import get_config as _gc_tuxia
-        if _gc_tuxia('mostrar_tuxia', '1') == '1':
+        if _gc_tuxia('mostrar_tuxia', '0') == '1':
             self._tuxia = _TuxiaHelper(self)
             self._tuxia.chat_solicitado.connect(self._abrir_asistente_ia)
             self._tuxia.accion_solicitada.connect(self._on_tuxia_accion)
@@ -8361,7 +8361,7 @@ class ProyectoView(QWidget):
                         tr("No hay planilla cargada para esta partida. Cárgala "
                         "fila por fila (largo × ancho × alto), o usa el chat "
                         "para que la IA te sugiera la fórmula geométrica."),
-                        titulo=tr("tuxia · planilla vacía"),
+                        titulo=tr("yayo · planilla vacía"),
                         key=f"tip_metrados_vacios:{part_id}",
                         fade_ms=8000,
                     )
@@ -8380,7 +8380,7 @@ class ProyectoView(QWidget):
                         "y el ACU."),
                         accion_id=f'generar_specs:{part_id}',
                         accion_label=tr("Generar con IA"),
-                        titulo=tr("tuxia · sin specs"),
+                        titulo=tr("yayo · sin specs"),
                         key=f"tip_specs_vacio:{part_id}",
                         fade_ms=10000,
                     )
@@ -10134,7 +10134,7 @@ class ProyectoView(QWidget):
                 "automáticamente (preliminares → estructuras → acabados)<br>"
                 "3️⃣ Ajusta arrastrando las barras o editando las celdas<br><br>"
                 "Si necesitas ayuda, ¡pregúntame por chat!"),
-                titulo=tr("tuxia · cómo empezar tu cronograma"),
+                titulo=tr("yayo · cómo empezar tu cronograma"),
                 key="cronograma_bienvenida",
                 once_per_session=True, fade_ms=600,
             )
@@ -10153,7 +10153,7 @@ class ProyectoView(QWidget):
                 "orden constructivo correcto<br><br>"
                 "Las tareas que no se pueden retrasar sin atrasar el proyecto "
                 "se pintan en <b style='color:#C6262E'>rojo</b> (ruta crítica)."),
-                titulo=tr("tuxia · conecta tus tareas"),
+                titulo=tr("yayo · conecta tus tareas"),
                 key="cronograma_predecesoras_intro",
                 once_per_session=True, fade_ms=600,
             )
@@ -10170,7 +10170,7 @@ class ProyectoView(QWidget):
             "• <b>5SF</b> → SF: raro, termina cuando 5 inicia<br><br>"
             "Tip: usa <b>Ctrl+rueda</b> para zoom horizontal y <b>F1</b> "
             "para ver todos los atajos."),
-            titulo=tr("tuxia · dependencias avanzadas (FS/SS/FF/SF)"),
+            titulo=tr("yayo · dependencias avanzadas (FS/SS/FF/SF)"),
             key="cronograma_dependencias_avanzadas",
             once_per_session=True, fade_ms=600,
         )
@@ -12508,7 +12508,7 @@ class ProyectoView(QWidget):
                 except RuntimeError:
                     pass  # ventana ya destruida
             dlg = _ChatTuxiaDialog(self.pid, modo=modo,
-                                    titulo=tr("Tuxia · {modo}").format(modo=modo), parent=self)
+                                    titulo=tr("Yayo · {modo}").format(modo=modo), parent=self)
             self._chat_floating = dlg
             dlg.show()
             return
@@ -12543,7 +12543,7 @@ class ProyectoView(QWidget):
             est = tr(ESTADOS_PROYECTO_NOMBRE.get(self._estado, self._estado))
             self._tuxia.show_tip(
                 tr("Este proyecto está «{est}». La mayoría de cambios están bloqueados (puedes ver pero no editar).").format(est=est),
-                titulo=tr("tuxia · solo lectura"),
+                titulo=tr("yayo · solo lectura"),
                 key=f"solo_lectura:{self.pid}",
             )
             return
@@ -12565,7 +12565,7 @@ class ProyectoView(QWidget):
                     "partidas típicas</b> usando IA o una plantilla local "
                     "(vivienda, agua, vías…)?<br><br>"
                     "Después podrás revisar y elegir cuáles importar."),
-                    titulo=tr("tuxia · proyecto vacío"),
+                    titulo=tr("yayo · proyecto vacío"),
                     accion_id='sugerir_partidas',
                     accion_label=tr("Sugerirme partidas"),
                     key=f"sugerir_partidas:{self.pid}",
@@ -12618,7 +12618,7 @@ class ProyectoView(QWidget):
                       + f"{top_txt}{recordatorio}<br><br>"
                       + tr("Click en mí para abrir el chat."))
             self._tuxia.show_tip(
-                saludo, titulo=tr("tuxia · resumen"),
+                saludo, titulo=tr("yayo · resumen"),
                 key=f"saludo_inicial:{self.pid}",
                 fade_ms=14000,
             )
@@ -12662,7 +12662,7 @@ class ProyectoView(QWidget):
                         tr("Tu fórmula polinómica suma ΣK = {sk:.4f}, debería ser exactamente 1.000.").format(sk=sk),
                         accion_id='ir_formula',
                         accion_label=tr('Ir a Fórmula'),
-                        titulo=tr("tuxia · fórmula polinómica"),
+                        titulo=tr("yayo · fórmula polinómica"),
                         key=f"formula_k:{self.pid}",
                     )
                     return
@@ -12673,7 +12673,7 @@ class ProyectoView(QWidget):
                 tr("Detecté {n_sin_metr} partida(s) sin metrado. Puedo darte la lista completa.").format(n_sin_metr=n_sin_metr),
                 accion_id='ver_pendientes',
                 accion_label=tr('Ver lista'),
-                titulo=tr("tuxia · pendientes"),
+                titulo=tr("yayo · pendientes"),
                 key=f"sin_metr_proy:{self.pid}",
             )
             return
@@ -12682,7 +12682,7 @@ class ProyectoView(QWidget):
                 tr("Tienes {n_sin_acu} partida(s) sin ACU cargado.").format(n_sin_acu=n_sin_acu),
                 accion_id='ver_pendientes',
                 accion_label=tr('Ver lista'),
-                titulo=tr("tuxia · pendientes"),
+                titulo=tr("yayo · pendientes"),
                 key=f"sin_acu_proy:{self.pid}",
             )
             return
@@ -12712,7 +12712,7 @@ class ProyectoView(QWidget):
             desc = (duplicados['descripcion'] or '')[:40]
             self._tuxia.show_tip(
                 tr("«{desc}» aparece en este proyecto con precios distintos: {p_min} ↔ {p_max}. ¿Quizá deba unificarse?").format(desc=desc, p_min=fmt(duplicados['p_min'], self._moneda), p_max=fmt(duplicados['p_max'], self._moneda)),
-                titulo=tr("tuxia · precios duplicados"),
+                titulo=tr("yayo · precios duplicados"),
                 key=f"precios_dup:{self.pid}:{duplicados['descripcion']}",
                 fade_ms=10000,
             )
@@ -12725,7 +12725,7 @@ class ProyectoView(QWidget):
                 "para reajustes de precios."),
                 accion_id='ir_formula',
                 accion_label=tr('Ir a Fórmula'),
-                titulo=tr("tuxia · falta fórmula polinómica"),
+                titulo=tr("yayo · falta fórmula polinómica"),
                 key=f"formula_missing:{self.pid}",
                 fade_ms=12000,
             )
@@ -12760,7 +12760,7 @@ class ProyectoView(QWidget):
                           500:'🏆', 1000:'🎯', 2500:'⭐', 5000:'👑', 10000:'🐉'}
                 self._tuxia.show_tip(
                     tr("<b>{emoji} ¡{siguiente} partidas!</b><br><br>Llevas <b>{total_xp}</b> partidas creadas en total. Sigues cogiendo el ritmo de un experto.").format(emoji=emojis.get(siguiente,'✨'), siguiente=siguiente, total_xp=total_xp),
-                    titulo=tr("tuxia · hito {siguiente} partidas").format(siguiente=siguiente),
+                    titulo=tr("yayo · hito {siguiente} partidas").format(siguiente=siguiente),
                     key=f"xp_milestone:{siguiente}",
                     fade_ms=10000,
                 )
@@ -12800,7 +12800,7 @@ class ProyectoView(QWidget):
             self._tuxia.show_tip(
                 tr("Esta partida aún no tiene insumos cargados en el ACU. "
                 "Agrega recursos para que el precio unitario se calcule."),
-                titulo=tr("tuxia · ACU vacío"),
+                titulo=tr("yayo · ACU vacío"),
                 key=f"acu_vacio:{part_id}",
                 fade_ms=8000,
             )
@@ -12811,7 +12811,7 @@ class ProyectoView(QWidget):
                 tr("Esta partida no tiene metrado. El parcial será 0 hasta "
                 "que lo cargues (escribe en la columna metrado del árbol "
                 "o usa la planilla detallada)."),
-                titulo=tr("tuxia · sin metrado"),
+                titulo=tr("yayo · sin metrado"),
                 key=f"sin_metrado:{part_id}",
                 fade_ms=8000,
             )
@@ -12841,7 +12841,7 @@ class ProyectoView(QWidget):
                     tr("Detecté {inconsistentes} insumo(s) con cantidad MO que no coincide con la fórmula cuadrilla × jornada / rendimiento. Puedo recalcular ahora.").format(inconsistentes=inconsistentes),
                     accion_id=f'recalc_mo:{part_id}',
                     accion_label=tr("Recalcular"),
-                    titulo=tr("tuxia · cantidades MO"),
+                    titulo=tr("yayo · cantidades MO"),
                     key=f"mo_inconsistente:{part_id}",
                     fade_ms=10000,
                 )
@@ -12869,7 +12869,7 @@ class ProyectoView(QWidget):
             self._tuxia.show_tip(
                 tr("Llevas un buen rato editando. Te recomiendo hacer un "
                 "<b>backup completo</b> de la BD desde <b>Exportar → Backup</b>."),
-                titulo=tr("tuxia · ¿hace cuánto no haces backup?"),
+                titulo=tr("yayo · ¿hace cuánto no haces backup?"),
                 key=f"backup_recordatorio:{self.pid}",
                 fade_ms=10000,
             )
@@ -12926,7 +12926,7 @@ class ProyectoView(QWidget):
         """Recalcula las cantidades MO de una partida según la fórmula
         canónica: cant = cuadrilla / rendimiento × jornada."""
         if not self._ed_presupuesto:
-            QMessageBox.information(self, tr("Tuxia"),
+            QMessageBox.information(self, tr("Yayo"),
                 tr("El proyecto no está en estado editable."))
             return
         conn = get_db()
@@ -12939,7 +12939,7 @@ class ProyectoView(QWidget):
             rend = (p['rendimiento'] if p else None) or 0
             jornada = self._proy.get('jornada_laboral') or 8
             if rend <= 0:
-                QMessageBox.warning(self, tr("Tuxia"),
+                QMessageBox.warning(self, tr("Yayo"),
                     tr("Esta partida no tiene rendimiento definido."))
                 return
             items = conn.execute(
@@ -12973,7 +12973,7 @@ class ProyectoView(QWidget):
         if hasattr(self, '_tuxia'):
             self._tuxia.show_tip(
                 tr("Listo, recalculé {n} cantidad(es) MO en esta partida.").format(n=n),
-                titulo=tr("tuxia · hecho"), fade_ms=4000,
+                titulo=tr("yayo · hecho"), fade_ms=4000,
                 key=f"recalc_done:{part_id}",
                 once_per_session=False,
             )
@@ -13634,7 +13634,7 @@ class ProyectoView(QWidget):
             self, tr("Manual de usuario"),
             tr("El manual de usuario en línea estará disponible próximamente "
             "en ingepresupuestos.com/manual.\n\n"
-            "Mientras tanto: F1 muestra los atajos de teclado, y Tuxia "
+            "Mientras tanto: F1 muestra los atajos de teclado, y Yayo "
             "(asistente IA) responde dudas sobre cualquier pantalla.")
         )
 
@@ -15863,7 +15863,7 @@ class _ChatACU(QWidget):
         )
         try:
             from utils.tooltip import set_tooltip as _stt
-            _stt(self.btn_minimizar, tr("Cerrar chat — vuelve al icono Tuxia"))
+            _stt(self.btn_minimizar, tr("Cerrar chat — vuelve al icono Yayo"))
         except Exception:
             pass
         hl_hdr.addWidget(self.btn_minimizar)
@@ -16645,7 +16645,7 @@ class _ChatACU(QWidget):
         self._abrir_bloc('memoria', None,
                          tr("🧠 memoria"),
                          tr("(global — el LLM la recibe como contexto en cada pregunta)"),
-                         tr("# memoria global de Tuxia\n"
+                         tr("# memoria global de Yayo\n"
                             "# precios referenciales, fórmulas habituales, "
                             "datos técnicos que quieres que la IA tenga presente…"))
 
@@ -16726,7 +16726,7 @@ class _ChatTuxiaDialog(QDialog):
     MARGIN = 18    # separación de los bordes del padre
 
     def __init__(self, proyecto_id: int, modo: str = 'Cronograma',
-                 titulo: str = N_("Asistente Tuxia"), parent=None):
+                 titulo: str = N_("Asistente Yayo"), parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr(titulo))
         # Ventana tipo Tool — ligera, sin botones max/min, no aparece en taskbar
@@ -16819,7 +16819,7 @@ class _TuxiaSpeechBubble(QFrame):
         from PySide6.QtGui import QPalette as _QPal
         hl_top = QHBoxLayout()
         hl_top.setSpacing(0)
-        self.lbl_titulo = QLabel(tr("tuxia · tip"))
+        self.lbl_titulo = QLabel(tr("yayo · tip"))
         # Palette explícita en el label para sistemas con tema oscuro
         _pal_t = self.lbl_titulo.palette()
         _pal_t.setColor(_QPal.WindowText, QColor("#4F46E5"))
@@ -16889,7 +16889,7 @@ class _TuxiaSpeechBubble(QFrame):
         vl.addLayout(hl_b)
 
     def set_tip(self, texto: str, accion_label: str | None = None,
-                titulo: str = N_("tuxia · tip")):
+                titulo: str = N_("yayo · tip")):
         self.lbl_titulo.setText(tr(titulo))
         self.lbl_texto.setText(texto)
         if accion_label:
@@ -17220,10 +17220,10 @@ class _TuxiaHelper(QWidget):
         try:
             from utils.tooltip import set_tooltip as _set_tt
             _set_tt(self.btn_tux,
-                    tr("Asistente Tuxia — click para abrir el chat"))
+                    tr("Asistente Yayo — click para abrir el chat"))
         except Exception:
             from utils.i18n import tr as _tr_tux
-            self.btn_tux.setToolTip(_tr_tux("Asistente Tuxia — click para abrir el chat"))
+            self.btn_tux.setToolTip(_tr_tux("Asistente Yayo — click para abrir el chat"))
         self._set_btn_style()
         self.btn_tux.clicked.connect(self._on_chat)
         self._install_drag()
@@ -17304,11 +17304,11 @@ class _TuxiaHelper(QWidget):
                 self._ambient_history = self._ambient_history[-20:]
             # Decide el título según el tipo de tip.
             if key.startswith('cap_'):
-                titulo = tr("tuxia · ¿sabías que…?")
+                titulo = tr("yayo · ¿sabías que…?")
             elif key.startswith('motiv_'):
-                titulo = tr("tuxia · ánimo")
+                titulo = tr("yayo · ánimo")
             else:
-                titulo = tr("tuxia · tip del día")
+                titulo = tr("yayo · tip del día")
             # Usamos once_per_session=False porque el filtrado ya lo hace
             # `_ambient_history`. fade más largo (18s) para dar tiempo de leer.
             self.show_tip(msg, titulo=titulo, fade_ms=18_000,
@@ -17321,7 +17321,7 @@ class _TuxiaHelper(QWidget):
 
     def show_tip(self, texto: str, *, accion_id: str | None = None,
                  accion_label: str | None = None,
-                 titulo: str = N_("tuxia · tip"),
+                 titulo: str = N_("yayo · tip"),
                  fade_ms: int | None = None,
                  key: str | None = None,
                  once_per_session: bool = True):

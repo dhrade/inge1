@@ -82,7 +82,7 @@ def _entrada_desktop(appimage: Path) -> str:
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=IngePresupuestos\n"
+        "Name=Presupuesto Ec\n"
         "GenericName=Presupuestos de Obra\n"
         "Comment=Software para la elaboración de Presupuestos de Obra\n"
         "Comment[en]=Construction budgeting software\n"

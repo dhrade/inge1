@@ -52,7 +52,7 @@ from utils.formatting import (con_moneda_del_proyecto, con_separadores,
 # Las claves se leen desde la tabla `configuracion`; los defaults aquí abajo se
 # usan si no hay valor guardado.
 FORMATO_CLAVES = {
-    'rep_empresa_nombre':   'ingePresupuestos',
+    'rep_empresa_nombre':   'Presupuesto Ec',
     'rep_empresa_subtitulo':'Sistema de Presupuestos de Obra Pública',
     'rep_empresa_ruc':      '',         # aparecen en la portada, bajo la firma
     'rep_empresa_direccion':'',
@@ -6274,7 +6274,7 @@ class _PdfRenderer:
         # si no, fallback al color de marca actual (naranja o slate sobrio).
         _o, _od, _os = _brand_colors(self.formato)
         color_marca = QColor(self.formato.get('rep_color_marca') or _o)
-        empresa     = self.formato.get('rep_empresa_nombre') or 'ingePresupuestos'
+        empresa     = self.formato.get('rep_empresa_nombre') or 'Presupuesto Ec'
 
         # Línea superior delgada color marca (en vez de banda llena de 60px)
         painter.fillRect(0, 0, self.page_w, 4, color_marca)
@@ -6481,7 +6481,7 @@ class _PdfRenderer:
         _o, _od, _os = _brand_colors(self.formato)
         color_marca    = QColor(self.formato.get('rep_color_marca') or _o)
         color_marca_dk = QColor(self.formato.get('rep_color_marca_dk') or _od)
-        empresa        = self.formato.get('rep_empresa_nombre') or 'ingePresupuestos'
+        empresa        = self.formato.get('rep_empresa_nombre') or 'Presupuesto Ec'
         sub_emp        = self.formato.get('rep_empresa_subtitulo') or 'Presupuestos de Obra Pública'
 
         # (sin banda naranja superior — ahorra tinta y se ve más limpio)
@@ -6751,7 +6751,7 @@ class _PdfRenderer:
         writer.setResolution(self.dpi)
         writer.setPageMargins(QMarginsF(0, 0, 0, 0))
         writer.setTitle(f"{self.titulo} — {self.proyecto.get('nombre','')}")
-        writer.setCreator('ingePresupuestos')
+        writer.setCreator('Presupuesto Ec')
 
         painter = QPainter()
         if not painter.begin(writer):
@@ -6991,7 +6991,7 @@ class _PdfRenderer:
         writer.setResolution(self.dpi)
         writer.setPageMargins(QMarginsF(0, 0, 0, 0))
         writer.setTitle(f"{self.titulo} — {self.proyecto.get('nombre','')}")
-        writer.setCreator('ingePresupuestos')
+        writer.setCreator('Presupuesto Ec')
 
         painter = QPainter()
         if not painter.begin(writer):

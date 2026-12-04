@@ -294,7 +294,7 @@ class IAView(QWidget):
 
         nota = QLabel(tr(
             "La IA es opcional y funciona con la cuenta que tú elijas: sirve "
-            "para conversar con Tuxia, revisar el proyecto, sugerir partidas y "
+            "para conversar con Yayo, revisar el proyecto, sugerir partidas y "
             "redactar especificaciones técnicas.<br><br>"
             "<b>Cómo empezar:</b> 1) elige un proveedor — <b>Groq</b>, <b>Gemini</b> y "
             "<b>OpenRouter</b> tienen plan gratuito; <b>Ollama</b> corre en tu "

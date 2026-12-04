@@ -103,7 +103,7 @@ class ConfiguracionView(QWidget):
         ('ia',          N_("Inteligencia artificial"), N_("Sistema")),
         ('complementos', N_("Complementos"),         N_("Sistema")),
         ('mcp',         N_("Conexión con IA (MCP)"),   N_("Sistema")),
-        ('tuxia',       N_("Asistente Tuxia"),         N_("Sistema")),
+        ('tuxia',       N_("Asistente Yayo"),         N_("Sistema")),
         ('apariencia',  N_("Apariencia"),              N_("Interfaz")),
         ('atajos',      N_("Atajos de teclado"),       N_("Interfaz")),
         ('idioma',      N_("Idioma"),                  N_("Interfaz")),
@@ -1359,7 +1359,7 @@ class ConfiguracionView(QWidget):
         vl.setContentsMargins(24, 20, 24, 24)
         vl.setSpacing(12)
 
-        lbl = QLabel(tr("Asistente Tuxia"))
+        lbl = QLabel(tr("Asistente Yayo"))
         lbl.setStyleSheet(_SEC_SS)
         vl.addWidget(lbl)
         sep = QFrame(); sep.setFrameShape(QFrame.HLine)
@@ -1367,7 +1367,7 @@ class ConfiguracionView(QWidget):
         vl.addWidget(sep)
 
         nota = QLabel(tr(
-            "Tuxia es un pingüino flotante que da consejos contextuales, "
+            "Yayo es un pingüino flotante que da consejos contextuales, "
             "detecta incoherencias en el presupuesto y recuerda hacer "
             "backups.\n"
             "Si lo activas, aparece en la esquina inferior derecha al abrir "
@@ -1377,7 +1377,7 @@ class ConfiguracionView(QWidget):
         nota.setStyleSheet(_NOTE_SS)
         vl.addWidget(nota)
 
-        actual = get_config('mostrar_tuxia', '1')
+        actual = get_config('mostrar_tuxia', '0')
         self._bg_tuxia = QButtonGroup(self)
 
         hl = QHBoxLayout()
@@ -1421,7 +1421,7 @@ class ConfiguracionView(QWidget):
     def _aplicar_tuxia(self, clave: str, nombre: str):
         set_config('mostrar_tuxia', clave)
         self.lbl_tuxia_estado.setText(
-            "✓  " + tr("Asistente Tuxia: {estado}. "
+            "✓  " + tr("Asistente Yayo: {estado}. "
                        "El cambio se aplica al abrir el siguiente proyecto.").format(
                 estado=nombre.lower())
         )
