@@ -3462,5 +3462,5 @@
  "jornal": "diária",
  "por hora": "por hora",
  "por jornada": "por jornada",
- "El rendimiento por horas por unidad estará disponible cuando se complete el análisis de costos unitarios de Ecuador.": "A produtividade em horas por unidade estará disponível quando a análise de custos unitários do Equador for concluída."
+ "Al cambiar el modo, el rendimiento de las partidas se convierte (horas por unidad = jornada ÷ unidades por día) y el costo no cambia.": "Ao mudar o modo, o rendimento de cada item é convertido (horas por unidade = jornada ÷ unidades por dia) e o custo não muda."
 }

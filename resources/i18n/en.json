@@ -3463,5 +3463,5 @@
  "jornal": "day-wage",
  "por hora": "per hour",
  "por jornada": "per workday",
- "El rendimiento por horas por unidad estará disponible cuando se complete el análisis de costos unitarios de Ecuador.": "Productivity in hours per unit will be available once the Ecuador unit cost analysis is completed."
+ "Al cambiar el modo, el rendimiento de las partidas se convierte (horas por unidad = jornada ÷ unidades por día) y el costo no cambia.": "When you change the mode, the yield of each item is converted (hours per unit = workday ÷ units per day) and the cost does not change."
 }

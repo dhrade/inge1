@@ -236,7 +236,8 @@ class ProyectoFormDialog(QDialog):
                 jornada_nueva = int(self.inp_jorn.currentText() or 8)
                 if jornada_nueva != _jornada_vieja:
                     from core.database import (_rn, get_decimales_cant_acu,
-                        recurso_por_hora, recurso_por_dia, partida_global)
+                        recurso_por_hora, recurso_por_dia, partida_global,
+                        cantidad_derivada, modo_rendimiento_de)
                     # sub-partidas: incluidas (no es un listado del presupuesto).
                     partidas = conn.execute(
                         "SELECT id, rendimiento, unidad FROM partidas WHERE proyecto_id=?",
@@ -259,10 +260,12 @@ class ProyectoFormDialog(QDialog):
                             por_dia = recurso_por_dia(it['tipo'], it['unidad'])
                             if not (por_dia or recurso_por_hora(it['tipo'], it['unidad'])):
                                 continue
-                            factor = 1 if por_dia else jornada_nueva
                             conn.execute(
                                 "UPDATE acu_items SET cantidad=? WHERE id=?",
-                                (_rn(cuad / rend * factor, get_decimales_cant_acu(it['tipo'])), it['id'])
+                                (_rn(cantidad_derivada(
+                                    it['tipo'], it['unidad'], cuad, rend, jornada_nueva,
+                                    modo_rendimiento_de(conn, self.proyecto_id)),
+                                    get_decimales_cant_acu(it['tipo'])), it['id'])
                             )
                         _recalcular_pu(conn, part['id'])
                     conn.commit()

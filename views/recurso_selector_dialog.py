@@ -20,6 +20,7 @@ from core.database import (get_db, _recalcular_pu, _siguiente_codigo_inei,
                            # core.database; acá solo se les da el nombre local.
                            recurso_por_hora as _es_por_hora,
                            recurso_por_dia as _es_por_dia,
+                           modo_rendimiento_de as _modo_rend,
                            partida_global as _es_partida_global)
 from utils.formatting import parse_num
 from utils.i18n import tr
@@ -630,7 +631,8 @@ class RecursoSelectorDialog(QDialog):
 
             cuadrilla_real, cantidad_real = _cuadrilla_y_cantidad(
                 rec['tipo'], rec['unidad'], cuad=cuad, cant=cant, rend=rend,
-                jornada=jornada, es_global=es_global)
+                jornada=jornada, es_global=es_global,
+                modo=_modo_rend(conn, partida['proyecto_id']))
 
             # Un insumo = un precio por proyecto: si el recurso ya se usa
             # en este proyecto, entra con ese precio (no el del catálogo).
@@ -701,7 +703,8 @@ class RecursoSelectorDialog(QDialog):
             tipo, unidad, cuad=cuad, cant=cant,
             rend=(partida['rendimiento'] if partida else None) or 1,
             jornada=(proy['jornada_laboral'] if proy else None) or 8,
-            es_global=self._partida_es_global)
+            es_global=self._partida_es_global,
+            modo=_modo_rend(conn, partida['proyecto_id'] if partida else None))
 
         conn.execute(
             "INSERT INTO acu_items "

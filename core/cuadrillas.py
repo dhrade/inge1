@@ -100,8 +100,28 @@ def fijar_modo_rendimiento(conn, proyecto_id, modo) -> list[int]:
     de jornal a hora, o al revés). Devuelve las partidas recalculadas."""
     if modo not in MODOS_RENDIMIENTO:
         raise ValueError(tr("Modo de rendimiento no válido."))
+    from core.partidas_ops import aplicar_rendimiento, jornada_de
+    from core.database import partida_global
+    antes = modo_rendimiento(conn, proyecto_id)
     conn.execute("UPDATE proyectos SET modo_rendimiento=? WHERE id=?", (modo, proyecto_id))
-    return recalcular(conn, proyecto_id)
+    afectadas = set(recalcular(conn, proyecto_id))
+    # El mismo trabajo tiene que costar lo mismo: unidades/día ↔ horas/unidad
+    # son inversos (h/u = jornada / u/día), así que se convierte el rendimiento
+    # de cada partida y se vuelve a derivar la cantidad de su cuadrilla.
+    if modo != antes:
+        jornada = jornada_de(conn, proyecto_id)
+        # sub-partidas: incluidas (también tienen rendimiento y cuadrilla)
+        for pa in conn.execute(
+                "SELECT id, unidad, rendimiento FROM partidas"
+                " WHERE proyecto_id=? AND COALESCE(es_titulo,0)=0",
+                (proyecto_id,)).fetchall():
+            if partida_global(pa['unidad']):
+                continue
+            rend = pa['rendimiento'] or 0
+            nuevo = round(jornada / rend, 6) if rend > 0 else 0
+            aplicar_rendimiento(conn, pa['id'], nuevo)
+            afectadas.add(pa['id'])
+    return sorted(afectadas)
 
 
 def unidad_mo(p: F.ParametrosFSR) -> str:

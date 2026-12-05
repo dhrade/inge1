@@ -14,7 +14,8 @@ from __future__ import annotations
 from core.database import (_recalcular_pu, _rn, copiar_items_acu,
                            get_decimales_cant_acu, get_decimales_metrado,
                            partida_global, precio_recurso_en_proyecto,
-                           recurso_por_dia, recurso_por_hora)
+                           recurso_por_dia, recurso_por_hora,
+                           cantidad_derivada, modo_rendimiento_de)
 
 
 def siguiente_item(conn, pid: int, contexto: str | None,
@@ -142,7 +143,7 @@ def asignar_acu_biblioteca(conn, partida_ids, cu_id: int, *,
 # ── ACU ──────────────────────────────────────────────────────────────────────
 
 def cuadrilla_y_cantidad(tipo, unidad, *, cuad, cant, rend, jornada,
-                         es_global) -> tuple[float, float]:
+                         es_global, modo='dia') -> tuple[float, float]:
     """Qué se graba en `acu_items` para un insumo que entra al ACU.
 
     Devuelve `(cuadrilla, cantidad)`. La regla es la del ACU (helpers de
@@ -161,8 +162,8 @@ def cuadrilla_y_cantidad(tipo, unidad, *, cuad, cant, rend, jornada,
         return 0.0, cant
     if cuad <= 0:
         return 0.0, cant
-    factor = 1 if por_dia else jornada
-    return cuad, _rn(cuad / (rend or 1) * factor, get_decimales_cant_acu(tipo))
+    return cuad, _rn(cantidad_derivada(tipo, unidad, cuad, rend, jornada, modo),
+                     get_decimales_cant_acu(tipo))
 
 
 def jornada_de(conn, pid: int) -> float:
@@ -181,7 +182,8 @@ def insertar_insumo(conn, partida_id: int, recurso_id: int, *,
     cuad, cant = cuadrilla_y_cantidad(
         r['tipo'], r['unidad'], cuad=cuadrilla, cant=cantidad,
         rend=p['rendimiento'], jornada=jornada_de(conn, p['proyecto_id']),
-        es_global=partida_global(p['unidad']))
+        es_global=partida_global(p['unidad']),
+        modo=modo_rendimiento_de(conn, p['proyecto_id']))
     precio = precio_recurso_en_proyecto(conn, p['proyecto_id'], recurso_id)
     if precio is None:
         precio = r['precio'] or 0
@@ -225,13 +227,15 @@ def aplicar_rendimiento(conn, partida_id: int, rend: float) -> None:
                  (rend, partida_id))
     if rend > 0 and not partida_global(p['unidad']):
         jornada = jornada_de(conn, p['proyecto_id'])
+        modo = modo_rendimiento_de(conn, p['proyecto_id'])
         for it in conn.execute(
                 """SELECT ai.id, ai.cuadrilla, r.tipo, r.unidad
                    FROM acu_items ai JOIN recursos r ON r.id=ai.recurso_id
                    WHERE ai.partida_id=?""", (partida_id,)).fetchall():
             cuad, cant = cuadrilla_y_cantidad(
                 it['tipo'], it['unidad'], cuad=it['cuadrilla'] or 0,
-                cant=None, rend=rend, jornada=jornada, es_global=False)
+                cant=None, rend=rend, jornada=jornada, es_global=False,
+                modo=modo)
             if cuad > 0 and cant is not None:
                 conn.execute("UPDATE acu_items SET cantidad=? WHERE id=?",
                              (cant, it['id']))

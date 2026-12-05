@@ -50,6 +50,8 @@ from core.database import (
     # call sites.
     recurso_por_hora as _recurso_por_hora,
     recurso_por_dia as _recurso_por_dia,
+    cantidad_derivada as _cant_derivada,
+    modo_rendimiento_de as _modo_rend,
     partida_global as _partida_global,
 )
 from models.usuario import Usuario
@@ -9719,6 +9721,7 @@ class ProyectoView(QWidget):
         proy    = conn.execute("SELECT jornada_laboral FROM proyectos WHERE id=?",
                                (row_data['proy_id'],)).fetchone()
         jornada = (proy['jornada_laboral'] if proy else None) or 8
+        modo    = _modo_rend(conn, row_data['proy_id'])
 
         if col == 3:   # cuadrilla
             # La cantidad se deriva de la cuadrilla para MO y equipo por hora (hh/hm):
@@ -9730,8 +9733,9 @@ class ProyectoView(QWidget):
             por_dia = _recurso_por_dia(row_data['tipo'], row_data['unidad'])
             if not es_glb and (por_dia
                                or _recurso_por_hora(row_data['tipo'], row_data['unidad'])):
-                cant = _rn(valor / (rend if rend > 0 else 1)
-                           * (1 if por_dia else jornada), get_decimales_cant_acu(row_data['tipo']))
+                cant = _rn(_cant_derivada(row_data['tipo'], row_data['unidad'], valor,
+                                          rend, jornada, modo),
+                           get_decimales_cant_acu(row_data['tipo']))
                 conn.execute("UPDATE acu_items SET cuadrilla=?, cantidad=? WHERE id=?",
                              (valor, cant, acu_id))
             else:
@@ -10006,6 +10010,7 @@ class ProyectoView(QWidget):
         proy = conn.execute("SELECT jornada_laboral FROM proyectos WHERE id=?",
                             (partida['proyecto_id'],)).fetchone()
         jornada = (proy['jornada_laboral'] if proy else None) or 8
+        modo    = _modo_rend(conn, partida['proyecto_id'])
         rend    = partida['rendimiento'] or 1
         es_global = _partida_global(partida['unidad'])
 
@@ -10029,10 +10034,10 @@ class ProyectoView(QWidget):
             cuad = it['cuadrilla'] or 0
             cant = it['cantidad'] or 0
             if not es_global and cuad > 0:
-                if _recurso_por_dia(rec['tipo'], rec['unidad']):
-                    cant = cuad / rend
-                elif _recurso_por_hora(rec['tipo'], rec['unidad']):
-                    cant = cuad / rend * jornada
+                _d = _cant_derivada(rec['tipo'], rec['unidad'], cuad, rend,
+                                    jornada, modo)
+                if _d is not None:
+                    cant = _d
             # Un insumo = un precio por proyecto: si el recurso ya se usa
             # aquí, el pegado adopta ese precio (no el del origen).
             precio_ins = precio_recurso_en_proyecto(
@@ -10509,6 +10514,7 @@ class ProyectoView(QWidget):
         if rend > 0 and not getattr(self, '_acu_partida_global', False):
             proy = conn.execute("SELECT jornada_laboral FROM proyectos WHERE id=?", (self.pid,)).fetchone()
             jornada = (proy['jornada_laboral'] if proy else None) or 8
+            modo = _modo_rend(conn, self.pid)
             # La cantidad derivada de la cuadrilla abarca MO y equipo por hora
             # (hh/hm) y MO/EQ por día (día/jor) — misma regla que al editar la
             # cuadrilla en _aplicar_cambio_acu. Solo se recalcula cuando hay
@@ -10527,10 +10533,9 @@ class ProyectoView(QWidget):
                 por_dia = _recurso_por_dia(it['tipo'], it['unidad'])
                 if not (por_dia or _recurso_por_hora(it['tipo'], it['unidad'])):
                     continue
-                # Por día (día/jor) → sin jornada: cant = cuadrilla / rend
-                factor = 1 if por_dia else jornada
                 conn.execute("UPDATE acu_items SET cantidad=? WHERE id=?",
-                             (_rn(cuad / rend * factor,
+                             (_rn(_cant_derivada(it['tipo'], it['unidad'], cuad, rend,
+                                                 jornada, modo),
                                   get_decimales_cant_acu(it['tipo'])), it['id']))
         _recalcular_pu(conn, self._partida_actual_id)
         conn.commit()
@@ -12833,7 +12838,8 @@ class ProyectoView(QWidget):
                 por_dia = _recurso_por_dia(it['tipo'], it['unidad'])
                 es_hora = por_dia or _recurso_por_hora(it['tipo'], it['unidad'])
                 if cuad > 0 and es_hora:
-                    esperado = (cuad / rend) * (1 if por_dia else jornada)
+                    esperado = _cant_derivada(it['tipo'], it['unidad'], cuad, rend,
+                                              jornada, self._proy.get('modo_rendimiento') or 'dia')
                     # Tolerancia 5% para evitar falsos positivos
                     if esperado > 0 and abs(cant - esperado) / esperado > 0.05:
                         inconsistentes += 1
@@ -12956,7 +12962,8 @@ class ProyectoView(QWidget):
                 por_dia = _recurso_por_dia(it['tipo'], it['unidad'])
                 if not (por_dia or _recurso_por_hora(it['tipo'], it['unidad'])):
                     continue
-                nueva = (cuad / rend) * (1 if por_dia else jornada)
+                nueva = _cant_derivada(it['tipo'], it['unidad'], cuad, rend, jornada,
+                                       self._proy.get('modo_rendimiento') or 'dia')
                 conn.execute(
                     "UPDATE acu_items SET cantidad=? WHERE id=?",
                     (nueva, it['id'])

@@ -170,15 +170,10 @@ class ParametrosFSRDialog(QDialog):
         self.cmb_modo.addItem(tr("Unidades por día (precio por jornal)"), 'dia')
         self.cmb_modo.addItem(tr("Horas por unidad (precio por hora)"), 'hora')
         self.cmb_modo.setCurrentIndex(max(0, self.cmb_modo.findData(self._modo0)))
-        # El precio por hora ya se calcula bien, pero la cantidad que el ACU
-        # deriva de la cuadrilla sigue siendo por día (Etapa 4): hasta entonces
-        # solo se puede elegir «por día».
-        if self._modo0 != 'hora':
-            self.cmb_modo.model().item(1).setEnabled(False)
         fila.addWidget(self.cmb_modo, 1)
         vl.addLayout(fila)
-        aviso = QLabel(tr("El rendimiento por horas por unidad estará disponible "
-                          "cuando se complete el análisis de costos unitarios de Ecuador."))
+        aviso = QLabel(tr("Al cambiar el modo, el rendimiento de las partidas se convierte "
+                          "(horas por unidad = jornada ÷ unidades por día) y el costo no cambia."))
         aviso.setWordWrap(True)
         aviso.setStyleSheet(_GRIS)
         vl.addWidget(aviso)

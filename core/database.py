@@ -196,6 +196,34 @@ def recurso_por_dia(tipo, unidad) -> bool:
             and u in ('día', 'dia', 'días', 'dias', 'jor', 'jornada'))
 
 
+def modo_rendimiento_de(conn, proyecto_id) -> str:
+    """Modo de rendimiento del proyecto: 'dia' (unidades/día) u 'hora'
+    (horas/unidad). Cualquier otro valor cae en 'dia'."""
+    try:
+        r = conn.execute("SELECT modo_rendimiento FROM proyectos WHERE id=?",
+                         (proyecto_id,)).fetchone()
+    except Exception:
+        return 'dia'
+    return r[0] if r and r[0] == 'hora' else 'dia'
+
+
+def cantidad_derivada(tipo, unidad, cuad, rend, jornada, modo='dia'):
+    """Cantidad del insumo derivada de la cuadrilla, o None si no se deriva.
+
+    modo 'dia'  (rend = unidades por día):
+        por día  → cuad / rend          por hora → cuad / rend × jornada
+    modo 'hora' (rend = horas por unidad):
+        por hora → cuad × rend          por día  → cuad × rend / jornada
+    Única fórmula de verdad: no volver a copiarla en las vistas."""
+    por_dia = recurso_por_dia(tipo, unidad)
+    if not (por_dia or recurso_por_hora(tipo, unidad)):
+        return None
+    jornada = jornada or 8
+    if modo == 'hora':
+        return cuad * (rend or 0) / (jornada if por_dia else 1)
+    return cuad / (rend or 1) * (1 if por_dia else jornada)
+
+
 def partida_global(unidad) -> bool:
     """True si la PARTIDA es global (glb/est/serv): cantidad directa, sin
     cuadrilla/rendimiento (comportamiento PowerCost). «P.A.» (partida alzada)
