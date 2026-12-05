@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS mo_categorias (
     procedencia TEXT DEFAULT '',
     fsr REAL,
     salario_real REAL,
-    error TEXT DEFAULT ''
+    error TEXT DEFAULT '',
+    factor_sbu REAL,              -- Ecuador: si hay factor, salario = SBU x factor
+    catalogo_codigo TEXT DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS cuadrillas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,7 +71,42 @@ CREATE INDEX IF NOT EXISTS idx_cuadrilla_miembros ON cuadrilla_miembros(cuadrill
 """
 
 UNIDAD = 'jor'
+UNIDAD_HORA = 'hh'
 INDICE_MO = '47'
+
+
+def migrar(conn):
+    """Columnas nuevas en bases que ya existían (idempotente)."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(mo_categorias)")}
+    if 'factor_sbu' not in cols:
+        conn.execute("ALTER TABLE mo_categorias ADD COLUMN factor_sbu REAL")
+    if 'catalogo_codigo' not in cols:
+        conn.execute("ALTER TABLE mo_categorias ADD COLUMN catalogo_codigo TEXT DEFAULT ''")
+
+
+MODOS_RENDIMIENTO = ('dia', 'hora')   # unidades por día · horas por unidad
+
+
+def modo_rendimiento(conn, proyecto_id) -> str:
+    """Cómo se expresa el rendimiento del proyecto: 'dia' (unidades por día,
+    como en el programa original) u 'hora' (horas por unidad)."""
+    r = conn.execute("SELECT modo_rendimiento FROM proyectos WHERE id=?",
+                     (proyecto_id,)).fetchone()
+    return r[0] if r and r[0] in MODOS_RENDIMIENTO else 'dia'
+
+
+def fijar_modo_rendimiento(conn, proyecto_id, modo) -> list[int]:
+    """Elige el modo y recalcula (la unidad de la mano de obra derivada pasa
+    de jornal a hora, o al revés). Devuelve las partidas recalculadas."""
+    if modo not in MODOS_RENDIMIENTO:
+        raise ValueError(tr("Modo de rendimiento no válido."))
+    conn.execute("UPDATE proyectos SET modo_rendimiento=? WHERE id=?", (modo, proyecto_id))
+    return recalcular(conn, proyecto_id)
+
+
+def unidad_mo(p: F.ParametrosFSR) -> str:
+    """Unidad del recurso derivado: hora-hombre si el precio es por hora."""
+    return UNIDAD_HORA if (p.metodo == F.METODO_EC and p.ec_horas_unidad == 1) else UNIDAD
 
 
 # ── Parámetros ───────────────────────────────────────────────────────────────
@@ -81,9 +118,48 @@ def parametros(conn, proyecto_id) -> F.ParametrosFSR:
         datos = json.loads(r[0]) if r else {}
     except (TypeError, ValueError):
         datos = {}
-    if r is None and _metodo_por_pais(conn, proyecto_id) == F.METODO_INCIDENCIAS:
-        datos = {'metodo': F.METODO_INCIDENCIAS}
-    return F.ParametrosFSR.de_dict(datos)
+    if r is None:
+        m = _metodo_por_pais(conn, proyecto_id)
+        if m in (F.METODO_INCIDENCIAS, F.METODO_EC):
+            datos = {'metodo': m}
+    p = F.ParametrosFSR.de_dict(datos)
+    if p.metodo == F.METODO_EC:
+        _traer_normativa_ec(conn, proyecto_id, p)
+    return p
+
+
+def _fecha_proyecto(conn, proyecto_id):
+    """Fecha con la que se buscan los valores vigentes: el inicio de obra si
+    es una fecha válida (así un proyecto no cambia solo al pasar el año); si
+    no, hoy."""
+    from datetime import date
+    r = conn.execute("SELECT fecha_inicio FROM proyectos WHERE id=?",
+                     (proyecto_id,)).fetchone()
+    try:
+        return date.fromisoformat((r[0] or '').strip()[:10]).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _traer_normativa_ec(conn, proyecto_id, p: F.ParametrosFSR):
+    """Pone en `p` los valores vigentes de `core.normativa_ec` (SBU, IESS…) y
+    las horas de la unidad según el modo de rendimiento del proyecto."""
+    from core import normativa_ec as N
+    v = N.valores_vigentes(conn, _fecha_proyecto(conn, proyecto_id), proyecto_id)
+    p.ec_sbu = v['sbu']
+    p.ec_decimo_tercero_pct = v['decimo_tercero_pct']
+    p.ec_iess_patronal_pct = v['iess_patronal_pct']
+    p.ec_fondos_reserva_pct = v['fondos_reserva_pct']
+    p.ec_vacaciones_dias = v['vacaciones_dias']
+    p.ec_secap_pct = v['secap_pct']
+    p.ec_iece_pct = v['iece_pct']
+    p.ec_horas_mes = v['horas_mes']
+    if modo_rendimiento(conn, proyecto_id) == 'hora':
+        p.ec_horas_unidad = 1.0
+    else:
+        j = conn.execute("SELECT jornada_laboral FROM proyectos WHERE id=?",
+                         (proyecto_id,)).fetchone()
+        p.ec_horas_unidad = float(j[0]) if j and j[0] else 8.0
 
 
 def _metodo_por_pais(conn, proyecto_id) -> str:
@@ -92,11 +168,14 @@ def _metodo_por_pais(conn, proyecto_id) -> str:
     las que ya existen se calcularon con el de México y no deben moverse
     solas."""
     from core import paises
-    if paises.pais_actual() != 'AR':
+    pais = paises.pais_actual()
+    if pais not in ('AR', 'EC'):
         return F.METODO_MX
     hay = conn.execute("SELECT 1 FROM mo_categorias WHERE proyecto_id=? LIMIT 1",
                        (proyecto_id,)).fetchone()
-    return F.METODO_MX if hay else F.METODO_INCIDENCIAS
+    if hay:
+        return F.METODO_MX
+    return F.METODO_EC if pais == 'EC' else F.METODO_INCIDENCIAS
 
 
 def guardar_parametros(conn, proyecto_id, p: F.ParametrosFSR) -> list[int]:
@@ -109,19 +188,24 @@ def guardar_parametros(conn, proyecto_id, p: F.ParametrosFSR) -> list[int]:
 
 # ── Recursos derivados ───────────────────────────────────────────────────────
 
-def _recurso(conn, recurso_id, descripcion, precio) -> int:
-    """El recurso MO/jor de una categoría o cuadrilla; lo crea si falta
-    (p. ej. lo borraron del catálogo)."""
+def _recurso(conn, recurso_id, descripcion, precio, unidad=None) -> int:
+    """El recurso MO de una categoría o cuadrilla (jornal u hora-hombre); lo
+    crea si falta (p. ej. lo borraron del catálogo). Sin `unidad`, un recurso
+    que ya existe conserva la suya."""
     if recurso_id and conn.execute("SELECT 1 FROM recursos WHERE id=?",
                                    (recurso_id,)).fetchone():
-        conn.execute("UPDATE recursos SET descripcion=?, precio=? WHERE id=?",
-                     (descripcion, precio or 0, recurso_id))
+        if unidad:
+            conn.execute("UPDATE recursos SET descripcion=?, precio=?, unidad=? WHERE id=?",
+                         (descripcion, precio or 0, unidad, recurso_id))
+        else:
+            conn.execute("UPDATE recursos SET descripcion=?, precio=? WHERE id=?",
+                         (descripcion, precio or 0, recurso_id))
         return recurso_id
     from core.database import _siguiente_codigo_inei
     return conn.execute(
         "INSERT INTO recursos (codigo, descripcion, tipo, unidad, precio, indice_inei)"
         " VALUES (?,?,'MO',?,?,?)",
-        (_siguiente_codigo_inei(conn, INDICE_MO), descripcion, UNIDAD,
+        (_siguiente_codigo_inei(conn, INDICE_MO), descripcion, unidad or UNIDAD,
          precio or 0, INDICE_MO)).lastrowid
 
 
@@ -140,18 +224,24 @@ def recalcular(conn, proyecto_id) -> list[int]:
     los usan. Sin commit. Una categoría que no se puede calcular guarda el
     motivo en `error` y su precio no se toca (no se pone a cero)."""
     p = parametros(conn, proyecto_id)
+    unidad = unidad_mo(p)
     afectadas: set[int] = set()
     sr_de: dict[int, float | None] = {}
     for c in conn.execute("SELECT * FROM mo_categorias WHERE proyecto_id=?",
                           (proyecto_id,)).fetchall():
+        sn = c['salario_nominal']
+        if p.metodo == F.METODO_EC and c['factor_sbu'] is not None:
+            sn = round(p.ec_sbu * c['factor_sbu'], 4)       # sigue al SBU vigente
+            conn.execute("UPDATE mo_categorias SET salario_nominal=? WHERE id=?",
+                         (sn, c['id']))
         try:
-            fsr, sr = F.salario_real(c['salario_nominal'], p, c['fsr_manual'])
+            fsr, sr = F.salario_real(sn, p, c['fsr_manual'])
             error = ''
         except ValueError as e:
             fsr, sr, error = None, None, str(e)
         sr_de[c['id']] = sr
         rid = _recurso(conn, c['recurso_id'], c['descripcion'],
-                       sr if sr is not None else c['salario_real'])
+                       sr if sr is not None else c['salario_real'], unidad)
         conn.execute("UPDATE mo_categorias SET recurso_id=?, fsr=?, salario_real=?,"
                      " error=? WHERE id=?",
                      (rid, fsr, sr if sr is not None else c['salario_real'], error,
@@ -168,7 +258,7 @@ def recalcular(conn, proyecto_id) -> list[int]:
             costo = F.costo_cuadrilla(
                 [(m['cantidad'], sr_de[m['categoria_id']]) for m in miembros])
         rid = _recurso(conn, q['recurso_id'], q['descripcion'],
-                       costo if costo is not None else q['costo'])
+                       costo if costo is not None else q['costo'], unidad)
         conn.execute("UPDATE cuadrillas SET recurso_id=?, costo=COALESCE(?, costo)"
                      " WHERE id=?", (rid, costo, q['id']))
         if costo is not None:
@@ -222,6 +312,20 @@ def crear_categoria(conn, proyecto_id, descripcion, salario_nominal,
         "INSERT INTO mo_categorias (proyecto_id, descripcion, salario_nominal,"
         " fsr_manual, procedencia) VALUES (?,?,?,?,?)",
         (proyecto_id, d, salario_nominal or 0, fsr_manual, procedencia or '')).lastrowid
+    recalcular(conn, proyecto_id)
+    return cid
+
+
+def crear_categoria_desde_catalogo(conn, proyecto_id, codigo) -> int:
+    """Categoría del proyecto a partir del catálogo de salarios de la
+    construcción (`core.normativa_ec`). Si la entrada trae factor sobre el
+    SBU, la categoría lo sigue cuando el SBU cambie."""
+    from core import normativa_ec as N
+    e = N.salario_del_catalogo(conn, codigo, _fecha_proyecto(conn, proyecto_id), proyecto_id)
+    cid = crear_categoria(conn, proyecto_id, e['nombre'], e['salario'],
+                          procedencia=e['fuente'] or f"Catálogo {codigo}")
+    conn.execute("UPDATE mo_categorias SET factor_sbu=?, catalogo_codigo=? WHERE id=?",
+                 (e['factor_sbu'], codigo, cid))
     recalcular(conn, proyecto_id)
     return cid
 

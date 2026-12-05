@@ -30,6 +30,18 @@ CREATE TABLE IF NOT EXISTS normativa_parametros (
     nota TEXT DEFAULT '',
     PRIMARY KEY (clave, vigente_desde)
 );
+CREATE TABLE IF NOT EXISTS normativa_salarios (
+    codigo TEXT NOT NULL,                 -- p. ej. el de la estructura ocupacional
+    vigente_desde TEXT NOT NULL,          -- AAAA-MM-DD
+    nombre TEXT NOT NULL,
+    estructura TEXT DEFAULT '',           -- grupo / estructura ocupacional
+    factor_sbu REAL,                      -- salario = SBU x factor ...
+    salario_fijo REAL,                    -- ... o un monto mensual fijo
+    fuente TEXT DEFAULT '',
+    estado TEXT DEFAULT 'usuario',
+    PRIMARY KEY (codigo, vigente_desde),
+    CHECK (factor_sbu IS NOT NULL OR salario_fijo IS NOT NULL)
+);
 CREATE TABLE IF NOT EXISTS normativa_proyecto (
     proyecto_id INTEGER NOT NULL REFERENCES proyectos(id) ON DELETE CASCADE,
     clave TEXT NOT NULL,
@@ -182,6 +194,43 @@ def fijar_en_proyecto(conn, proyecto_id: int, clave: str, valor_nuevo: float | N
 
 # ── Cargas sociales y costo de la mano de obra ───────────────────────────────
 
+def calcular_cargas(salario_mensual: float, *, sbu: float, decimo_tercero_pct: float,
+                    iess_patronal_pct: float, fondos_reserva_pct: float,
+                    vacaciones_dias: float, secap_pct: float, iece_pct: float,
+                    fondos_reserva: bool = True, vacaciones: bool = True,
+                    secap_iece: bool = True) -> dict:
+    """El cálculo de las cargas sobre un salario mensual, sin base de datos.
+    Ver `cargas_sociales`, que le pasa los valores vigentes."""
+    S = float(salario_mensual)
+    if S <= 0:
+        raise ValueError("El salario debe ser mayor que cero.")
+    conceptos = [
+        ('Décimo tercero', S * decimo_tercero_pct / 100),
+        ('Décimo cuarto', sbu / 12),
+        ('Aporte patronal IESS', S * iess_patronal_pct / 100),
+    ]
+    if fondos_reserva:
+        conceptos.append(('Fondos de reserva', S * fondos_reserva_pct / 100))
+    if vacaciones:
+        conceptos.append(('Vacaciones', S * vacaciones_dias / 360))
+    if secap_iece:
+        conceptos.append(('SECAP', S * secap_pct / 100))
+        conceptos.append(('IECE', S * iece_pct / 100))
+    filas = [(n, round(u, 4), round(u / S * 100, 4)) for n, u in conceptos]
+    total = sum(u for _, u in conceptos)
+    return {'conceptos': filas, 'total_usd': round(total, 4),
+            'total_pct': round(total / S * 100, 4), 'costo_mensual': round(S + total, 4)}
+
+
+def valores_vigentes(conn, fecha=None, proyecto_id=None) -> dict:
+    """Los parámetros de `calcular_cargas` (más horas_mes) a una fecha."""
+    v = lambda k: valor(conn, k, fecha, proyecto_id)          # noqa: E731
+    return {'sbu': v('sbu'), 'decimo_tercero_pct': v('decimo_tercero'),
+            'iess_patronal_pct': v('iess_patronal'), 'fondos_reserva_pct': v('fondos_reserva'),
+            'vacaciones_dias': v('vacaciones_dias'), 'secap_pct': v('secap'),
+            'iece_pct': v('iece'), 'horas_mes': v('horas_mes')}
+
+
 def cargas_sociales(conn, salario_mensual: float, fecha=None, proyecto_id=None,
                     *, fondos_reserva: bool = True, vacaciones: bool = True,
                     secap_iece: bool = True) -> dict:
@@ -197,27 +246,10 @@ def cargas_sociales(conn, salario_mensual: float, fecha=None, proyecto_id=None,
     Devuelve {'conceptos': [(nombre, usd, pct)], 'total_usd', 'total_pct',
     'costo_mensual'}.
     """
-    S = float(salario_mensual)
-    if S <= 0:
-        raise ValueError("El salario debe ser mayor que cero.")
-    v = lambda k: valor(conn, k, fecha, proyecto_id)          # noqa: E731
-    sbu = v('sbu')
-    conceptos = [
-        ('Décimo tercero', S * v('decimo_tercero') / 100),
-        ('Décimo cuarto', sbu / 12),
-        ('Aporte patronal IESS', S * v('iess_patronal') / 100),
-    ]
-    if fondos_reserva:
-        conceptos.append(('Fondos de reserva', S * v('fondos_reserva') / 100))
-    if vacaciones:
-        conceptos.append(('Vacaciones', S * v('vacaciones_dias') / 360))
-    if secap_iece:
-        conceptos.append(('SECAP', S * v('secap') / 100))
-        conceptos.append(('IECE', S * v('iece') / 100))
-    filas = [(n, round(u, 4), round(u / S * 100, 4)) for n, u in conceptos]
-    total = sum(u for _, u in conceptos)
-    return {'conceptos': filas, 'total_usd': round(total, 4),
-            'total_pct': round(total / S * 100, 4), 'costo_mensual': round(S + total, 4)}
+    vv = valores_vigentes(conn, fecha, proyecto_id)
+    vv.pop('horas_mes')
+    return calcular_cargas(salario_mensual, fondos_reserva=fondos_reserva,
+                           vacaciones=vacaciones, secap_iece=secap_iece, **vv)
 
 
 def salario_categoria(conn, factor_sbu: float | None = None, fijo: float | None = None,
@@ -259,3 +291,90 @@ def resumen(conn, fecha=None, proyecto_id=None) -> list[dict]:
                     'estado': USUARIO if propio else (h['estado'] if h else ''),
                     'nota': h['nota'] if h else ''})
     return out
+
+
+# ── Catálogo de salarios de la construcción (vacío hasta que el usuario lo cargue) ──
+
+_COLS_SALARIOS = ('codigo', 'nombre', 'estructura', 'factor_sbu', 'salario_fijo',
+                  'vigente_desde', 'fuente')
+
+
+def importar_salarios_csv(conn, texto: str, *, estado: str = USUARIO) -> int:
+    """Carga el catálogo desde CSV (coma o punto y coma), con encabezado:
+
+        codigo, nombre, estructura, factor_sbu, salario_fijo, vigente_desde, fuente
+
+    Cada fila lleva `factor_sbu` (salario = SBU × factor) o `salario_fijo`
+    (USD/mes). Todo o nada: si una fila no es válida no se importa ninguna.
+    Devuelve cuántas filas se guardaron."""
+    import csv
+    import io
+    texto = texto.lstrip('\ufeff')
+    muestra = texto.splitlines()[0] if texto.strip() else ''
+    delim = ';' if muestra.count(';') > muestra.count(',') else ','
+    lector = csv.DictReader(io.StringIO(texto), delimiter=delim)
+    cols = [(c or '').strip().lower() for c in (lector.fieldnames or [])]
+    faltan = [c for c in ('codigo', 'nombre', 'vigente_desde') if c not in cols]
+    if faltan or not ({'factor_sbu', 'salario_fijo'} & set(cols)):
+        raise ValueError("El archivo necesita las columnas codigo, nombre, vigente_desde y "
+                         "factor_sbu o salario_fijo.")
+    filas = []
+    for n, crudo in enumerate(lector, start=2):
+        r = {(k or '').strip().lower(): (v or '').strip() for k, v in crudo.items()}
+        if not any(r.values()):
+            continue
+
+        def num(campo):
+            t = r.get(campo, '').replace(',', '.')
+            if not t:
+                return None
+            try:
+                x = float(t)
+            except ValueError:
+                raise ValueError(f"Fila {n}: «{campo}» no es un número.")
+            if x <= 0:
+                raise ValueError(f"Fila {n}: «{campo}» debe ser mayor que cero.")
+            return x
+        factor, fijo = num('factor_sbu'), num('salario_fijo')
+        if factor is None and fijo is None:
+            raise ValueError(f"Fila {n}: falta factor_sbu o salario_fijo.")
+        if not r.get('codigo') or not r.get('nombre'):
+            raise ValueError(f"Fila {n}: falta el código o el nombre.")
+        desde = r.get('vigente_desde', '')
+        try:
+            date.fromisoformat(desde)
+        except ValueError:
+            raise ValueError(f"Fila {n}: «vigente_desde» debe ser AAAA-MM-DD.")
+        filas.append((r['codigo'], desde, r['nombre'], r.get('estructura', ''),
+                      factor, fijo, r.get('fuente', ''), estado))
+    if not filas:
+        raise ValueError("El archivo no tiene filas.")
+    conn.executemany(
+        "INSERT INTO normativa_salarios (codigo, vigente_desde, nombre, estructura, "
+        "factor_sbu, salario_fijo, fuente, estado) VALUES (?,?,?,?,?,?,?,?) "
+        "ON CONFLICT(codigo, vigente_desde) DO UPDATE SET nombre=excluded.nombre, "
+        "estructura=excluded.estructura, factor_sbu=excluded.factor_sbu, "
+        "salario_fijo=excluded.salario_fijo, fuente=excluded.fuente, estado=excluded.estado",
+        filas)
+    conn.commit()
+    return len(filas)
+
+
+def salarios_vigentes(conn, fecha=None) -> list[dict]:
+    """Para cada código, la fila más reciente con vigencia ≤ fecha."""
+    return [dict(r) for r in conn.execute(
+        "SELECT s.* FROM normativa_salarios s WHERE s.vigente_desde = ("
+        " SELECT MAX(vigente_desde) FROM normativa_salarios t "
+        " WHERE t.codigo=s.codigo AND t.vigente_desde<=?) ORDER BY s.estructura, s.codigo",
+        (_fecha(fecha),))]
+
+
+def salario_del_catalogo(conn, codigo: str, fecha=None, proyecto_id=None) -> dict:
+    """{'nombre', 'factor_sbu', 'salario'} de un código del catálogo a una fecha;
+    el salario sale de SBU × factor o del monto fijo."""
+    r = next((x for x in salarios_vigentes(conn, fecha) if x['codigo'] == codigo), None)
+    if r is None:
+        raise LookupError(f"El código «{codigo}» no está en el catálogo de salarios.")
+    sal = salario_categoria(conn, r['factor_sbu'], r['salario_fijo'], fecha, proyecto_id)
+    return {'nombre': r['nombre'], 'factor_sbu': r['factor_sbu'], 'salario': sal,
+            'fuente': r['fuente']}

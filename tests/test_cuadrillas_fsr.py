@@ -62,6 +62,7 @@ def conn(tmp_path, monkeypatch):
     shutil.copy(SEED, db)
     monkeypatch.setattr(d, 'DB_PATH', db)
     d.init_db()
+    d.set_config('pais', 'MX')     # estos tests son del método de México
     antes = d.get_decimales_ppto()
     c = d.get_db()
     yield c

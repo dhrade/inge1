@@ -71,6 +71,7 @@ INCIDENCIAS_UOCRA = (
 
 METODO_MX = 'mx'
 METODO_INCIDENCIAS = 'incidencias'
+METODO_EC = 'ec'      # Ecuador: salario mensual + décimos, IESS, fondos de reserva…
 
 
 @dataclass
@@ -103,6 +104,23 @@ class ParametrosFSR:
     # [[concepto, %]] del método «incidencias»; % en puntos (18.0 = 18 %).
     incidencias: list = field(default_factory=lambda: [
         [n, v] for n, v in INCIDENCIAS_UOCRA])
+    # ── Ecuador ──────────────────────────────────────────────────────────
+    # Interruptores (1 = aplica): los guarda el proyecto.
+    ec_fondos_reserva: float = 1
+    ec_vacaciones: float = 1
+    ec_secap_iece: float = 1
+    # Valores normativos: NO se guardan; `core.cuadrillas.parametros` los trae
+    # de `core.normativa_ec` (con su vigencia) cada vez que se calcula.
+    ec_sbu: float = 482
+    ec_decimo_tercero_pct: float = 100 / 12
+    ec_iess_patronal_pct: float = 11.15
+    ec_fondos_reserva_pct: float = 8.33
+    ec_vacaciones_dias: float = 15
+    ec_secap_pct: float = 0.5
+    ec_iece_pct: float = 0.5
+    ec_horas_mes: float = 240
+    # Horas que cubre la unidad del precio: 1 = precio por hora, 8 = por jornal.
+    ec_horas_unidad: float = 8
 
     def a_dict(self) -> dict:
         return asdict(self)
@@ -114,7 +132,7 @@ class ParametrosFSR:
         for f in fields(cls):
             v = (datos or {}).get(f.name)
             if f.name == 'metodo':
-                if v in (METODO_MX, METODO_INCIDENCIAS):
+                if v in (METODO_MX, METODO_INCIDENCIAS, METODO_EC):
                     p.metodo = v
                 continue
             if f.name == 'incidencias':
@@ -167,6 +185,15 @@ def total_incidencias(p: ParametrosFSR) -> float:
 
 
 def validar(p: ParametrosFSR):
+    if p.metodo == METODO_EC:
+        if p.ec_horas_mes <= 0 or p.ec_horas_unidad <= 0:
+            raise ValueError(tr("Las horas del mes y de la unidad deben ser mayores "
+                                "que cero."))
+        if min(p.ec_sbu, p.ec_decimo_tercero_pct, p.ec_iess_patronal_pct,
+               p.ec_fondos_reserva_pct, p.ec_vacaciones_dias, p.ec_secap_pct,
+               p.ec_iece_pct) < 0:
+            raise ValueError(tr("Los porcentajes y el SBU no pueden ser negativos."))
+        return
     if p.metodo == METODO_INCIDENCIAS:
         if any(x < 0 for _n, x in p.incidencias):
             raise ValueError(tr("Los porcentajes de las cargas sociales no pueden "
@@ -197,6 +224,8 @@ def calcular(salario_nominal: float, p: ParametrosFSR | None = None) -> dict:
         raise ValueError(tr("El salario nominal debe ser mayor que cero."))
     if p.metodo == METODO_INCIDENCIAS:
         return calcular_incidencias(sn, p)
+    if p.metodo == METODO_EC:
+        return calcular_ec(sn, p)
     tp, tl = dias_pagados(p), dias_laborados(p)
     sbc = min(sn * tp / p.dias_anio, p.tope_sbc_uma * p.uma)
     if sbc < p.salario_minimo:
@@ -232,6 +261,33 @@ def calcular_incidencias(sn: float, p: ParametrosFSR) -> dict:
             'fsr': fsr, 'salario_real': sn * fsr}
 
 
+def calcular_ec(sn: float, p: ParametrosFSR) -> dict:
+    """Método de Ecuador. `sn` es el salario MENSUAL (USD/mes).
+
+    Costo mensual = salario + décimo tercero + décimo cuarto + aporte patronal
+    IESS + fondos de reserva + vacaciones + SECAP + IECE (las tres últimas se
+    pueden apagar por proyecto). El precio para el APU es ese costo repartido
+    en las horas pagadas del mes y multiplicado por las horas de la unidad
+    (1 → precio por hora; 8 → por jornal). Devuelve {metodo, cargas:
+    [(concepto, %, importe)], total_pct (con la base de 100), costo_mensual,
+    fsr, precio_unidad, salario_real}; `salario_real` es el precio de la
+    unidad, igual que en los otros métodos."""
+    from core import normativa_ec as N
+    c = N.calcular_cargas(
+        sn, sbu=p.ec_sbu, decimo_tercero_pct=p.ec_decimo_tercero_pct,
+        iess_patronal_pct=p.ec_iess_patronal_pct,
+        fondos_reserva_pct=p.ec_fondos_reserva_pct, vacaciones_dias=p.ec_vacaciones_dias,
+        secap_pct=p.ec_secap_pct, iece_pct=p.ec_iece_pct,
+        fondos_reserva=bool(p.ec_fondos_reserva), vacaciones=bool(p.ec_vacaciones),
+        secap_iece=bool(p.ec_secap_iece))
+    costo = sn + c['total_usd']
+    precio = costo * p.ec_horas_unidad / p.ec_horas_mes
+    return {'metodo': METODO_EC, 'cargas': [(n, pct, usd) for n, usd, pct in c['conceptos']],
+            'total_pct': 100 + c['total_pct'], 'costo_mensual': costo,
+            'horas_mes': p.ec_horas_mes, 'horas_unidad': p.ec_horas_unidad,
+            'fsr': costo / sn, 'precio_unidad': precio, 'salario_real': precio}
+
+
 def salario_real(salario_nominal: float, p: ParametrosFSR | None = None,
                  fsr_manual: float | None = None) -> tuple[float, float]:
     """(FSR, salario real). Con `fsr_manual` manda ese valor (modalidad
@@ -242,6 +298,9 @@ def salario_real(salario_nominal: float, p: ParametrosFSR | None = None,
             raise ValueError(tr("El FSR manual debe ser mayor que cero."))
         if sn < 0:
             raise ValueError(tr("El salario nominal no puede ser negativo."))
+        if p is not None and p.metodo == METODO_EC:     # sn es mensual: pasar a la unidad
+            return (float(fsr_manual),
+                    sn * float(fsr_manual) * p.ec_horas_unidad / p.ec_horas_mes)
         return float(fsr_manual), sn * float(fsr_manual)
     r = calcular(sn, p)
     return r['fsr'], r['salario_real']

@@ -390,6 +390,7 @@ def init_db():
             igv_pct REAL DEFAULT 15.0,
             grupo_analisis TEXT DEFAULT '',
             jornada_laboral REAL DEFAULT 8.0,
+            modo_rendimiento TEXT DEFAULT 'dia',
             moneda TEXT DEFAULT 'Dólares',
             modalidad TEXT DEFAULT 'Contrata',
             creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -765,6 +766,8 @@ def init_db():
     # CREATE IF NOT EXISTS, así que la migración es idempotente.
     from core.cuadrillas import TABLAS_SQL as _cuadrillas_sql
     conn.executescript(_cuadrillas_sql)
+    from core.cuadrillas import migrar as _cuadrillas_migrar
+    _cuadrillas_migrar(conn)
     conn.commit()
     # Parámetros normativos de Ecuador (SBU, IVA, cargas): tablas + valores de
     # partida que falten; nunca pisa lo que el usuario ya fijó.
@@ -774,6 +777,7 @@ def init_db():
     for col, ddl in [
         ('grupo_analisis',  "ALTER TABLE proyectos ADD COLUMN grupo_analisis TEXT DEFAULT ''"),
         ('jornada_laboral', "ALTER TABLE proyectos ADD COLUMN jornada_laboral REAL DEFAULT 8.0"),
+        ('modo_rendimiento', "ALTER TABLE proyectos ADD COLUMN modo_rendimiento TEXT DEFAULT 'dia'"),
         ('moneda',          "ALTER TABLE proyectos ADD COLUMN moneda TEXT DEFAULT 'Dólares'"),
         ('modalidad',       "ALTER TABLE proyectos ADD COLUMN modalidad TEXT DEFAULT 'Contrata'"),
         ('grupo',           "ALTER TABLE partidas ADD COLUMN grupo TEXT DEFAULT ''"),

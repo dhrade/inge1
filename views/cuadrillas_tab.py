@@ -78,6 +78,7 @@ class ParametrosFSRDialog(QDialog):
         acotar_a_pantalla(self, 520, 640)
         conn = get_db()
         p = CQ.parametros(conn, proyecto_id)
+        self._modo0 = CQ.modo_rendimiento(conn, proyecto_id)
         conn.close()
         self._p0 = p
         vl = QVBoxLayout(self)
@@ -87,6 +88,7 @@ class ParametrosFSRDialog(QDialog):
         self.cmb_metodo.addItem(tr("Cargas sociales en % (Argentina y otros)"),
                                 F.METODO_INCIDENCIAS)
         self.cmb_metodo.addItem(tr("México (LOPSRM, IMSS e INFONAVIT)"), F.METODO_MX)
+        self.cmb_metodo.addItem(tr("Ecuador (IESS, décimos y fondos de reserva)"), F.METODO_EC)
         fila.addWidget(self.cmb_metodo, 1)
         vl.addLayout(fila)
         self.stack = QStackedWidget()
@@ -126,6 +128,7 @@ class ParametrosFSRDialog(QDialog):
         sc.setWidget(cuerpo)
         vl.addWidget(sc, 1)
         vl = vl_externo
+        self.stack.addWidget(self._pagina_ec(p))      # índice 2, como en el combo
         self.cmb_metodo.currentIndexChanged.connect(self.stack.setCurrentIndex)
         self.cmb_metodo.setCurrentIndex(
             self.cmb_metodo.findData(p.metodo) if self.cmb_metodo.findData(p.metodo) >= 0
@@ -138,6 +141,49 @@ class ParametrosFSRDialog(QDialog):
         bb = _botones(self, tr("Guardar y recalcular"))
         bb.accepted.connect(self._guardar)
         vl.addWidget(bb)
+
+    # ── Método de Ecuador ────────────────────────────────────────────────────
+
+    def _pagina_ec(self, p: F.ParametrosFSR) -> QWidget:
+        w = QWidget()
+        vl = QVBoxLayout(w)
+        vl.setContentsMargins(0, 0, 0, 0)
+        nota = QLabel(tr(
+            "El salario de cada categoría es MENSUAL. El costo suma décimo tercero, "
+            "décimo cuarto, aporte patronal IESS y, si se marcan, fondos de reserva, "
+            "vacaciones y SECAP/IECE. Los porcentajes y el SBU salen de Configuración "
+            "→ Parámetros normativos (con su vigencia a la fecha de inicio de la obra)."))
+        nota.setWordWrap(True)
+        nota.setStyleSheet(_GRIS)
+        vl.addWidget(nota)
+        self.chk_fondos = QCheckBox(tr("Incluir fondos de reserva"))
+        self.chk_fondos.setChecked(bool(p.ec_fondos_reserva))
+        self.chk_vac = QCheckBox(tr("Incluir vacaciones"))
+        self.chk_vac.setChecked(bool(p.ec_vacaciones))
+        self.chk_secap = QCheckBox(tr("Incluir SECAP e IECE"))
+        self.chk_secap.setChecked(bool(p.ec_secap_iece))
+        for chk in (self.chk_fondos, self.chk_vac, self.chk_secap):
+            vl.addWidget(chk)
+        fila = QHBoxLayout()
+        fila.addWidget(QLabel(tr("Rendimiento del proyecto:")))
+        self.cmb_modo = QComboBox()
+        self.cmb_modo.addItem(tr("Unidades por día (precio por jornal)"), 'dia')
+        self.cmb_modo.addItem(tr("Horas por unidad (precio por hora)"), 'hora')
+        self.cmb_modo.setCurrentIndex(max(0, self.cmb_modo.findData(self._modo0)))
+        # El precio por hora ya se calcula bien, pero la cantidad que el ACU
+        # deriva de la cuadrilla sigue siendo por día (Etapa 4): hasta entonces
+        # solo se puede elegir «por día».
+        if self._modo0 != 'hora':
+            self.cmb_modo.model().item(1).setEnabled(False)
+        fila.addWidget(self.cmb_modo, 1)
+        vl.addLayout(fila)
+        aviso = QLabel(tr("El rendimiento por horas por unidad estará disponible "
+                          "cuando se complete el análisis de costos unitarios de Ecuador."))
+        aviso.setWordWrap(True)
+        aviso.setStyleSheet(_GRIS)
+        vl.addWidget(aviso)
+        vl.addStretch()
+        return w
 
     # ── Método «cargas sociales en %» ────────────────────────────────────────
 
@@ -230,6 +276,13 @@ class ParametrosFSRDialog(QDialog):
             t=_num(total, 2), f=_num(total / 100, 4)))
 
     def parametros(self) -> F.ParametrosFSR:
+        if self.cmb_metodo.currentData() == F.METODO_EC:
+            datos = self._p0.a_dict()
+            datos.update(metodo=F.METODO_EC,
+                         ec_fondos_reserva=1.0 if self.chk_fondos.isChecked() else 0.0,
+                         ec_vacaciones=1.0 if self.chk_vac.isChecked() else 0.0,
+                         ec_secap_iece=1.0 if self.chk_secap.isChecked() else 0.0)
+            return F.ParametrosFSR.de_dict(datos)
         if self.cmb_metodo.currentData() == F.METODO_INCIDENCIAS:
             datos = self._p0.a_dict()     # conserva lo de México
             datos['metodo'] = F.METODO_INCIDENCIAS
@@ -268,7 +321,10 @@ class ParametrosFSRDialog(QDialog):
     def _guardar(self):
         conn = get_db()
         try:
-            CQ.guardar_parametros(conn, self.proyecto_id, self.parametros())
+            p = self.parametros()
+            CQ.guardar_parametros(conn, self.proyecto_id, p)
+            if p.metodo == F.METODO_EC:     # el modo cambia la unidad (jornal / hora)
+                CQ.fijar_modo_rendimiento(conn, self.proyecto_id, self.cmb_modo.currentData())
             conn.commit()
         except ValueError as e:
             self.lbl_error.setText(str(e))
@@ -305,7 +361,8 @@ class CategoriaDialog(QDialog):
         self.chk_manual.setChecked(bool(c and c['fsr_manual']))
         form = QFormLayout(self)
         form.addRow(tr("Descripción:"), self.inp_desc)
-        form.addRow(tr("Salario nominal diario:"), self.inp_sn)
+        form.addRow(tr("Salario mensual:") if self._p.metodo == F.METODO_EC
+                    else tr("Salario nominal diario:"), self.inp_sn)
         form.addRow(self.chk_manual)
         form.addRow(tr("FSR:"), self.inp_fsr)
         form.addRow(tr("Procedencia:"), self.inp_proc)
@@ -338,8 +395,10 @@ class CategoriaDialog(QDialog):
         try:
             sn, fsr_m = self._valores()
             fsr, sr = F.salario_real(sn, self._p, fsr_m)
-            self.lbl_calc.setText(tr("FSR {fsr} · salario real {sr} por jornada").format(
-                fsr=f"{fsr:.8f}", sr=fmt_doc(sr, 2)))
+            por = (tr("por hora") if self._p.metodo == F.METODO_EC and self._p.ec_horas_unidad == 1
+                   else tr("por jornada"))
+            self.lbl_calc.setText(tr("FSR {fsr} · salario real {sr} {por}").format(
+                fsr=f"{fsr:.8f}", sr=fmt_doc(sr, 2), por=por))
         except ValueError as e:
             self.lbl_calc.setText(str(e))
 
@@ -454,6 +513,19 @@ class CuadrillaDialog(QDialog):
 
 def texto_desglose(r: dict, descripcion: str, salario_nominal: float) -> str:
     """El cálculo del FSR de una categoría, para leerlo o copiarlo."""
+    if r.get('metodo') == F.METODO_EC:
+        por = tr("hora") if r['horas_unidad'] == 1 else tr("jornal")
+        lineas = [descripcion, '',
+                  tr("Salario mensual: {v}").format(v=f"{salario_nominal:,.2f}"),
+                  '', tr("Cargas sobre el salario mensual:")]
+        lineas += [f"  {tr(n)}: {_num(x, 4)} % = {v:,.4f}" for n, x, v in r['cargas']]
+        lineas += ['',
+                   tr("Costo mensual = {v}").format(v=f"{r['costo_mensual']:,.4f}"),
+                   tr("Horas pagadas al mes: {v}").format(v=_num(r['horas_mes'], 2)),
+                   tr("Horas de la unidad ({u}): {v}").format(u=por, v=_num(r['horas_unidad'], 2)),
+                   tr("Precio = costo mensual × horas de la unidad / horas del mes = {v}"
+                      ).format(v=f"{r['precio_unidad']:,.6f}")]
+        return '\n'.join(lineas)
     if r.get('metodo') == F.METODO_INCIDENCIAS:
         lineas = [descripcion, '',
                   tr("Salario nominal (Sn): {v}").format(v=f"{salario_nominal:,.2f}"),
