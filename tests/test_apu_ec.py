@@ -112,3 +112,40 @@ def test_cambiar_el_rendimiento_en_modo_hora_rederiva(bd):
     ops.aplicar_rendimiento(c, pa, 0.5)
     assert c.execute("SELECT cantidad FROM acu_items WHERE partida_id=?",
                      (pa,)).fetchone()[0] == pytest.approx(1.0)
+
+
+def test_apu_referencial_muestra_indirectos_y_utilidad_sin_cambiar_el_precio(bd):
+    from core import pie
+    c, pid = bd
+    c.execute("UPDATE proyectos SET gf_pct=10, utilidad_pct=5 WHERE id=?", (pid,))
+    c.commit()
+    ref = pie.apu_referencial(c, pid, 100.0)
+    assert [(l['codigo'], l['pct'], l['valor']) for l in ref['lineas']] == \
+        [('GG', 10, 10.0), ('UTIL', 5, 5.0)]
+    assert ref['total'] == pytest.approx(115.0)          # 100 + 10 + 5
+    # el precio de la partida no se toca
+    rid = _peon(c, pid)
+    pa = _partida(c, pid, 10)
+    ops.insertar_insumo(c, pa, rid, cuadrilla=2)
+    d._recalcular_pu(c, pa)
+    antes = c.execute("SELECT precio_unitario FROM partidas WHERE id=?", (pa,)).fetchone()[0]
+    pie.apu_referencial(c, pid, antes)
+    assert c.execute("SELECT precio_unitario FROM partidas WHERE id=?",
+                     (pa,)).fetchone()[0] == antes
+
+
+def test_apu_referencial_con_pie_configurado_solo_toma_los_porcentajes_del_cd(bd):
+    from core import pie
+    c, pid = bd
+    c.execute("DELETE FROM pie_rubros WHERE proyecto_id=?", (pid,))
+    c.executemany(
+        "INSERT INTO pie_rubros (proyecto_id, orden, tipo, codigo, nombre, pct, activo, "
+        "mostrar_pct) VALUES (?,?,?,?,?,?,1,1)",
+        [(pid, 1, 'pct_cd', 'GG', 'Costos Indirectos', 12.0),
+         (pid, 2, 'pct_cd', 'UTIL', 'Utilidad', 8.0),
+         (pid, 3, 'subtotal', 'SUB', 'Subtotal', 0),
+         (pid, 4, 'pct_sub', 'IGV', 'IVA', 15.0)])
+    c.commit()
+    ref = pie.apu_referencial(c, pid, 200.0)
+    assert [(l['codigo'], l['valor']) for l in ref['lineas']] == [('GG', 24.0), ('UTIL', 16.0)]
+    assert ref['total'] == pytest.approx(240.0)          # el IVA no entra

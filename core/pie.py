@@ -171,6 +171,30 @@ def pie_efectivo(conn, proyecto_id: int, cd: float, proyecto=None):
     return lineas, total
 
 
+def apu_referencial(conn, proyecto_id: int, cu: float, proyecto=None) -> dict:
+    """Indirectos y utilidad sobre el costo unitario de UNA partida, solo para
+    mostrarlos en el APU.
+
+    No cambia el precio de la partida: el presupuesto los aplica una vez, en el
+    pie, sobre el costo directo total. Esto es informativo —el mismo porcentaje
+    del pie sobre el costo unitario— para quien quiere ver el análisis con
+    indirectos y utilidad. Solo entran las líneas que son % del costo directo
+    (las de monto manual o por detalle no se pueden repartir por partida).
+
+    Devuelve {'lineas': [{codigo, nombre, pct, valor}], 'total': cu + líneas}.
+    """
+    from core.database import _rn, get_decimales_ppto
+    dec = get_decimales_ppto()
+    cu = cu or 0
+    lineas, _t = pie_efectivo(conn, proyecto_id, cu, proyecto)
+    out = []
+    for l in lineas or []:
+        if l['tipo'] == 'pct_cd' and (l['pct'] or 0):
+            out.append({'codigo': l['codigo'], 'nombre': l['nombre'],
+                        'pct': l['pct'], 'valor': _rn(cu * l['pct'] / 100, dec)})
+    return {'lineas': out, 'total': _rn(cu + sum(l['valor'] for l in out), dec)}
+
+
 def etiqueta(linea: dict, *, mayus: bool = False) -> str:
     """Nombre de la línea con su porcentaje, como lo imprimen los reportes:
     «IVA (19%)». En un `rubro` el % mostrado es el REAL sobre el CD (el monto

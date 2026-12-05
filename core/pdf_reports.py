@@ -1663,6 +1663,25 @@ def _html_acus(pid: int, proy: dict, items: list) -> str:
         # sumando 100% sobre `<table width="100%">`, el engine reparte
         # exactamente las mismas proporciones en cada partida → todas las
         # tablas ACU quedan alineadas verticalmente entre partidas.
+        # Indirectos y utilidad de referencia (opcional; no cambian el precio).
+        if get_config('apu_referencial', '1') == '1':
+            from core.pie import apu_referencial
+            ref = apu_referencial(conn, pid, cu)
+            if ref['lineas']:
+                for l in ref['lineas']:
+                    sub_rows.append(
+                        f'<tr style="background:white">'
+                        f'<td colspan="6" class="r" style="color:{SLATE_500}">'
+                        f'{escape(l["nombre"])} ({_fmt(l["pct"], 2)} %) — referencial</td>'
+                        f'<td class="r" style="color:{SLATE_500}">'
+                        f'{_fmt(l["valor"], dec)}</td></tr>')
+                sub_rows.append(
+                    f'<tr style="background:white">'
+                    f'<td colspan="6" class="r" style="font-weight:600;color:{SLATE_700}">'
+                    f'PRECIO UNITARIO REFERENCIAL (con indirectos y utilidad)</td>'
+                    f'<td class="r" style="font-weight:600">'
+                    f'{_fmt(ref["total"], dec)}</td></tr>')
+
         data_table = (
             '<table class="data acu" width="100%">'
             '<thead><tr>'
