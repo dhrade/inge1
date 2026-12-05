@@ -30,7 +30,36 @@ from core.config import INEI_DEFAULT
 from core.database import get_db, get_insumos_para_partidas
 
 
-# Reglas del D.S. 011-79-VC que acotan la fórmula.
+def limites(proyecto_id: int | None = None) -> dict:
+    """Topes de la fórmula polinómica según el país del programa.
+
+    Ecuador (por defecto): salen de los parámetros normativos —editables y por
+    proyecto—: máximo de componentes (Reglamento de la LOSNCP, art. 270),
+    incidencia mínima por monomio y máximo de fórmulas por obra.
+    Otros países: las constantes del D.S. 011-79-VC de abajo.
+    Devuelve {'max_monomios', 'min_incidencia', 'max_formulas',
+    'max_formulas_diversa', 'norma'}.
+    """
+    from core.database import get_config
+    if (get_config('pais', 'EC') or 'EC') == 'EC':
+        from core import normativa_ec as N
+        conn = get_db()
+        try:
+            mx = int(round(N.valor(conn, 'formula_max_componentes', None, proyecto_id)))
+            mn = N.valor(conn, 'formula_min_incidencia', None, proyecto_id) / 100.0
+            nf = int(round(N.valor(conn, 'formula_max_formulas', None, proyecto_id)))
+        finally:
+            conn.close()
+        return {'max_monomios': mx, 'min_incidencia': mn, 'max_formulas': nf,
+                'max_formulas_diversa': nf,
+                'norma': 'Reglamento General de la LOSNCP, arts. 267-284'}
+    return {'max_monomios': MAX_MONOMIOS, 'min_incidencia': MIN_INCIDENCIA,
+            'max_formulas': MAX_FORMULAS, 'max_formulas_diversa': MAX_FORMULAS_DIVERSA,
+            'norma': 'D.S. 011-79-VC'}
+
+
+# Reglas del D.S. 011-79-VC (Perú): solo valen si el país del programa no es
+# Ecuador; para Ecuador mandan los parámetros normativos (`limites()`).
 MIN_INCIDENCIA = 0.05     # art. 3: cada monomio pesa al menos 5%
 MAX_MONOMIOS = 8          # art. 3: y no puede haber más de ocho
 DECIMALES_K = 3           # art. 2: coeficientes «con aproximación al milésimo»
@@ -221,13 +250,12 @@ def crear_formula(proyecto_id: int, nombre: str = '',
                   diversa_naturaleza: bool = False) -> int:
     """Agrega una fórmula al proyecto, dentro del máximo del art. 4."""
     existentes = listar_formulas(proyecto_id)
-    tope = MAX_FORMULAS_DIVERSA if diversa_naturaleza else MAX_FORMULAS
+    lim = limites(proyecto_id)
+    tope = lim['max_formulas_diversa'] if diversa_naturaleza else lim['max_formulas']
     if len(existentes) >= tope:
         raise ValueError(
-            f"El D.S. 011-79-VC permite hasta {tope} fórmulas polinómicas por "
-            f"obra" + ("" if diversa_naturaleza else
-                       " (8 si el contrato tiene obras de diversa naturaleza).")
-        )
+            f"La norma aplicable ({lim['norma']}) permite hasta {tope} fórmulas "
+            f"polinómicas por obra.")
     numero = max(f['numero'] for f in existentes) + 1
     conn = get_db()
     try:
@@ -664,8 +692,8 @@ def _simbolos_unicos(monomios: list[dict]) -> None:
         m['simbolo'] = s
 
 
-def calcular_por_iu(proyecto_id: int, max_monomios: int = MAX_MONOMIOS,
-                    min_incidencia: float = MIN_INCIDENCIA,
+def calcular_por_iu(proyecto_id: int, max_monomios: int | None = None,
+                    min_incidencia: float | None = None,
                     serie: str | None = None,
                     formula_id: int | None = None) -> dict:
     """Arma los monomios agrupando los índices unificados por su incidencia.
@@ -684,6 +712,11 @@ def calcular_por_iu(proyecto_id: int, max_monomios: int = MAX_MONOMIOS,
     la composición completa queda en `componentes` para poder verla, editarla y
     —al calcular K— promediar los índices por su peso.
     """
+    if max_monomios is None or min_incidencia is None:
+        _lim = limites(proyecto_id)
+        max_monomios = _lim['max_monomios'] if max_monomios is None else max_monomios
+        min_incidencia = (_lim['min_incidencia'] if min_incidencia is None
+                          else min_incidencia)
     inc = incidencias_por_iu(proyecto_id, serie, formula_id)
     if not inc['ok']:
         return {'ok': False, 'msg': inc['msg'], 'monomios': [],

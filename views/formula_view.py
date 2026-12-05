@@ -40,7 +40,7 @@ from core.formula_polinomica import (
     cargar_periodos, guardar_periodos, calcular_reajuste_k,
     calcular_por_iu, cargar_componentes, recalcular_coeficientes,
     aplica_formula, listar_formulas, crear_formula, renombrar_formula,
-    eliminar_formula, asignar_subpresupuestos, MAX_FORMULAS, desglose_de_iu,
+    eliminar_formula, asignar_subpresupuestos, limites, desglose_de_iu,
     incidencias_por_iu,
 )
 from core.indices_inei import listar_areas
@@ -84,108 +84,56 @@ _MESES = [N_("Enero"), N_("Febrero"), N_("Marzo"), N_("Abril"), N_("Mayo"),
           N_("Octubre"), N_("Noviembre"), N_("Diciembre")]
 
 
-class DecretoDialog(QDialog):
-    """El D.S. 011-79-VC, que es la norma que rige toda esta pantalla.
+class NormaFormulaDialog(QDialog):
+    """Resumen de la norma que rige la fórmula polinómica de reajuste.
 
-    Va empaquetado con la app (`resources/DS-011-79-VC.pdf`) para poder
-    consultarlo sin internet, como el resto del programa. Se muestra con el
-    visor de Qt, el mismo del Centro de Reportes; si no estuviera disponible,
-    se delega en el visor del sistema.
-
-    El PDF es el **texto concordado**, no el original de 1979: lleva anotadas
-    sus modificatorias (D.S. 022-80-VC, 006-86-VC, 004-88-VC, 011-89-VC y
-    012-91-VC). Como una norma de 1979 puede cambiar y la app se distribuye
-    durante años, la ventana lo dice y ofrece el SPIJ para contrastar — no se
-    puede prometer que un archivo empaquetado esté siempre vigente.
+    No empaqueta ningún decreto: resume los artículos del Reglamento General de
+    la LOSNCP (arts. 267-284) que se consultaron y deja claro que el texto
+    oficial vigente es el que manda. Los topes que usa la pantalla (componentes,
+    incidencia mínima, fórmulas por obra) se editan en Configuración →
+    Parámetros normativos.
     """
 
-    RUTA = "resources/DS-011-79-VC.pdf"
-
-    @classmethod
-    def ruta_pdf(cls):
-        from core.config import BASE_DIR
-        from pathlib import Path
-        return Path(BASE_DIR) / cls.RUTA
-
-    def __init__(self, parent=None):
+    def __init__(self, proyecto_id=None, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(
-            tr("D.S. 011-79-VC — Reglamento de fórmulas polinómicas"))
-        acotar_a_pantalla(self, 940, 760)
+        self.setWindowTitle(tr("Norma de la fórmula polinómica"))
+        acotar_a_pantalla(self, 760, 560)
         v = QVBoxLayout(self)
-        v.setContentsMargins(12, 12, 12, 10)
+        v.setContentsMargins(14, 12, 14, 10)
         v.setSpacing(8)
-
-        from PySide6.QtPdf import QPdfDocument
-        from PySide6.QtPdfWidgets import QPdfView
-        self._doc = QPdfDocument(self)
-        self._doc.load(str(self.ruta_pdf()))
-        vista = QPdfView(self)
-        vista.setPageMode(QPdfView.PageMode.MultiPage)
-        vista.setZoomMode(QPdfView.ZoomMode.FitToWidth)
-        vista.setDocument(self._doc)
-        v.addWidget(vista, 1)
-
-        aviso = QLabel(tr(
-            "<b>Texto concordado</b> con sus modificatorias: D.S. 022-80-VC, "
-            "006-86-VC, 004-88-VC, 011-89-VC y 012-91-VC — las anotaciones "
-            "«Modificado por…» y «Derogado por…» están en el propio texto.<br>"
-            "El marco de contrataciones vigente es la "
-            "<a href='https://www.gob.pe/institucion/oece/colecciones/"
-            "45029-ley-n-32069-ley-general-de-contrataciones-publicas-y-su-"
-            "reglamento'><b>Ley 32069</b></a> y su Reglamento "
-            "<a href='https://www.gob.pe/institucion/mef/normas-legales/"
-            "6401561-009-2025-ef'><b>D.S. 009-2025-EF</b></a> (en vigor desde "
-            "el 22/04/2025, modificado por D.S. 001-2026-EF del 08/01/2026); "
-            "el régimen de fórmulas polinómicas sigue apoyado en este decreto. "
-            "Conviene contrastar con la versión oficial antes de un "
-            "procedimiento."
-        ))
-        aviso.setWordWrap(True)
-        aviso.setOpenExternalLinks(True)
-        aviso.setTextFormat(Qt.RichText)
-        aviso.setStyleSheet(
-            f"color:{SLATE_500}; font-size:11px; padding:8px 10px;"
-            f" background:{SILVER_50}; border:1px solid {SILVER_300};"
-            f" border-radius:6px;"
-        )
-        v.addWidget(aviso)
-
-        pie = QHBoxLayout()
-        btn_spij = QPushButton(tr("Ver versión oficial (SPIJ)"))
-        btn_spij.setCursor(Qt.PointingHandCursor)
-        btn_spij.setToolTip(
-            tr("Sistema Peruano de Información Jurídica del Ministerio de "
-               "Justicia — para comprobar si hay modificatorias posteriores"))
-        btn_spij.clicked.connect(self._abrir_spij)
-        pie.addWidget(btn_spij)
-        pie.addStretch(1)
-        btn_ext = QPushButton(tr("Abrir fuera"))
-        btn_ext.setCursor(Qt.PointingHandCursor)
-        btn_ext.setToolTip(tr("Abrirlo con el visor de PDF del sistema"))
-        btn_ext.clicked.connect(self._abrir_fuera)
-        pie.addWidget(btn_ext)
+        lim = limites(proyecto_id)
+        from PySide6.QtWidgets import QTextBrowser
+        txt = QTextBrowser(self)
+        txt.setOpenExternalLinks(True)
+        txt.setHtml(
+            "<h3>" + tr("Reajuste de precios en contratos de obra (Ecuador)") + "</h3>"
+            "<p>" + tr("Reglamento General de la Ley Orgánica del Sistema Nacional "
+                       "de Contratación Pública (LOSNCP), arts. 267 a 284.") + "</p>"
+            "<ul>"
+            "<li>" + tr("Aplica a contratos pagados por precios unitarios (art. 267).") + "</li>"
+            "<li>" + tr("El reajuste se hace con fórmulas matemáticas que constan "
+                        "en el contrato (art. 269).") + "</li>"
+            "<li>" + tr("Las fórmulas llevan sus cuadrillas tipo, elaboradas con los "
+                        "análisis de precios unitarios de la oferta adjudicada; los "
+                        "componentes principales no pasan de diez (art. 270).") + "</li>"
+            "<li>" + tr("Se reajusta provisionalmente con los índices disponibles y se "
+                        "liquida con los definitivos (arts. 271 y 273).") + "</li>"
+            "<li>" + tr("Reajuste = Pr − Po: Pr es el valor reajustado de la planilla o "
+                        "anticipo y Po el valor a precios del contrato (art. 275).") + "</li>"
+            "</ul>"
+            "<p><b>" + tr("Topes de esta instalación:") + "</b> "
+            + tr("{n} componentes como máximo; incidencia mínima {m:.1f} %.").format(
+                n=lim['max_monomios'], m=lim['min_incidencia'] * 100) + "</p>"
+            "<p style='color:#6B7280'>" + tr(
+                "Este resumen no reemplaza el texto oficial. Contraste con la "
+                "versión vigente del Reglamento y con lo que diga su contrato; "
+                "los índices los publica el INEC u otra fuente que fije el "
+                "contrato, y se cargan en el catálogo de índices.") + "</p>")
+        v.addWidget(txt, 1)
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.button(QDialogButtonBox.Close).setText(tr("Cerrar"))
         bb.rejected.connect(self.accept)
-        bb.accepted.connect(self.accept)
-        pie.addWidget(bb)
-        v.addLayout(pie)
-
-    def _abrir_fuera(self):
-        from PySide6.QtGui import QDesktopServices
-        from PySide6.QtCore import QUrl
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.ruta_pdf())))
-
-    def _abrir_spij(self):
-        """Al SPIJ, que es donde vive la versión oficial y sus modificatorias.
-
-        El PDF que viaja con la app está concordado hasta 1991; si el decreto
-        cambia, esto es lo que lo dirá.
-        """
-        from PySide6.QtGui import QDesktopServices
-        from PySide6.QtCore import QUrl
-        QDesktopServices.openUrl(QUrl("https://spij.minjus.gob.pe/"))
+        v.addWidget(bb)
 
 
 class IndicesDelProyectoDialog(QDialog):
@@ -209,6 +157,7 @@ class IndicesDelProyectoDialog(QDialog):
         inc = incidencias_por_iu(proyecto_id, formula_id=formula_id)
         ius = inc.get('ius') or []
         base = inc.get('base') or 0
+        min_inc = limites(proyecto_id)['min_incidencia']
 
         # A qué monomio fue a parar cada índice. La clave lleva el TIPO además
         # del código: el 39 aparece dos veces —una como índice general de los
@@ -290,8 +239,8 @@ class IndicesDelProyectoDialog(QDialog):
             it_i.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             f_b = QFont(); f_b.setBold(True)
             it_i.setFont(f_b)
-            # El 5% del art. 3: por debajo, el índice no puede ser monomio solo.
-            if i['incidencia'] < 0.05:
+            # Por debajo de la incidencia mínima, el índice no puede ser monomio solo.
+            if i['incidencia'] < min_inc:
                 it_i.setForeground(QColor(SLATE_300))
             self.tbl.setItem(r, 5, it_i)
             simbolo = de_monomio.get((i['codigo'], i['tipo']), '—')
@@ -321,8 +270,7 @@ class IndicesDelProyectoDialog(QDialog):
             "utilidad</b>. Quedan FUERA la supervisión, el expediente técnico, "
             "la liquidación y el IGV: no son parte del presupuesto que se le "
             "reajusta al contratista. Los gastos generales entran como un solo "
-            "monomio (GU), sin desglosarse en insumos, tal como manda el art. 2 "
-            "del D.S. 011-79-VC."
+            "monomio (GU), sin desglosarse en insumos."
         ))
         pie.setTextFormat(Qt.RichText)
         pie.setWordWrap(True)
@@ -444,9 +392,8 @@ _PRINCIPAL = 0
 class FormulasDialog(QDialog):
     """Las fórmulas polinómicas del proyecto y qué parte cubre cada una.
 
-    Art. 4 del D.S. 011-79-VC: hasta cuatro por obra (ocho si el contrato tiene
-    obras de diversa naturaleza), «subdividiendo el presupuesto en tantas
-    partes como fórmulas se requieran». Esa subdivisión son los
+    Varias fórmulas por obra, «subdividiendo el presupuesto en tantas partes
+    como fórmulas se requieran». Esa subdivisión son los
     subpresupuestos.
     """
 
@@ -465,11 +412,11 @@ class FormulasDialog(QDialog):
         v.setSpacing(10)
 
         ayuda = QLabel(
-            tr("El D.S. 011-79-VC permite hasta <b>{n} fórmulas</b> "
-               "por obra (8 si el contrato tiene obras de diversa naturaleza), "
+            tr("La obra puede tener hasta <b>{n} fórmulas</b>, "
                "subdividiendo el presupuesto en tantas partes como fórmulas. "
                "Marca los subpresupuestos que cubre cada una; sin marcar ninguno, "
-               "la fórmula cubre toda la obra.").format(n=MAX_FORMULAS)
+               "la fórmula cubre toda la obra.").format(
+                   n=limites(self.pid)['max_formulas'])
         )
         ayuda.setWordWrap(True)
         ayuda.setStyleSheet(f"color:{SLATE_500}; font-size:12px;")
@@ -708,20 +655,8 @@ class FormulaView(QWidget):
         return hdr
 
     def _abrir_decreto(self, *_):
-        """Abre el D.S. 011-79-VC empaquetado con la app."""
-        ruta = DecretoDialog.ruta_pdf()
-        if not ruta.exists():
-            QMessageBox.warning(
-                self, "D.S. 011-79-VC",
-                tr("No encuentro el decreto en:\n{ruta}").format(ruta=ruta))
-            return
-        try:
-            DecretoDialog(self).exec()
-        except Exception:
-            # Sin QtPdf, al visor del sistema.
-            from PySide6.QtGui import QDesktopServices
-            from PySide6.QtCore import QUrl
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(ruta)))
+        """Muestra el resumen de la norma aplicable."""
+        NormaFormulaDialog(self.pid, self).exec()
 
     def _volver(self):
         """Vuelve al presupuesto, sin llevarse por delante lo no guardado."""
@@ -742,7 +677,7 @@ class FormulaView(QWidget):
         fl.setContentsMargins(12, 6, 12, 6)
         fl.setSpacing(8)
 
-        # Art. 4 del D.S.: una obra puede tener hasta cuatro fórmulas, cada una
+        # Una obra puede tener varias fórmulas, cada una
         # sobre una parte del presupuesto. Con una sola, el selector no estorba.
         self.cmb_formula = QComboBox()
         self.cmb_formula.setMinimumWidth(180)
@@ -853,14 +788,14 @@ class FormulaView(QWidget):
             "color:#1E2635; background:transparent; border:none;")
         v.addWidget(self.lbl_expr)
 
-        # Validación normativa (D.S. 011-79-VC): suma=1, incidencia ≥5%, máx 8.
+        # Validación normativa: suma=1, incidencia mínima y máximo de componentes.
         self.lbl_validacion = QLabel("")
         self.lbl_validacion.setWordWrap(True)
         self.lbl_validacion.setTextFormat(Qt.RichText)
         self.lbl_validacion.setStyleSheet(
             "font-size:11px; background:transparent; border:none;")
         self.lbl_validacion.setVisible(False)
-        # «D.S. 011-79-VC» es un enlace: abre el decreto, que viaja con la app.
+        # El nombre de la norma es un enlace: abre su resumen.
         self.lbl_validacion.setOpenExternalLinks(False)
         self.lbl_validacion.linkActivated.connect(self._abrir_decreto)
         v.addWidget(self.lbl_validacion)
@@ -1654,9 +1589,11 @@ class FormulaView(QWidget):
 
     def _resaltar_incidencia(self, it_k, it_p, coef: float):
         """Pinta de rojo el coeficiente (y su %) si la incidencia está por
-        debajo del 5% (mínimo legal D.S. 011-79-VC); lo limpia si cumple."""
-        bajo = 0 < coef < 0.050
-        tip = tr("Incidencia menor al 5% (mínimo legal 0.050)") if bajo else ""
+        debajo del mínimo configurado; lo limpia si cumple."""
+        mn = limites(self.pid)['min_incidencia']
+        bajo = 0 < coef < mn
+        tip = (tr("Incidencia menor al mínimo ({mn:.3f})").format(mn=mn)
+               if bajo else "")
         for it, fg_normal in ((it_k, None), (it_p, QColor(SLATE_500))):
             if it is None:
                 continue
@@ -1854,10 +1791,10 @@ class FormulaView(QWidget):
             self.tbl.editItem(self.tbl.item(last, 2))
 
     def _validar_formula(self) -> list:
-        """Validaciones del D.S. 011-79-VC para la fórmula polinómica:
+        """Validaciones de la fórmula polinómica:
           - suma de coeficientes = 1.000,
-          - incidencia (coeficiente) mínima 0.050 (5%) por monomio,
-          - máximo 8 monomios por fórmula.
+          - incidencia (coeficiente) mínima por monomio (configurable),
+          - máximo de componentes (configurable; art. 270 del Reglamento).
         Devuelve la lista de mensajes de incumplimiento (vacía = válida)."""
         monos = self._monomios
         n = len(monos)
@@ -1868,13 +1805,16 @@ class FormulaView(QWidget):
         if abs(suma - 1.0) >= 0.001:
             issues.append(
                 tr("La suma de coeficientes debe ser 1.000 (actual: {suma:.3f}).").format(suma=suma))
-        if n > 8:
-            issues.append(tr("Máximo 8 monomios por fórmula (tienes {n}).").format(n=n))
+        lim = limites(self.pid)
+        if n > lim['max_monomios']:
+            issues.append(tr("Máximo {mx} monomios por fórmula (tienes {n}).").format(
+                mx=lim['max_monomios'], n=n))
         bajos = [(m.get('simbolo') or '?') for m in monos
-                 if 0 < float(m.get('coeficiente') or 0) < 0.050]
+                 if 0 < float(m.get('coeficiente') or 0) < lim['min_incidencia']]
         if bajos:
             issues.append(
-                tr("Incidencia menor al 5% (mínimo legal 0.050): ")
+                tr("Incidencia menor al mínimo ({mn:.3f}): ").format(
+                    mn=lim['min_incidencia'])
                 + ", ".join(bajos) + ".")
         # Coeficiente CERO con un índice ya escrito: el monomio no aporta nada
         # a la fórmula. Pasa al crear uno nuevo y no moverle ningún índice, y
@@ -1906,12 +1846,11 @@ class FormulaView(QWidget):
             f"color:{col_suma}; font-size:11px; font-weight:600; padding:0 8px;"
         )
 
-        # ── Validación normativa (D.S. 011-79-VC) ──────────────────────────
+        # ── Validación normativa ───────────────────────────────────────────
         from html import escape as _esc
         issues = self._validar_formula()
-        # El decreto es un enlace: abre el PDF que viaja con la app.
         norma = (f"<a href='ds' style='color:inherit;'>"
-                 f"D.S.&nbsp;011-79-VC</a>")
+                 + _esc(tr("norma aplicable")) + "</a>")
         if not self._monomios:
             self.lbl_validacion.setVisible(False)
         elif issues:
@@ -1930,8 +1869,7 @@ class FormulaView(QWidget):
                 f" background:transparent; border:none; font-weight:600;")
             self.lbl_validacion.setVisible(True)
         self.lbl_validacion.setToolTip(
-            tr("Abrir el Decreto Supremo 011-79-VC, que reglamenta las fórmulas "
-               "polinómicas"))
+            tr("Ver el resumen de la norma que reglamenta las fórmulas polinómicas"))
         self.lbl_validacion.setCursor(Qt.PointingHandCursor)
 
     def _render_expr(self):

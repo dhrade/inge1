@@ -1764,15 +1764,16 @@ class Operaciones:
                             for c in m.get('componentes') or []]}
 
     @staticmethod
-    def _avisos_formula(monomios, sin_indice, base):
+    def _avisos_formula(monomios, sin_indice, base, proyecto_id=None):
         from core import formula_polinomica as fp
+        lim = fp.limites(proyecto_id)
         av = []
-        if len(monomios) > fp.MAX_MONOMIOS:
-            av.append(f"hay más de {fp.MAX_MONOMIOS} monomios")
+        if len(monomios) > lim['max_monomios']:
+            av.append(f"hay más de {lim['max_monomios']} monomios")
         for m in monomios:
-            if (m.get('coeficiente') or 0) < fp.MIN_INCIDENCIA:
+            if (m.get('coeficiente') or 0) < lim['min_incidencia']:
                 av.append(f"{m.get('simbolo')}: coeficiente menor que "
-                          f"{fp.MIN_INCIDENCIA:g}")
+                          f"{lim['min_incidencia']:g}")
             if m.get('tipo') not in ('MO', 'GU') \
                     and len(m.get('componentes') or []) > fp.MAX_IU_POR_INDICE:
                 av.append(f"{m.get('simbolo')}: más de {fp.MAX_IU_POR_INDICE} "
@@ -1893,9 +1894,10 @@ class Operaciones:
         simbolos = [m['simbolo'] for m in mons]
         if len(set(simbolos)) != len(simbolos):
             raise ErrorMCP("los símbolos se repiten: " + ", ".join(simbolos))
-        if len(mons) > fp.MAX_MONOMIOS:
+        tope = fp.limites(project_id)['max_monomios']
+        if len(mons) > tope:
             raise ErrorMCP(f"son {len(mons)} monomios; el máximo es "
-                           f"{fp.MAX_MONOMIOS} (con gastos generales y utilidad)")
+                           f"{tope} (con gastos generales y utilidad)")
         fp.recalcular_coeficientes(mons, inc['base'])
         return mons, inc['monto_sin_indice'], inc['base']
 
@@ -1951,7 +1953,7 @@ class Operaciones:
             return {"formula_id": fid,
                     "monomials": [self._monomio(m) for m in mons],
                     "sum": round(sum(m['coeficiente'] for m in mons), 3),
-                    "warnings": self._avisos_formula(mons, sin, base)}
+                    "warnings": self._avisos_formula(mons, sin, base, project_id)}
         if preview:
             return dict(responder(*self._armar_formula(project_id, fid, monomials)),
                         preview=True, saved=False)

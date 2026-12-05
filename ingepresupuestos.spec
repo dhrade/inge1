@@ -54,9 +54,6 @@ datas = [
     ('ingepresupuesto-icon.svg',             '.'),
     # Base UBIGEO del Perú (INEI) para autocompletar la ubicación.
     ('resources/ubigeo_peru.json',           'resources'),
-    # El decreto que rige la fórmula polinómica, para poder consultarlo
-    # sin internet desde la propia vista.
-    ('resources/DS-011-79-VC.pdf',           'resources'),
     # QR de Yape de «Apoya al proyecto» (Acerca de).
     ('resources/qr_yape.png',                'resources'),
     # Traducciones de la interfaz (utils/i18n.py): un JSON por idioma con el

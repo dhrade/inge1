@@ -170,16 +170,13 @@ otorgan al Usuario sobre estos componentes.
   reproducirse en resources/models/LICENSE junto al modelo descargado.
 
 
-9. Normas y datos oficiales del Estado peruano
-------------------------------------------------
+9. Normas y datos oficiales
+------------------------------
 
-  Decreto Supremo 011-79-VC — Reglamento del régimen de fórmulas polinómicas
-  para el reajuste de obras públicas. Se distribuye con la aplicación en
-  resources/DS-011-79-VC.pdf para poder consultarlo sin conexión desde la
-  vista de Fórmula Polinómica.
-
-  Es una norma pública del Estado peruano, reproducida sin modificación
-  (se reemplazará por la normativa ecuatoriana en la Etapa 6).
+  Presupuesto Ec no distribuye textos legales ni series de índices de ninguna
+  institución. Las referencias normativas de la pantalla de Fórmula polinómica
+  son un resumen propio de los arts. 267-284 del Reglamento General de la LOSNCP
+  (Ecuador); el texto oficial vigente es el que rige.
 
 
 10. Geometría IFC (visor BIM)

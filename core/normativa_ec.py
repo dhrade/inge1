@@ -64,11 +64,16 @@ CLAVES = {
     'vacaciones_dias':   ('Vacaciones (días por año)', 'días'),
     'decimo_tercero':    ('Décimo tercero (1/12 de la remuneración)', '%'),
     'horas_mes':         ('Horas pagadas por mes', 'h'),
+    'formula_max_componentes': ('Fórmula polinómica: máximo de componentes principales', 'n.º'),
+    'formula_min_incidencia':  ('Fórmula polinómica: incidencia mínima por monomio', '%'),
+    'formula_max_formulas':    ('Fórmula polinómica: máximo de fórmulas por obra', 'n.º'),
 }
 
 # Claves que el usuario puede fijar por proyecto.
 CLAVES_POR_PROYECTO = ('sbu', 'iva', 'iess_patronal', 'secap', 'iece',
-                       'fondos_reserva', 'vacaciones_dias', 'horas_mes')
+                       'fondos_reserva', 'vacaciones_dias', 'horas_mes',
+                       'formula_max_componentes', 'formula_min_incidencia',
+                       'formula_max_formulas')
 
 # Valores de partida. Cada uno lleva su fuente; los no verificados van como
 # `a_confirmar` y la interfaz los muestra así.
@@ -103,6 +108,15 @@ _DEFECTO = [
      'Código del Trabajo: doceava parte de la remuneración anual', ''),
     ('horas_mes', '2000-01-01', 240.0, A_CONFIRMAR,
      'Convención: 30 días × 8 h', 'Ajustar a la jornada del proyecto.'),
+    ('formula_max_componentes', '2000-01-01', 10.0, OFICIAL,
+     'Reglamento General de la LOSNCP, art. 270: los componentes principales '
+     '«no excederá de diez»', 'Contrastar con el texto vigente del Reglamento.'),
+    ('formula_min_incidencia', '2000-01-01', 5.0, A_CONFIRMAR,
+     'Valor de partida de la herramienta (heredado); no se halló un mínimo '
+     'en el Reglamento', 'Ajustar a lo que fije el contrato. 0 = sin mínimo.'),
+    ('formula_max_formulas', '2000-01-01', 99.0, A_CONFIRMAR,
+     'No se halló un tope de fórmulas por obra en el Reglamento',
+     'Sin tope práctico; fíjelo si el contrato lo exige.'),
 ]
 
 

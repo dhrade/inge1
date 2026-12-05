@@ -923,21 +923,13 @@ def test_mover_un_indice_no_te_saca_del_monomio_que_editas():
     assert abs(sum(m['coeficiente'] for m in v._monomios) - 1.0) < 0.002
 
 
-def test_el_decreto_viaja_con_la_app_y_se_abre_desde_la_validacion():
-    """El texto «D.S. 011-79-VC» de debajo de la fórmula abre el decreto.
-
-    Va empaquetado en `resources/` para poder consultarlo sin internet, como
-    el resto del programa.
-    """
+def test_el_texto_de_validacion_abre_el_resumen_de_la_norma():
+    """El nombre de la norma bajo la fórmula es un enlace al resumen."""
     import os as _os
     _os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     from PySide6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])
-    from views.formula_view import FormulaView, DecretoDialog
-
-    ruta = DecretoDialog.ruta_pdf()
-    assert ruta.exists(), f"el decreto no está empaquetado: {ruta}"
-    assert ruta.stat().st_size > 100_000, "el PDF del decreto parece vacío"
+    from views.formula_view import FormulaView, NormaFormulaDialog
 
     F, pid = _preparar()
     conn = d.get_db()
@@ -951,35 +943,8 @@ def test_el_decreto_viaja_con_la_app_y_se_abre_desde_la_validacion():
     v.show()
     v.cargar()
     app.processEvents()
-    assert "href='ds'" in v.lbl_validacion.text(), \
-        "el texto de validación no lleva el enlace al decreto"
-
-    dlg = DecretoDialog()
-    assert dlg._doc.pageCount() >= 5, dlg._doc.pageCount()
-
-
-def test_el_decreto_empaquetado_es_el_texto_concordado():
-    """No el original de 1979: lleva anotadas sus modificatorias.
-
-    Importa porque la app se distribuye durante años y una norma de 1979 puede
-    cambiar. Si algún día se reemplaza el PDF, esto avisa de que perdió las
-    concordancias.
-    """
-    import re
-    import pdfplumber
-    from views.formula_view import DecretoDialog
-    with pdfplumber.open(str(DecretoDialog.ruta_pdf())) as pdf:
-        txt = " ".join(" ".join((p.extract_text() or '').split())
-                       for p in pdf.pages)
-    # la forma general del art. 2, que es lo que implementa la vista
-    assert 'a(Jr/Jo)' in txt.replace(' ', '') or 'a(Jr/Jo)' in txt, \
-        "no encuentro la fórmula general del artículo 2"
-    assert 'tres (3) elementos' in txt, "falta el tope de tres índices"
-    assert 'cuatro (4) fórmulas' in txt, "falta el máximo de fórmulas por obra"
-    assert 'milésimo' in txt, "falta la aproximación al milésimo"
-    # y las concordancias
-    anotaciones = re.findall(r'\((?:Modificado|Derogado) por[^)]{0,90}\)', txt)
-    assert len(anotaciones) >= 3, f"solo {len(anotaciones)} concordancias"
+    assert "href='ds'" in v.lbl_validacion.text()
+    assert NormaFormulaDialog(pid) is not None
 
 
 def test_la_base_del_reajuste_no_incluye_supervision_ni_igv():
