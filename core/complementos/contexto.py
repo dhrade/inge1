@@ -18,7 +18,7 @@ from types import MappingProxyType
 from core.mcp_operaciones import ErrorMCP, Operaciones
 from utils.i18n import tr
 from ingepresupuestos import api
-from core.config import MONEDA_FALLBACK
+from core.config import MONEDA_FALLBACK, moneda_biblioteca
 
 
 class OperacionesComplemento(Operaciones):
@@ -269,10 +269,10 @@ class _Editor(api.Editor):
             lista.append(d)
         if not lista:
             return []
-        # Los precios de la biblioteca son soles del Perú: en otra moneda solo
-        # entra la estructura del análisis.
+        # Los precios de la biblioteca están en su moneda: en otra solo entra
+        # la estructura del análisis.
         info = self._hacer(self._ops.project_info, self._pid)
-        precios = None if info['currency'] == 'Soles' else 'structure_only'
+        precios = None if info['currency'] == moneda_biblioteca() else 'structure_only'
         r = self._hacer(self._ops.add_items, self._pid, lista,
                         sub_presupuesto_id, precios)
         return [x['item_id'] for x in r['added']]

@@ -786,7 +786,7 @@ def generar_spec_partida(partida_id: int, prompt_extra: str = None):
         _slat = _slon = _salt = None
     _geo_spec = _geo_contexto(proyecto['ubicacion'], _slat, _slon, _salt)
 
-    prompt = f"""Eres un ingeniero civil experto en elaboración de expedientes técnicos para obras públicas en Perú.
+    prompt = f"""Eres un ingeniero civil experto en elaboración de expedientes técnicos para obras públicas en Ecuador.
 
 Genera las ESPECIFICACIONES TÉCNICAS completas para la siguiente partida de obra:
 
@@ -966,7 +966,7 @@ def generar_memoria_descriptiva(proyecto_id: int, prompt_extra: str = None,
     geo_txt = _geo_contexto(proyecto['ubicacion'], _plat, _plon, _palt)
     datos_txt = _bloque_datos_complementarios(datos)
 
-    prompt = f"""Eres un ingeniero civil especialista en formulación de expedientes técnicos para proyectos de inversión pública y actividades de mantenimiento/emergencia en el Perú, con amplio conocimiento de la normativa peruana (Invierte.pe — DL N° 1252, Ley de Contrataciones del Estado — Ley N° 30225, SINAGERD — Ley N° 29664, Reglamento Nacional de Edificaciones).
+    prompt = f"""Eres un ingeniero civil especialista en formulación de expedientes técnicos para proyectos de inversión pública y actividades de mantenimiento/emergencia en Ecuador, con amplio conocimiento de la normativa ecuatoriana (LOSNCP — DL N° 1252, Ley de Contrataciones del Estado — Ley N° 30225, SINAGERD — Ley N° 29664, Reglamento Nacional de Edificaciones).
 
 Redacta una MEMORIA DESCRIPTIVA profesional y completa para el siguiente proyecto, usando los datos reales que se entregan. La ALTITUD y las COORDENADAS se entregan en DATOS GEOGRÁFICOS: úsalas tal cual. Solo donde falte un dato que NO se entrega (CUI, N° de beneficiarios, etc.), déjalo entre paréntesis como «(por confirmar)» — NO inventes cifras oficiales.
 
@@ -1024,7 +1024,7 @@ def ampliar_seccion_memoria(proyecto_id: int, numero: int, nombre_seccion: str,
         _plat = _plon = _palt = None
     geo_txt = _geo_contexto(proyecto['ubicacion'], _plat, _plon, _palt)
 
-    prompt = f"""Eres un ingeniero civil especialista en expedientes técnicos de obras públicas en el Perú (Invierte.pe, Ley N° 30225, SINAGERD, RNE, normas NTP/ASTM).
+    prompt = f"""Eres un ingeniero civil especialista en expedientes técnicos de obras públicas en Ecuador (LOSNCP, Reglamento General, NEC, normas NTE INEN/ASTM).
 
 Amplía y mejora ÚNICAMENTE la sección «{numero}. {nombre_seccion}» de la memoria descriptiva del proyecto:
 - Proyecto: {proyecto['nombre']}
@@ -1036,7 +1036,7 @@ CONTENIDO ACTUAL DE LA SECCIÓN:
 {contenido_actual}
 \"\"\"
 
-Reescribe esta sección MÁS EXTENSA, DETALLADA y profesional, manteniendo coherencia con un expediente técnico peruano y citando la normativa aplicable cuando corresponda. La ALTITUD y las COORDENADAS de DATOS GEOGRÁFICOS son reales: úsalas y NO las marques como «por confirmar». Conserva «(por confirmar)» solo en los datos que de verdad no se entregan (no inventes cifras oficiales).
+Reescribe esta sección MÁS EXTENSA, DETALLADA y profesional, manteniendo coherencia con un expediente técnico ecuatoriano y citando la normativa aplicable cuando corresponda. La ALTITUD y las COORDENADAS de DATOS GEOGRÁFICOS son reales: úsalas y NO las marques como «por confirmar». Conserva «(por confirmar)» solo en los datos que de verdad no se entregan (no inventes cifras oficiales).
 SALIDA EN TEXTO PLANO (sin markdown, sin asteriscos). Empieza con el encabezado «{numero}. {nombre_seccion}» en MAYÚSCULAS y devuelve SOLO esa sección (no repitas las demás).
 {f"INSTRUCCIONES ADICIONALES DEL USUARIO: {prompt_extra}" if prompt_extra and prompt_extra.strip() else ""}"""
 
@@ -1073,9 +1073,9 @@ def generar_rendimiento_partida(partida_id: int):
     if not mo_texto:
         mo_texto = '  (Sin mano de obra cargada aún)'
 
-    prompt = f"""Eres un especialista en análisis de costos unitarios (ACU) para obras públicas en Perú, con dominio del método CAPECO.
+    prompt = f"""Eres un especialista en análisis de costos unitarios (ACU) para obras públicas en Ecuador, con dominio del análisis de precios unitarios.
 
-CONCEPTO CLAVE DE ACU PERUANO:
+CONCEPTO CLAVE DE ACU:
 - Rendimiento = cantidad de unidades que produce la CUADRILLA COMPLETA en una jornada de {jornada} horas.
 - Cantidad de MO en el ACU = cuadrilla / rendimiento  →  jornadas de MO por cada unidad ejecutada.
 - Ejemplo: pintar 25 m²/día con cuadrilla=1 → cantidad MO = 1/25 = 0.0400 jn/m²
@@ -1094,13 +1094,13 @@ CUADRILLA DE MANO DE OBRA:
 {mo_texto}
 
 TAREA: Determina el rendimiento realista para esta partida considerando:
-1. Tabla de rendimientos CAPECO vigente para la descripción de la partida.
-2. Zona geográfica de "{proyecto['ubicacion']}" (si es sierra >3000 msnm reducir ~15-20%, selva reducir ~10%).
+1. tablas de rendimientos de referencia vigentes para la descripción de la partida.
+2. Zona geográfica de "{proyecto['ubicacion']}" (si es sierra >3000 msnm reducir ~15-20%, Oriente/Amazonía reducir ~10%).
 3. El tamaño y composición de la cuadrilla indicada.
-4. Condiciones típicas de obra pública en Perú.
+4. Condiciones típicas de obra pública en Ecuador.
 
 Responde SOLO con este JSON exacto, sin texto adicional:
-{{"rendimiento": 25.00, "justificacion": "2 líneas máx: valor típico CAPECO y ajuste por zona si aplica."}}"""
+{{"rendimiento": 25.00, "justificacion": "2 líneas máx: valor típico de referencia y ajuste por zona si aplica."}}"""
 
     texto, error = _llamar_ia(prompt, api_key, max_tokens=220)
     if error:
@@ -1159,7 +1159,7 @@ def generar_cantidades_materiales(partida_id: int):
         )
 
     import json as _json
-    prompt = f"""Eres un especialista en análisis de costos unitarios (ACU) al estilo CAPECO para obras públicas en Perú.
+    prompt = f"""Eres un especialista en análisis de costos unitarios (ACU) con rendimientos de referencia para obras públicas en Ecuador.
 
 CONCEPTO CRÍTICO:
 - Las cantidades de MATERIALES y EQUIPOS en el ACU se expresan por cada 1 {partida['unidad']} ejecutado.
@@ -1175,12 +1175,12 @@ Rendimiento de la cuadrilla: {rendimiento} {partida['unidad']}/día (referencia 
 RECURSOS A CALCULAR (cantidad por 1 {partida['unidad']}):
 {recursos_texto}
 
-REFERENCIAS DE CONSUMO TÍPICO EN PERÚ (usa como guía):
+REFERENCIAS DE CONSUMO TÍPICO (usa como guía; ajusta a Ecuador) (usa como guía):
 - Pintura látex/esmalte en muros: 0.04–0.06 gln/m² (con imprimante 1ra mano + 2 manos acabado)
 - Thinner para pintura esmalte: 10–15% del volumen de pintura
 - Lija: 0.10–0.20 pliego/m² según superficie
-- Cemento en tarrajeo: 0.117–0.182 bls/m²
-- Arena gruesa en tarrajeo: 0.022–0.030 m³/m²
+- Cemento en enlucido: 0.117–0.182 bls/m²
+- Arena gruesa en enlucido: 0.022–0.030 m³/m²
 - Agua en mezclas: 0.010–0.025 m³/m³ concreto
 - Concreto premezclado: volumen real + 5% desperdicio
 - Acero corrugado: kg teórico + 5% desperdicio y empalmes
@@ -1264,13 +1264,13 @@ def _memoria_contexto(proyecto_id: int | None) -> str:
 def chat_acu_asistente(partida_id: int, historial: list, mensaje: str,
                        modo: str = 'ACU') -> tuple[str, str]:
     """
-    Chat con asistente IA especializado en presupuestos peruanos.
+    Chat con asistente IA especializado en presupuestos ecuatorianos.
 
     `modo` adapta el rol del experto y los datos de contexto adjuntos:
       - 'ACU'             → rendimientos, cuadrillas, composición del ACU
-      - 'Insumos'         → precios referenciales del mercado peruano + INEC
+      - 'Insumos'         → precios referenciales del mercado ecuatoriano + INEC
       - 'Metrados'        → verificación de planilla de metrados, fórmulas
-      - 'Especificaciones'→ redacción técnica, RNE/NTP/ASTM
+      - 'Especificaciones'→ redacción técnica, NEC/NTE INEN/ASTM
       - 'Resumen'         → análisis general de la partida en el proyecto
 
     historial: lista de dicts {'rol': 'usuario'|'asistente', 'texto': str}
@@ -1349,33 +1349,33 @@ ACU actual (insumos cargados de la partida abierta):
     _modos = {
         'ACU': (
             "Eres un experto en análisis de costos unitarios (ACU) para obras "
-            "públicas en Perú, con dominio del método CAPECO, normas RNE, "
-            "NTP/ASTM y tablas de rendimientos vigentes.",
+            "públicas en Ecuador, con dominio del análisis de precios unitarios, normas NEC, "
+            "NTE INEN/ASTM y tablas de rendimientos vigentes.",
             (
-                f"REGLAS ACU PERUANO:\n"
+                f"REGLAS ACU:\n"
                 f"- Rendimiento = unidades que produce la cuadrilla completa en 1 jornada de {jornada}h\n"
                 f"- Cantidad MO = cuadrilla / rendimiento (jornadas por unidad)\n"
                 f"- Cantidades MAT/EQ = cantidad por 1 {partida['unidad']} ejecutado, incluyendo merma/desperdicio\n"
-                f"- Ajusta rendimiento por zona: sierra >3000msnm → -15/20%, selva → -10%\n\n"
+                f"- Ajusta rendimiento por zona: sierra >3000msnm → -15/20%, Oriente → -10%\n\n"
                 "Responde técnica y conciso. Si sugieres rendimiento, indica valor exacto y fuente "
-                "(CAPECO, experiencia de campo). Si sugieres insumos: tipo (MO/MAT/EQ), descripción, "
-                f"unidad, cantidad por {partida['unidad']} y precio referencial S/."
+                "(experiencia de campo). Si sugieres insumos: tipo (MO/MAT/EQ), descripción, "
+                f"unidad, cantidad por {partida['unidad']} y precio referencial US$"
             )
         ),
         'Insumos': (
-            "Eres un experto en costos de construcción en Perú, con conocimiento "
-            "actualizado del mercado nacional, índices INEC y catálogo CAPECO.",
+            "Eres un experto en costos de construcción en Ecuador, con conocimiento "
+            "actualizado del mercado nacional, índices INEC y catálogos de precios de referencia.",
             (
                 "LINEAMIENTOS:\n"
                 "- Da precios referenciales en S/ por unidad y zona (Lima/Sierra/Selva).\n"
                 "- Para insumos del ACU actual evalúa si el precio cargado es razonable.\n"
-                "- Si te preguntan por un insumo, sugiere proveedores típicos en Perú.\n"
+                "- Si te preguntan por un insumo, sugiere proveedores típicos en Ecuador.\n"
                 "- Indica si un insumo está sujeto a fórmula polinómica (índice INEC)."
             )
         ),
         'Metrados': (
-            "Eres un experto en metrados de obras civiles en Perú, con dominio "
-            "del reglamento de metrados RNE y prácticas CAPECO.",
+            "Eres un experto en metrados de obras civiles en Ecuador, con dominio "
+            "del prácticas de metrado habituales en Ecuador.",
             (
                 f"PARTIDA: {partida['item']} — {partida['descripcion']} ({partida['unidad']})\n"
                 f"Metrado actual: {(partida['metrado'] or 0):.4f} {partida['unidad']}\n\n"
@@ -1383,23 +1383,23 @@ ACU actual (insumos cargados de la partida abierta):
                 "- Verifica si la planilla de metrados es coherente con la unidad de la partida.\n"
                 "- Sugiere fórmulas geométricas para volúmenes/áreas/longitudes según el caso.\n"
                 "- Identifica posibles inconsistencias (dobles conteos, omisiones).\n"
-                "- Para acero, recuerda los kg/ml según diámetro (ASTM A615 / NTP 341.031)."
+                "- Para acero, recuerda los kg/ml según diámetro (ASTM A615 / NTE INEN aplicable)."
             )
         ),
         'Especificaciones': (
             "Eres un redactor técnico de especificaciones para expedientes "
-            "técnicos peruanos. Dominas RNE, NTP/ASTM, normas MTC y MINEDU.",
+            "técnicos ecuatorianos. Dominas NEC, NTE INEN/ASTM, normas del MTOP y del MIDUVI.",
             (
                 "LINEAMIENTOS:\n"
                 "- Especificaciones cortas y claras, organizadas en: Descripción, "
                 "Materiales (con normas), Procedimiento, Control, Medición, Pago.\n"
-                "- Cita normas específicas (NTP 350.001, ACI, ASTM A615, etc.).\n"
+                "- Cita normas específicas (NTE INEN aplicable, ACI, ASTM A615, etc.).\n"
                 "- Usa unidades coherentes con la partida."
             )
         ),
         'Resumen': (
             "Eres un consultor experto en gestión de proyectos de construcción "
-            "en Perú, con visión integral de costos, plazos y riesgos.",
+            "en Ecuador, con visión integral de costos, plazos y riesgos.",
             (
                 "LINEAMIENTOS:\n"
                 "- Da una mirada general sobre la partida en el contexto del proyecto.\n"
@@ -1408,9 +1408,9 @@ ACU actual (insumos cargados de la partida abierta):
             )
         ),
         'Cronograma': (
-            "Eres un planificador senior de obras de construcción en Perú, "
+            "Eres un planificador senior de obras de construcción en Ecuador, "
             "experto en CPM, programación con MS Project / Primavera y "
-            "secuencias constructivas peruanas (CAPECO).",
+            "secuencias constructivas ecuatorianas (tablas de referencia).",
             (
                 "DEPENDENCIAS SOPORTADAS EN ESTA APP (todo gráfico, sin tipear):\n"
                 "- FS (fin-inicio, default): B inicia cuando A termina. Token '5' o '5+3' con lag en días.\n"
@@ -1430,7 +1430,7 @@ ACU actual (insumos cargados de la partida abierta):
                 "- Clic en barra resalta predecesoras y sucesoras en azul.\n"
                 "- Botón «⏳ Holgura» muestra cuánto puede atrasarse cada tarea no crítica.\n"
                 "- Auto-programar tiene modo Local (fases constructivas) y modo IA.\n"
-                "- El motor CPM respeta domingos y feriados peruanos (configurables).\n"
+                "- El motor CPM respeta domingos y feriados ecuatorianos (configurables).\n"
                 "\n"
                 "LINEAMIENTOS:\n"
                 "- Sugiere dependencias respetando el orden constructivo: preliminares → "
@@ -1465,13 +1465,13 @@ IMPORTANTE:
   considerando…?», «revisa esta partida»), NO devuelvas una contra-
   pregunta vaga ni pidas más información: YA TIENES los datos del ACU,
   rendimiento, cuadrilla y metrado arriba. Haz un análisis concreto:
-    1. Rendimiento actual vs típico CAPECO/RNE para esa partida (di si
+    1. Rendimiento actual vs típico de referencia para esa partida (di si
        es razonable, alto o bajo, con valor de referencia).
     2. Cuadrilla coherente con el rendimiento y la unidad.
     3. Insumos cargados: ¿están los necesarios para producir 1 {partida['unidad']}?
        ¿Falta algún MO/MAT/EQ típico? ¿Hay cantidades sospechosas
        (desperdicios sub-estimados, mermas faltantes)?
-    4. Precios cargados: ¿están dentro del rango de mercado peruano?
+    4. Precios cargados: ¿están dentro del rango de mercado ecuatoriano?
     5. Cierra con 1-3 recomendaciones accionables priorizadas.
   Formato: viñetas, máximo 200 palabras, cifras concretas.
 - Si la pregunta es sobre el PROYECTO en general (totales, comparativas,
@@ -1485,7 +1485,7 @@ IMPORTANTE:
   con sus propios recursos y no hay contrato que reajustar.
 
 Responde en el tono del mensaje: charla casual → charla casual; técnico
-→ técnico. Sé conciso y orientado a presupuestos peruanos."""
+→ técnico. Sé conciso y orientado a presupuestos ecuatorianos."""
 
     return _llamar_ia(prompt, api_key, max_tokens=1200)
 
@@ -1527,7 +1527,7 @@ def generar_specs_proyecto(proyecto_id: int):
         if mat:
             partidas_texto += 'Materiales principales: ' + ', '.join(mat[:5]) + '\n'
 
-    prompt = f"""Eres ingeniero civil experto en expedientes técnicos de obras públicas en Perú.
+    prompt = f"""Eres ingeniero civil experto en expedientes técnicos de obras públicas en Ecuador.
 
 Proyecto: {proyecto['nombre']}
 Cliente: {proyecto['cliente']}
@@ -1543,7 +1543,7 @@ Usa formato:
 Partidas:
 {partidas_texto}
 
-Normas: RNE, NTP, ASTM. Texto formal y técnico. Máximo 300 palabras por partida."""
+Normas: NEC, NTE INEN, ASTM. Texto formal y técnico. Máximo 300 palabras por partida."""
 
     texto, error = _llamar_ia(prompt, api_key, max_tokens=8000)
     if error:
@@ -1741,11 +1741,11 @@ def chat_proyecto_asistente(proyecto_id: int, historial: list, mensaje: str) -> 
         rol = 'Usuario' if msg['rol'] == 'usuario' else 'Asistente'
         hist_txt += f"\n{rol}: {msg['texto']}\n"
 
-    prompt = f"""Eres un asistente experto en presupuestos de obra pública peruana (CAPECO, RNE, OSCE), \
+    prompt = f"""Eres un asistente experto en presupuestos de obra pública ecuatoriana (NEC, SERCOP), \
 con dominio de análisis de costos unitarios, fórmula polinómica y reajuste de obras.
 
 Responde de forma concisa y técnica. Usa cifras del proyecto cuando aplique. \
-Si el usuario pide datos numéricos, cítalos en formato Soles peruanos con separadores.
+Si el usuario pide datos numéricos, cítalos en formato de dólares (US$) con separadores.
 
 {contexto}
 {memoria_txt}
@@ -1906,7 +1906,7 @@ def validar_proyecto(proyecto_id: int) -> tuple[str, str]:
             if pie_rows:
                 total_pie = pie_rows[-1][1]   # último = PRESUPUESTO TOTAL
                 total_db = float(totales.get('total', 0) or 0)
-                # tolerancia: 0.5% o 100 soles, lo mayor
+                # tolerancia: 0.5% o 100 dólares, lo mayor
                 tol = max(100.0, abs(total_db) * 0.005)
                 if abs(total_pie - total_db) > tol:
                     hallazgos_locales.append(
@@ -1958,7 +1958,7 @@ def validar_proyecto(proyecto_id: int) -> tuple[str, str]:
         else '(no hay hallazgos automáticos previos)'
     )
 
-    prompt = f"""Eres un revisor experto de presupuestos de obra pública peruana (CAPECO, OSCE, RNE). \
+    prompt = f"""Eres un revisor experto de presupuestos de obra pública ecuatoriana (SERCOP, NEC). \
 Tu tarea es revisar un proyecto y emitir un informe priorizado de hallazgos.
 
 {contexto}
@@ -2000,7 +2000,7 @@ REGLAS POR MODALIDAD:
 # Sugerir partidas para proyecto vacío — modo IA + plantillas locales
 # ══════════════════════════════════════════════════════════════════════════════
 
-# Plantillas mínimas por tipo de obra peruana (estructura base que el usuario
+# Plantillas mínimas por tipo de obra ecuatoriana (estructura base que el usuario
 # luego completa con metrados, ACUs, etc.). Lista corta — la IA da más detalle.
 _PLANTILLAS_PARTIDAS = {
     'vivienda_unifamiliar': {
@@ -2336,7 +2336,7 @@ _EDIFICACION = [
     'excavacion', 'solado', 'cimiento corrido', 'sobrecimiento', 'falso piso',
     'zapata', 'viga de cimentacion', 'columna', 'viga', 'losa aligerada',
     'losa maciza', 'escalera', 'acero', 'encofrado', 'concreto',
-    'muro de ladrillo', 'tabique', 'tarrajeo', 'cielo raso', 'contrapiso',
+    'muro de ladrillo', 'tabique', 'enlucido', 'cielo raso', 'contrapiso',
     'piso', 'zocalo', 'contrazocalo', 'cobertura', 'puerta', 'ventana',
     'pintura', 'instalacion sanitaria', 'instalacion electrica',
 ]
@@ -2384,7 +2384,7 @@ _EXPANSION_DOMINIO = {
     'puente':       ['concreto', 'encofrado', 'acero', 'estribo', 'losa',
                      'pilote'],
     'reservorio':   ['concreto', 'encofrado', 'acero', 'excavacion',
-                     'geomembrana', 'tarrajeo'],
+                     'geomembrana', 'enlucido'],
 }
 
 

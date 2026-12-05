@@ -17,11 +17,11 @@ class Proyecto:
     plazo: int = 0
     gf_pct: float = 0.0
     utilidad_pct: float = 0.0
-    igv_pct: float = 18.0
+    igv_pct: float = 15.0
     creado_en: str = ""
     grupo_analisis: str = ""
     jornada_laboral: float = 8.0
-    moneda: str = "Soles"
+    moneda: str = "Dólares"
     modalidad: str = ""
     usuario_id: Optional[int] = None
     favorito: int = 0

@@ -307,5 +307,17 @@ def monedas() -> dict:
 MONEDA_FALLBACK = 'Dólares'
 
 
+def moneda_biblioteca() -> str:
+    """Moneda de los precios de la biblioteca de ACU del usuario (clave
+    `biblioteca_moneda`; por defecto, la moneda por omisión). Si un proyecto
+    está en otra moneda, esos precios no valen y se ofrece traer solo la
+    estructura del análisis."""
+    try:
+        from core.database import get_config
+        return get_config('biblioteca_moneda', '') or MONEDA_FALLBACK
+    except Exception:
+        return MONEDA_FALLBACK
+
+
 def moneda_cfg(moneda: str) -> dict:
     return monedas().get(moneda) or MONEDAS[MONEDA_FALLBACK]

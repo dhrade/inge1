@@ -3491,5 +3491,9 @@
  "{n} componentes como máximo; incidencia mínima {m:.1f} %.": "{n} components at most; minimum incidence {m:.1f} %.",
  "Fórmula polinómica: máximo de componentes principales": "Polynomial formula: maximum principal components",
  "Fórmula polinómica: incidencia mínima por monomio": "Polynomial formula: minimum incidence per monomial",
- "Fórmula polinómica: máximo de fórmulas por obra": "Polynomial formula: maximum formulas per project"
+ "Fórmula polinómica: máximo de fórmulas por obra": "Polynomial formula: maximum formulas per project",
+ "Precios de la biblioteca": "Library prices",
+ "<b>Los ACU de la biblioteca traen precios en otra moneda.</b>": "<b>The library unit-price analyses carry prices in another currency.</b>",
+ "Con los precios de la biblioteca": "With the library prices",
+ "El extracto del presupuesto no lleva costos indirectos, utilidad ni impuestos: esos porcentajes son del proyecto completo.": "The budget extract has no indirect costs, profit or taxes: those percentages belong to the whole project."
 }

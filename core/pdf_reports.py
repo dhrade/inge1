@@ -1419,7 +1419,7 @@ def _html_presupuesto(pid: int, proy: dict, items: list, totales: dict, *,
             f'<p style="margin-top:0;font-style:italic;color:{SLATE_700};'
             f' font-size:9pt">Extracto: incluye únicamente las partidas '
             f'seleccionadas. No es el presupuesto del proyecto y no lleva '
-            f'gastos generales, utilidad ni IGV.</p>'
+            f'costos indirectos, utilidad ni impuestos.</p>'
         )
         return "\n".join(parts)
 

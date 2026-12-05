@@ -3490,5 +3490,9 @@
  "{n} componentes como máximo; incidencia mínima {m:.1f} %.": "No máximo {n} componentes; incidência mínima {m:.1f} %.",
  "Fórmula polinómica: máximo de componentes principales": "Fórmula polinomial: máximo de componentes principais",
  "Fórmula polinómica: incidencia mínima por monomio": "Fórmula polinomial: incidência mínima por monômio",
- "Fórmula polinómica: máximo de fórmulas por obra": "Fórmula polinomial: máximo de fórmulas por obra"
+ "Fórmula polinómica: máximo de fórmulas por obra": "Fórmula polinomial: máximo de fórmulas por obra",
+ "Precios de la biblioteca": "Preços da biblioteca",
+ "<b>Los ACU de la biblioteca traen precios en otra moneda.</b>": "<b>As composições da biblioteca trazem preços em outra moeda.</b>",
+ "Con los precios de la biblioteca": "Com os preços da biblioteca",
+ "El extracto del presupuesto no lleva costos indirectos, utilidad ni impuestos: esos porcentajes son del proyecto completo.": "O extrato do orçamento não inclui custos indiretos, lucro nem impostos: esses percentuais são do projeto completo."
 }

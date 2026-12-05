@@ -2,13 +2,12 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""Aviso de precios de referencia del Perú al traer ACU de la biblioteca.
+"""Aviso de precios de la biblioteca al traer ACU a un proyecto en otra moneda.
 
-La biblioteca que trae el programa tiene precios del Perú en soles. En un
-proyecto en pesos colombianos, «Sugerir partidas → plantilla local» importó
-53 partidas con esos precios etiquetados COP$ sin avisar nada (vídeo de
-DriveMeca, 23 sep 2026; issue #11). Los rendimientos y las cantidades sí
-sirven en cualquier país: por eso la opción de traer solo la estructura.
+Los precios de la biblioteca están en la moneda en que el usuario los cargó
+(`config.moneda_biblioteca`). En un proyecto con otra moneda se ofrece traer
+solo la estructura: los rendimientos y las cantidades sirven en cualquier
+moneda; los precios no.
 """
 from __future__ import annotations
 
@@ -16,12 +15,12 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QCheckBox, QMessageBox
 
 from utils.i18n import tr
-from core.config import MONEDA_FALLBACK
+from core.config import MONEDA_FALLBACK, moneda_biblioteca
 
 CON_PRECIOS = 'con_precios'
 SOLO_ESTRUCTURA = 'solo_estructura'
 
-_QS_CLAVE = "avisos/precios_referencia_peru"
+_QS_CLAVE = "avisos/precios_referencia_peru"   # clave histórica de QSettings
 
 
 def moneda_de_proyecto(pid: int) -> str:
@@ -38,9 +37,9 @@ def moneda_de_proyecto(pid: int) -> str:
 def preguntar_precios(parent, moneda: str) -> str | None:
     """CON_PRECIOS, SOLO_ESTRUCTURA o None (cancelar).
 
-    En soles no pregunta nada: los precios son de ahí. Si el usuario marcó
+    En la moneda de la biblioteca no pregunta nada. Si el usuario marcó
     «No volver a preguntar», devuelve la opción que eligió aquella vez."""
-    if (moneda or MONEDA_FALLBACK) == 'Soles':
+    if (moneda or MONEDA_FALLBACK) == moneda_biblioteca():
         return CON_PRECIOS
     qs = QSettings("ingePresupuestos", "avisos")
     recordada = qs.value(_QS_CLAVE, "")
@@ -49,10 +48,9 @@ def preguntar_precios(parent, moneda: str) -> str | None:
 
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Warning)
-    box.setWindowTitle(tr("Precios de referencia del Perú"))
+    box.setWindowTitle(tr("Precios de la biblioteca"))
     box.setText(tr(
-        "<b>Los ACU de la biblioteca traen precios de referencia del Perú, "
-        "en soles.</b>"))
+        "<b>Los ACU de la biblioteca traen precios en otra moneda.</b>"))
     box.setInformativeText(tr(
         "Este proyecto está en {moneda}. Los rendimientos y las cantidades "
         "sirven en cualquier país; los precios no.<br><br>"
@@ -61,7 +59,7 @@ def preguntar_precios(parent, moneda: str) -> str | None:
         "nuevo). Después puedes cargar tus precios en la pestaña Insumos o "
         "importar tu propio catálogo de insumos.").format(moneda=moneda))
     b_estr = box.addButton(tr("Solo la estructura"), QMessageBox.AcceptRole)
-    b_con = box.addButton(tr("Con los precios del Perú"), QMessageBox.AcceptRole)
+    b_con = box.addButton(tr("Con los precios de la biblioteca"), QMessageBox.AcceptRole)
     box.addButton(tr("Cancelar"), QMessageBox.RejectRole)
     box.setDefaultButton(b_estr)
     chk = QCheckBox(tr("No volver a preguntar"))

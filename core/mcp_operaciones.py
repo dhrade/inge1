@@ -22,7 +22,7 @@ from pathlib import Path
 from core import estructura_ops, mcp_deshacer, partidas_ops as ops
 from core.config import ESTADOS_PROYECTO_NOMBRE, puede_editar
 from core.mcp_esquemas import REPORTES_DOCX, REPORTES_XLSX
-from core.config import MONEDA_FALLBACK
+from core.config import MONEDA_FALLBACK, moneda_biblioteca
 
 
 #: Qué permiso pide cada escritura que no es de «presupuesto»/«cronograma».
@@ -379,7 +379,7 @@ class Operaciones:
         finally:
             conn.close()
         return {"all_words_match": exacto,
-                "note": "precios referenciales del Perú, en soles",
+                "note": "precios de la biblioteca del usuario, en su moneda de biblioteca",
                 "results": [
                     {"library_id": r['id'], "description": r['descripcion'],
                      "unit": r['unidad'] or '', "group": r['grupo'] or '',
@@ -588,12 +588,12 @@ class Operaciones:
 
     @staticmethod
     def _solo_estructura(proy: dict, eleccion: str | None, hace_falta: bool) -> bool:
-        if (proy.get('moneda') or MONEDA_FALLBACK) == 'Soles':
+        if (proy.get('moneda') or MONEDA_FALLBACK) == moneda_biblioteca():
             return eleccion == 'structure_only'
         if hace_falta and eleccion is None:
             raise ErrorMCP(
-                f"el proyecto está en {proy['moneda']} y la biblioteca trae "
-                "precios del Perú en soles: pregunta al usuario y pasa "
+                f"el proyecto está en {proy['moneda']} y los precios de la "
+                f"biblioteca están en {moneda_biblioteca()}: pregunta al usuario y pasa "
                 "library_prices = «structure_only» (rendimientos y cantidades, "
                 "insumos nuevos a 0) o «library» (con esos precios)")
         return eleccion != 'library'

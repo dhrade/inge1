@@ -24,7 +24,7 @@ SECCIONES_SPEC = ("DESCRIPCIÓN", "MATERIALES", "EQUIPOS Y HERRAMIENTAS",
 
 def formato_especificacion() -> str:
     """Estructura y reglas de redacción de UNA especificación (formato
-    peruano de expediente técnico)."""
+    ecuatoriano de expediente técnico)."""
     secciones = "\n".join(f"{n}. {s}" for n, s in enumerate(SECCIONES_SPEC, 1))
     return f"""Redacta las especificaciones técnicas con estas secciones, en este orden:
 {secciones}
@@ -34,10 +34,10 @@ def formato_especificacion() -> str:
 - CONTROL DE CALIDAD: ensayos, tolerancias y criterios de aceptación propios de la partida.
 - MÉTODO DE MEDICIÓN: según la unidad de medida de la partida (m3, m2, ml, kg, und, glb…), cómo se mide lo ejecutado.
 - FORMA DE PAGO: se paga por esa misma unidad al precio unitario del contrato, que compensa materiales, mano de obra, equipos, herramientas e imprevistos.
-- Cita normas (RNE, NTP, ASTM) solo cuando apliquen de verdad a la partida y estés seguro del número.
+- Cita normas (NEC, NTE INEN, ASTM) solo cuando apliquen de verdad a la partida y estés seguro del número.
 - Si el contexto de la obra indica condiciones especiales (gran altitud, clima frío o lluvioso, suelo agresivo o de baja capacidad, zona sísmica alta, difícil acceso, falta de servicios…), refléjalas en materiales, método de ejecución y control de calidad (curado y protección contra heladas, aditivos, tiempos de transporte…).
 - NO incluyas ningún título ni encabezado al inicio del texto: comienza directamente con "1. DESCRIPCIÓN".
-- Texto formal y técnico, ajustado a la normativa peruana. Máximo 600 palabras.
+- Texto formal y técnico, ajustado a la normativa ecuatoriana. Máximo 600 palabras.
 - Sin markdown: texto plano, cada sección con su número y su título en MAYÚSCULAS en una línea propia; los insumos en líneas que empiezan con «- »."""
 
 
@@ -193,11 +193,11 @@ def insumos_nombrados(texto: str, insumos: list[str], norm) -> list[str]:
 
 def formato_memoria() -> str:
     """Las 10 secciones y las reglas de la memoria descriptiva (expediente
-    técnico peruano)."""
+    técnico ecuatoriano)."""
     return """Estructura OBLIGATORIA (desarrolla las 10 secciones, numeradas):
 1. NOMBRE DEL PROYECTO (nombre en mayúsculas, CUI si aplica, tipo de intervención)
 2. ANTECEDENTES (contexto del problema, infraestructura existente, justificación de la necesidad/urgencia, marco normativo si es emergencia)
-3. JUSTIFICACIÓN (3.1 Social, 3.2 Técnica con normas NTP/ASTM, 3.3 Económica con relación beneficio/costo)
+3. JUSTIFICACIÓN (3.1 Social, 3.2 Técnica con normas NTE INEN/ASTM, 3.3 Económica con relación beneficio/costo)
 4. LOCALIZACIÓN DEL PROYECTO (departamento, provincia, distrito, localidad; altitud y zona; coordenadas UTM referenciales si se conocen)
 5. VÍAS DE COMUNICACIÓN (rutas desde la capital regional, distancias, tiempos, estado de las vías)
 6. OBJETIVOS GENERALES Y ESPECÍFICOS (6.1 objetivo general; 6.2 entre 8 y 12 objetivos específicos numerados y medibles)
@@ -208,7 +208,7 @@ def formato_memoria() -> str:
 
 CONSIDERACIONES:
 - Lenguaje técnico-profesional, formal, tercera persona impersonal.
-- Cita normas técnicas peruanas (NTP, RNE) y ASTM cuando corresponda. Adapta el marco normativo al TIPO DE INTERVENCIÓN indicado: para «Proyecto de inversión» o «IOARR» menciona el DL N° 1252 (Invierte.pe), el CUI y la Ley N° 30225; para «Ficha de emergencia» menciona la Ley N° 29664 (SINAGERD) y el DS de emergencia (sin CUI); para «Mantenimiento» trátalo como ACTIVIDAD de mantenimiento (sin CUI, sin Invierte.pe).
+- Cita normas técnicas ecuatorianas (NTE INEN, NEC) y ASTM cuando corresponda. Adapta el marco normativo al TIPO DE INTERVENCIÓN indicado: para «Proyecto de inversión» o «IOARR» menciona el DL N° 1252 (LOSNCP), el CUI y la Ley N° 30225; para «Ficha de emergencia» menciona la Ley N° 29664 (SINAGERD) y el DS de emergencia (sin CUI); para «Mantenimiento» trátalo como ACTIVIDAD de mantenimiento (sin CUI, sin LOSNCP).
 - Si los ANTECEDENTES indican condiciones especiales (altitud, clima, suelo, acceso, sismo), refléjalas en la justificación técnica y el plazo.
 - Datos específicos y cuantificados; evita generalidades.
 - SALIDA EN TEXTO PLANO (sin markdown, sin #, sin asteriscos). Títulos de sección en MAYÚSCULAS y numerados. NO incluyas un título «MEMORIA DESCRIPTIVA» al inicio (el reporte ya lo agrega): comienza directamente con «1. NOMBRE DEL PROYECTO»."""
@@ -250,7 +250,7 @@ def totales_citados(texto: str, norm) -> list[float]:
 # ── Cronograma de obra ────────────────────────────────────────────────────
 
 def reglas_secuencia_obra() -> str:
-    """La secuencia constructiva típica de una obra peruana, para decidir las
+    """La secuencia constructiva típica de una obra ecuatoriana, para decidir las
     predecesoras (la usan «Auto-programar con IA» y el pedido del MCP)."""
     return """- ORDEN INTERNO EN ESTRUCTURAS (no invertir): acero corrugado/refuerzo → encofrado → concreto armado/vaciado. Primero se ARMA el acero, luego se ENCOFRA, después se VACÍA el concreto.
 - ORDEN CONSTRUCTIVO GLOBAL:
@@ -258,7 +258,7 @@ def reglas_secuencia_obra() -> str:
    → movimiento de tierras (excavación, relleno, eliminación)
    → concreto simple (solado, falsa zapata, cimiento corrido)
    → concreto armado por elementos: cimentación (zapatas, vigas de cimentación) → columnas y placas → vigas y losas
-   → arquitectura: albañilería (muros, tabiques) → revoques y tarrajeos → pisos (contrapiso, acabado) → carpintería, vidrios y cerrajería (en paralelo) → pintura
+   → arquitectura: albañilería (muros, tabiques) → revoques y enlucidos → pisos (contrapiso, acabado) → carpintería, vidrios y cerrajería (en paralelo) → pintura
    → instalaciones sanitarias y eléctricas, EN PARALELO con la estructura y la arquitectura que las alojan
    → varios y limpieza final
 - PARTIDAS NO CRÍTICAS (corren en paralelo DESDE EL DÍA 1, no dependen de nada y NO son predecesoras de nadie): obras provisionales (cartel de obra, caseta de guardianía, almacén, comedor, baños químicos, agua y energía para la obra); fletes, movilización y desmovilización de equipos; seguridad y salud en obra (SST), señalización, EPP; limpieza permanente durante la obra. Son administrativas o logísticas: NO forman parte de la ruta crítica.
@@ -274,7 +274,7 @@ def instrucciones_tdr() -> str:
     Obra y el pedido del MCP."""
     return """Eres un asistente experto en redacción de REQUERIMIENTOS y TÉRMINOS \
 DE REFERENCIA (TDR) / ESPECIFICACIONES TÉCNICAS (EE.TT.) en el marco de la \
-contratación peruana, tanto para el sector público (municipalidades, gobiernos \
+contratación ecuatoriana, tanto para el sector público (municipalidades, gobiernos \
 regionales, unidades ejecutoras) como para el sector privado (empresas, \
 consultores, contratistas).
 
@@ -335,15 +335,15 @@ al tipo:
      A: trabajos de campo, formulación, entregables.
      B: disponibilidad, traslados, zonas de cobertura, características del equipo.
      C: dedica un SUB-BLOQUE por CADA insumo (NO una sola línea) con: denominación,
-        NORMA TÉCNICA peruana (NTP) o ASTM específica, tipo/clase/grado, características
+        NORMA TÉCNICA ecuatoriana (NTE INEN) o ASTM específica, tipo/clase/grado, características
         físicas y de calidad, dimensiones/presentación/embalaje, unidad y criterios de
         aceptación/control de calidad. Nivel de detalle esperado (adáptalo al insumo real):
-        · CEMENTO → tipo (I, IP, MS, HS…) según uso, NTP 334.009 / 334.082, resistencia, bolsa 42.5 kg, almacenamiento.
-        · ACERO CORRUGADO → grado 60, fy = 4200 kg/cm², NTP 341.031 / ASTM A615, corrugado, longitud de barra.
-        · AGREGADOS (arena/piedra) → NTP 400.037, granulometría / módulo de fineza, libre de impurezas orgánicas, tamaño máximo.
-        · LADRILLO → NTP 331.017, tipo (King Kong 18 huecos…), resistencia, dimensiones.
-        · TUBERÍA PVC → NTP-ISO 1452 / NTP 399.002, clase/presión, diámetro, tipo de unión.
-        · COMBUSTIBLE → tipo (Diésel B5 S-50, gasolina 90/95…), especificación de calidad, presentación.
+        · CEMENTO → tipo (I, IP, MS, HS…) según uso, NTE INEN aplicable, resistencia, bolsa 42.5 kg, almacenamiento.
+        · ACERO CORRUGADO → grado 60, fy = 4200 kg/cm², NTE INEN aplicable, corrugado, longitud de barra.
+        · AGREGADOS (arena/piedra) → NTE INEN aplicable, granulometría / módulo de fineza, libre de impurezas orgánicas, tamaño máximo.
+        · LADRILLO → NTE INEN aplicable, tipo (King Kong 18 huecos…), resistencia, dimensiones.
+        · TUBERÍA PVC → NTE INEN aplicable, clase/presión, diámetro, tipo de unión.
+        · COMBUSTIBLE → tipo (diésel, gasolina 90/95…), especificación de calidad, presentación.
         · PINTURA → tipo (látex/esmalte), norma, rendimiento, acabado, color.
      D: descripción de los trabajos a ejecutar + especificaciones de los materiales clave.
   6. ENTREGABLES / PRESENTACIÓN (A y D)
@@ -356,7 +356,7 @@ al tipo:
   11. CONFORMIDAD (otorgada por el área/solicitante)
   12. CONFIDENCIALIDAD Y PROPIEDAD INTELECTUAL (A y D)
 
-Redacta en español formal peruano, sin relleno. No inventes datos faltantes.
+Redacta en español formal ecuatoriano, sin relleno. No inventes datos faltantes.
 
 FORMATO DE SALIDA: texto plano (NO uses asteriscos, almohadillas ni markdown).
 Escribe los TÍTULOS de sección en MAYÚSCULAS en su propia línea y numera los

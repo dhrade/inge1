@@ -145,7 +145,7 @@ class IndicesDelProyectoDialog(QDialog):
     ve todo junto, que es lo que hace falta para tener perspectiva.
     """
 
-    def __init__(self, proyecto_id, monomios, moneda='Soles',
+    def __init__(self, proyecto_id, monomios, moneda=MONEDA_FALLBACK,
                  formula_id=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Índices unificados del proyecto"))
@@ -301,7 +301,7 @@ class DesgloseIUDialog(QDialog):
     """
 
     def __init__(self, proyecto_id: int, codigo: str, nombre: str,
-                 moneda: str = 'Soles', formula_id=None, parent=None):
+                 moneda: str = MONEDA_FALLBACK, formula_id=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("Índice {codigo} — {nombre}").format(codigo=codigo, nombre=nombre))
         acotar_a_pantalla(self, 1040, 600)

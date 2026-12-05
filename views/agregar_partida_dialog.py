@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QTimer, QStringListModel, QSortFilterProxyModel
 from PySide6.QtGui import QFont, QColor, QCursor
 
+from core.config import MONEDA_FALLBACK
 from core.database import get_db
 from core.partidas_ops import insertar_desde_biblioteca, siguiente_item
 from utils.formatting import fmt, moneda_defecto
@@ -30,7 +31,7 @@ from widgets.label_elidido import LabelElidido
 
 # Los CU vienen de la Biblioteca (catálogo global, sin moneda propia): se
 # muestran con la moneda de Configuración. Se refresca al abrir el diálogo (#1).
-_MONEDA = 'Soles'
+_MONEDA = MONEDA_FALLBACK
 
 # ── Paleta ────────────────────────────────────────────────────────────────────
 BLUE_500  = "#F37329"

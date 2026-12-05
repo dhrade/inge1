@@ -9,7 +9,7 @@ elegir qué reportes incluir → vista previa → guardar PDF o imprimir.
 
 Los reportes se generan con `solo_pids`, que recorta las partidas
 conservando los títulos padre (ver `pdf_reports.filtrar_items_por_pids`).
-El presupuesto sale en modo **extracto**: sin GG, utilidad ni IGV, porque
+El presupuesto sale en modo **extracto**: sin GG, utilidad ni impuestos, porque
 esos porcentajes son del proyecto completo.
 """
 from __future__ import annotations
@@ -97,8 +97,8 @@ class ImprimirSeleccionDialog(QDialog):
             v.addWidget(chk)
 
         self.lbl_aviso = QLabel(tr(
-            "El extracto del presupuesto no lleva gastos generales, utilidad "
-            "ni IGV: esos porcentajes son del proyecto completo."
+            "El extracto del presupuesto no lleva costos indirectos, utilidad "
+            "ni impuestos: esos porcentajes son del proyecto completo."
         ))
         self.lbl_aviso.setWordWrap(True)
         self.lbl_aviso.setStyleSheet(

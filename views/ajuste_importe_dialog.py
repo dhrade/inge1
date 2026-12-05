@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QFrame,
                                QRadioButton, QVBoxLayout)
 
 from core import ajuste_importe as aj
+from core.config import MONEDA_FALLBACK
 from core.database import get_db, get_decimales_ppto
 from utils.formatting import fmt, fmt_num, parse_num_opt
 from utils.i18n import tr
@@ -25,7 +26,7 @@ class AjusteImporteDialog(QDialog):
     """`exec()` devuelve Accepted solo si se aplicó; `propuesta` queda con
     lo aplicado y `total_final` con el total que resultó."""
 
-    def __init__(self, pid: int, ids=None, moneda: str = 'Soles',
+    def __init__(self, pid: int, ids=None, moneda: str = MONEDA_FALLBACK,
                  modo: str | None = None, parent=None):
         super().__init__(parent)
         self.pid, self.moneda = pid, moneda

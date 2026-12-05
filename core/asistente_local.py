@@ -9,7 +9,7 @@ complemento del chat IA con análisis instantáneo del proyecto.
 
 Componentes:
   - ASCII tux frames    → animación visual del asistente
-  - Banco de tips       → consejos prácticos de presupuestos peruanos
+  - Banco de tips       → consejos prácticos de presupuestos
   - Banco motivacional  → frases de aliento para el trabajo
   - analizar_proyecto() → genera insights leyendo la BD
 """
@@ -63,29 +63,29 @@ def tux_frame(estado: str = 'normal') -> str:
     }.get(estado, TUX_NORMAL)
 
 
-# ── Tips de presupuestos peruanos (offline) ───────────────────────────────────
+# ── Tips de presupuestos de Ecuador (offline) ───────────────────────────────────
 
 TIPS = [
-    # ── Buenas prácticas técnicas peruanas ────────────────────────────────
+    # ── Buenas prácticas técnicas ────────────────────────────────
     "Verifica que la cuadrilla y el rendimiento sean coherentes: cantidad MO = cuadrilla / rendimiento × jornada.",
-    "En sierra >3000 msnm, ajusta los rendimientos CAPECO a la baja: típicamente -15 a -20%.",
+    "En sierra sobre los 3000 msnm, ajusta los rendimientos a la baja: típicamente -15 a -20%.",
     "Para concretos, no olvides agregar el % de desperdicio en cemento, arena y piedra (5-10%).",
-    "Los metrados de acero se calculan con kg/ml según diámetro (NTP 341.031 / ASTM A615).",
+    "Los metrados de acero se calculan con kg/ml según diámetro (norma NTE INEN de varilla corrugada / ASTM A615).",
     "Si tu fórmula polinómica no suma 1.000, ajusta el monomio mayor para que ΣK = 1.000 exacto.",
     "Los precios INEC cambian cada mes; revisa que la fecha 'costo al' del proyecto esté actualizada.",
-    "Para obras públicas, las especificaciones técnicas deben citar normas: NTP, ASTM, RNE, MTC.",
+    "Para obras públicas, las especificaciones técnicas deben citar normas: NTE INEN, ASTM, NEC, MTOP.",
     "Insumos con unidad '%' (porcentajes) no se cuentan en el listado de insumos del proyecto.",
-    "El rendimiento del peón en albañilería ronda los 8 m²/jornada en muros de soga (CAPECO).",
+    "El rendimiento del peón en albañilería ronda los 8 m²/jornada en muros de soga (valor de referencia; contrástalo con tu cuadrilla).",
     "Encofrado de muros: 12-14 m²/jornada por carpintero + ayudante; ajusta si el muro es alto.",
     "Concreto premezclado: descuenta 2-3% por mermas de bombeo en proyectos verticales.",
-    "Tarrajeo interior C:A 1:5 → 14 m²/jornada; tarrajeo exterior → 12 m²/jornada (más riesgo).",
+    "Enlucido interior C:A 1:5 → 14 m²/jornada; enlucido exterior → 12 m²/jornada (más riesgo).",
     "Para vaciado en altura > 4 m considera andamios o falso piso adicional en el ACU.",
-    "Las viviendas multifamiliares peruanas usan f'c 210 kg/cm² en columnas como mínimo (RNE E.060).",
-    "Acero corrugado más usado en Perú: 1/2\" y 5/8\". Pesos: 0.994 y 1.552 kg/m respectivamente.",
-    "Eternit/cobertura: incluye 5% de traslape (NTP 334.151) en el metrado.",
+    "En edificaciones de hormigón armado, revisa el f'c mínimo que exige la NEC (NEC-SE-HM) para columnas.",
+    "Acero corrugado muy usado en obra: 1/2\" y 5/8\". Pesos: 0.994 y 1.552 kg/m respectivamente.",
+    "Cubiertas de láminas: incluye el traslape que indique el fabricante en el metrado.",
     "Pisos de cerámico: agrega 3-5% por cortes y 2% por roturas.",
     "Para gres porcelánico de 60×60, rendimiento típico: 12 m²/jornada con boquilla simple.",
-    "Pintura látex 2 manos: rendimiento 30-35 m²/galón sobre tarrajeo (Vencedor/CPP).",
+    "Pintura látex 2 manos: rendimiento 30-35 m²/galón sobre enlucido.",
     "Excavación manual en terreno normal: 3-4 m³/jornada por peón; en roca suelta 1.5 m³.",
     "Excavación con maquinaria (cargador frontal): 25-40 m³/hora según volumen.",
     "Relleno compactado con material propio: 25 m³/jornada con plancha vibratoria.",
@@ -112,13 +112,12 @@ TIPS = [
     "Cuando divides una tarea, los segmentos quedan unidos por una línea entrecortada — indica que pertenecen a la misma partida.",
     "Las descripciones largas de partidas se ven en doble fila en la tabla del Gantt sin perder la sincronización con las barras.",
     "Auto-programar → Local agrupa partidas por fase constructiva (preliminares, estructuras, instalaciones, acabados) respetando paralelismos.",
-    # ── Convenciones de presupuesto peruano ──────────────────────────────
-    "Costo Directo (CD) no incluye GG ni Utilidad. El total con IGV aparece en la topbar.",
-    "Para adicionales/deductivos, en el pie de presupuesto suele dejarse solo CD (sin IGV).",
-    "La fórmula polinómica oficial peruana se basa en 8 monomios máximo (J, M, E + áreas).",
+    # ── Convenciones de presupuesto ──────────────────────────────
+    "Costo Directo (CD) no incluye GG ni Utilidad. El total con IVA aparece en la topbar.",
+    "Para adicionales/deductivos, en el pie de presupuesto suele dejarse solo CD (sin IVA).",
+    "En Ecuador los componentes principales de la fórmula de reajuste no pueden pasar de diez (Reglamento de la LOSNCP, art. 270).",
     "GG de obras públicas típicamente entre 8-12%; Utilidad 5-10% según riesgo.",
-    "IGV en Perú es 18% (16% IGV + 2% IPM) — no lo apliques al CD directamente.",
-    "Los formatos OSCE F-01 y F-02 deben coincidir centavo a centavo con el presupuesto.",
+    "El IVA se aplica sobre el subtotal (CD + indirectos + utilidad), no sobre el CD solo. Revisa la tarifa vigente.",
     "El expediente técnico tiene que incluir Memoria, Especificaciones, Metrados, ACUs, Plano y Fórmula.",
     "En proyectos por contrata-suma alzada, el riesgo cae sobre el contratista; metrado exacto = $$.",
     "En precios unitarios, el riesgo cae sobre el Estado; ACU detallado y específico = sin discusiones.",
@@ -127,7 +126,7 @@ TIPS = [
     "Tux, la mascota de Linux, nació en 1996 dibujado por Larry Ewing. Soy su prima — Yayo.",
     "El 'oxidado' del concreto (carbonatación) es lo que nos da trabajo a los presupuestistas. Gracias, química.",
     "El precio del cobre afecta los conductores eléctricos del ACU — revisa monomio E si dudas.",
-    "Capeco publica las tablas de rendimientos cada 5 años. La última versión vigente: revisa su sitio oficial.",
+    "Los rendimientos de referencia envejecen: contrástalos con los de tus propias obras.",
 ]
 
 
@@ -177,7 +176,7 @@ MOTIVACIONAL = [
     "«Camina como si supieras adónde vas, incluso si no lo sabes.»",
     # ── Construcción / Perú ──────────────────────────────────────
     "El maestro de obra te llamará igual. Mejor que sea para felicitarte por un buen presupuesto.",
-    "Las obras públicas peruanas mueven el país. Tú estás moviendo una de ellas.",
+    "Las obras públicas mueven el país. Tú estás moviendo una de ellas.",
     "Toda partida bien presupuestada es un sol bien gastado del Estado.",
     "El mejor expediente técnico es el que el ingeniero residente puede ejecutar sin dudas.",
     "La buena ingeniería se nota en obra; la mala, también.",
@@ -200,7 +199,7 @@ CHISTES = [
     "ACU es 'Análisis de Costos Unitarios', no 'A Cada Uno lo Suyo'. Aunque a veces…",
     "El error más caro del Perú: confundir 'unidad' con 'cantidad' en el metrado de carteles.",
     "El sueño del ingeniero presupuestista: que la obra cueste lo que él calculó.",
-    "Los presupuestos peruanos están en S/, pero se sueñan en US$. Verdad universal.",
+    "Los presupuestos se calculan en dólares, pero se sueñan con más margen. Verdad universal.",
 ]
 
 
@@ -231,9 +230,9 @@ CAPACIDADES_TUXIA = [
     ('formula', "🧮 Si tu fórmula polinómica no cuadra en 1.000, dime «revisa la fórmula» y la chequeo monomio por monomio."),
     ('motiv', "🌟 Cuando estés cansado, escríbeme «ánimo» o «/animo» — tengo frases para recargar pilas."),
     ('chiste', "😄 ¿Necesitas reír un rato? Pídeme «chiste» o «/chiste»."),
-    ('tip', "🇵🇪 Tengo +60 tips de presupuestos peruanos (CAPECO, RNE, NTP). Escríbeme «/tip» para uno al azar."),
+    ('tip', "🇪🇨 Tengo +60 tips de presupuestos (NEC, NTE INEN, SERCOP). Escríbeme «/tip» para uno al azar."),
     ('ia', "🧠 Si configuras una IA en Configuración → Inteligencia artificial (Groq, Gemini y OpenRouter son gratis), puedo razonar y generar especificaciones técnicas. Escribe /ia."),
-    ('detalle', "🔢 ¿Quieres el resumen ejecutivo con CD, GG, utilidad, IGV y total? Escribe «totales»."),
+    ('detalle', "🔢 ¿Quieres el resumen ejecutivo con CD, indirectos, utilidad, IVA y total? Escribe «totales»."),
 ]
 
 
@@ -252,7 +251,7 @@ def tip_ambient_aleatorio(excluir_keys: set[str] | None = None) -> tuple[str, st
         if full_key not in excluir:
             pool.append((msg, full_key))
             pool.append((msg, full_key))  # doble peso
-    # Tips técnicos peruanos (25%)
+    # Tips técnicos (25%)
     for i, t in enumerate(TIPS):
         full_key = f'tip_{i}'
         if full_key not in excluir:
@@ -272,7 +271,7 @@ def lista_comandos_corta() -> str:
     return (
         "Tipea uno de estos comandos:\n"
         "  /analizar  → análisis del proyecto actual\n"
-        "  /tip       → un consejo de presupuestos peruanos\n"
+        "  /tip       → un consejo de presupuestos\n"
         "  /animo     → mensaje motivacional\n"
         "  /chiste    → humor de oficina\n"
         "  /insumos   → top insumos del proyecto por costo\n"
@@ -285,7 +284,7 @@ def lista_comandos_corta() -> str:
         "  /help      → lista completa\n\n"
         "También puedes preguntar libremente (si tienes IA configurada)\n"
         "o escribirme una operación: 12.5*8+450 la resuelvo al instante.\n"
-        "Para anotar algo: «recuérdame que el precio del petróleo es 20 soles»."
+        "Para anotar algo: «recuérdame que el precio del diésel es 2 dólares»."
     )
 
 
@@ -346,7 +345,7 @@ def bienvenida(proyecto_nombre: str = '', hay_ia: bool = True) -> str:
 # ── Análisis local del proyecto ───────────────────────────────────────────────
 
 def _simbolo(proyecto_id: int) -> str:
-    """«S/», «$», «R$»… de la moneda del proyecto (no siempre soles)."""
+    """«S/», «$», «R$»… de la moneda del proyecto (no siempre dólares)."""
     from core.config import moneda_cfg
     conn = get_db()
     try:
@@ -443,7 +442,7 @@ def analizar_proyecto(proyecto_id: int) -> str:
     S = _simbolo(proyecto_id)
     lineas.append(f"│  Costo directo: {S} {cd:>14,.2f}")
     if total != cd:
-        lineas.append(f"│  Total c/IGV:   {S} {total:>14,.2f}")
+        lineas.append(f"│  Total c/IVA:   {S} {total:>14,.2f}")
     lineas.append(f"└─")
     lineas.append("")
 
@@ -658,7 +657,7 @@ def totales_detalle(proyecto_id: int) -> str:
             lineas.append(f"  {'─'*30}")
             lineas.append(f"  {'Subtotal':28s} {S} {tot['subtotal']:>14,.2f}")
         if tot.get('igv', 0):
-            lineas.append(f"  {'IGV':28s} {S} {tot['igv']:>14,.2f}")
+            lineas.append(f"  {'IVA':28s} {S} {tot['igv']:>14,.2f}")
 
     lineas.append(f"  {'═'*30}")
     lineas.append(f"  {nombre_total(proyecto_id):28s} {S} {total:>14,.2f}")
@@ -673,7 +672,7 @@ def detectar_insumos_duplicados(proyecto_id: int,
     A) **Mismo recurso, precio variable**: el mismo `recurso_id` aparece en
        varias partidas con precios efectivos distintos (override en
        `acu_items.precio`). Caso típico: arena gruesa que cargaste a 30, 45
-       y 60 soles en distintas partidas.
+       y 60 dólares en distintas partidas.
 
     B) **Recursos distintos, descripción similar**: recursos con `id`
        diferente pero misma unidad y descripción fuzzy-similar (≥85% por
@@ -924,7 +923,7 @@ def ayuda_completa() -> str:
         "  Información del proyecto\n"
         "  ─────────────────────────\n"
         "  /analizar      Análisis completo (estructura + alertas + top 3)\n"
-        "  /total         Totales detallados (CD, GG, Util, IGV)\n"
+        "  /total         Totales detallados (CD, indirectos, utilidad, IVA)\n"
         "  /partidas      Top 10 partidas por costo\n"
         "  /insumos       Top 10 insumos por incidencia\n"
         "  /pendientes    Partidas sin metrado / ACU / specs\n"
@@ -941,7 +940,7 @@ def ayuda_completa() -> str:
         "  /calc          Ayuda y ejemplos de la calculadora\n\n"
         "  Aprendizaje y motivación\n"
         "  ─────────────────────────\n"
-        "  /tip           Consejo aleatorio de presupuestos peruanos\n"
+        "  /tip           Consejo aleatorio de presupuestos\n"
         "  /animo         Mensaje motivacional\n"
         "  /chiste        Humor de oficina\n\n"
         "  Notas y Memoria (blocs editables)\n"
@@ -969,7 +968,7 @@ def ayuda_calculadora() -> str:
         "  12.5*8+450          → 550\n"
         "  (2.40+0.15)*6.8     → con paréntesis\n"
         "  5400 × 1.18         → alias × ÷ x funcionan\n"
-        "  1,5*2               → coma decimal peruana OK\n"
+        "  1,5*2               → coma decimal OK\n"
         "  2^3   ·   18%4      → potencia y resto\n\n"
         "También entiendo «cuánto es 5400×1.18» o «calcula 850/30».\n"
         "Respondo al instante, sin gastar tokens de IA."
@@ -1159,7 +1158,7 @@ MANUAL = [
     {
         'tema': 'pie presupuesto',
         'keywords': ['pie de presupuesto', 'gastos generales', 'utilidad',
-                     'igv', 'cambiar gg', 'cambiar utilidad', 'cambiar igv'],
+                     'igv', 'iva', 'cambiar gg', 'cambiar utilidad', 'cambiar igv', 'cambiar iva'],
         'respuesta':
             "Toolbar del proyecto → «Pie de Presupuesto». Marca/desmarca "
             "los rubros activos y edita sus porcentajes. El total se "
@@ -1338,7 +1337,7 @@ MANUAL = [
     {
         'tema': 'feriados',
         'keywords': ['feriados', 'dias no laborables', 'domingos',
-                     'calendario peruano', 'no trabajar fecha'],
+                     'calendario de feriados', 'no trabajar fecha'],
         'respuesta':
             "Toolbar del Gantt → botón «Feriados…». Lista una fecha por "
             "línea (YYYY-MM-DD). El motor CPM las salta junto con los "
@@ -1475,7 +1474,7 @@ def evaluar_calculo(mensaje: str) -> str | None:
         return None
     # Normalizar
     expr = re.sub(r'\s+', '', m)
-    # Coma decimal típica peruana → punto
+    # Coma decimal → punto
     expr = expr.replace(',', '.')
     # Alias visuales de operadores
     expr = expr.replace('×', '*').replace('·', '*').replace('÷', '/')
@@ -1620,8 +1619,8 @@ def buscar_manual(mensaje: str) -> str | None:
         'cuanto es', 'cuanto vale', 'cuanto cuesta',
         'tipico', 'tipica', 'tipicos', 'tipicas',
         'promedio', 'estandar', 'estándar', 'habitual', 'usual',
-        'segun capeco', 'segun rne', 'segun ntp', 'segun norma',
-        'capeco', 'rne ', 'ntp ', 'astm',
+        'segun capeco', 'segun rne', 'segun ntp', 'segun norma', 'segun nec',
+        'segun inen', 'capeco', 'rne ', 'ntp ', 'nec ', 'inen', 'astm',
         'rango', 'ranking', 'valores tipicos', 'valor tipico',
         # Preguntas "qué + sustantivo" → consultivo (lista/info)
         'que insumo', 'que insumos', 'que material', 'que materiales',
@@ -1639,7 +1638,7 @@ def buscar_manual(mensaje: str) -> str | None:
         'lista de', 'listado de', 'lista los', 'lista las', 'lista cada',
         'enumera', 'menciona', 'indica los', 'indica las', 'indica el',
         'ejemplo de', 'ejemplos de',
-        'en peru', 'en lima', 'en sierra', 'en selva', 'en costa',
+        'en ecuador', 'en quito', 'en guayaquil', 'en sierra', 'en selva', 'en costa',
     )
     if any(t in m for t in _ANALISIS_TRIGGERS):
         return None
