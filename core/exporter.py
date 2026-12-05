@@ -376,7 +376,7 @@ def exportar_formula_polinomica(proyecto_id, formula_id=None):
     r += 1  # espacio
 
     # ── Cabecera tabla ───────────────────────────────────────────────────────
-    hdrs = ['Símbolo', 'Descripción', 'Índice INEI', 'Coeficiente k', '% Participación']
+    hdrs = ['Símbolo', 'Descripción', 'Índice INEC', 'Coeficiente k', '% Participación']
     for c, h in enumerate(hdrs, 1):
         cell = ws.cell(r, c, h)
         cell.font      = Font(name='Inter', bold=True, italic=True, size=11)

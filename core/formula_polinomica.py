@@ -369,7 +369,7 @@ def reajuste_de_valorizacion(proyecto_id: int, anio: int, mes: int,
             continue
         if r['monomios_sin_datos']:
             problemas.append(
-                f"«{f['nombre']}»: faltan índices INEI de {mes:02d}/{anio} "
+                f"«{f['nombre']}»: faltan índices INEC de {mes:02d}/{anio} "
                 f"para {r['monomios_sin_datos']} monomio(s)."
             )
             continue
@@ -927,7 +927,7 @@ def guardar_monomios(proyecto_id: int, monomios: list[dict],
 # ─── REAJUSTE K (con valores INEI) ───────────────────────────────────────────
 
 def cargar_periodos(proyecto_id: int) -> dict:
-    """Lee los períodos (oferta/reajuste) y área INEI guardados para el
+    """Lee los períodos (oferta/reajuste) y área INEC guardados para el
     proyecto. Si no hay registro, retorna defaults inteligentes:
         - oferta: derivado de proyectos.costo_al si se puede parsear, si no
           año actual / enero
@@ -1050,7 +1050,7 @@ def calcular_reajuste_k(proyecto_id: int,
                         reajuste_mes: int | None = None,
                         area_inei: str | None = None,
                         formula_id: int | None = None) -> dict:
-    """Calcula el coeficiente K de reajuste con los valores INEI cargados.
+    """Calcula el coeficiente K de reajuste con los valores INEC cargados.
 
     Fórmula:  K = Σ k_i · (I_r / I_o)  donde I_r es el valor del índice en el
     período de reajuste y I_o en el período de oferta.
@@ -1098,7 +1098,7 @@ def calcular_reajuste_k(proyecto_id: int,
             'ok': False,
             'msg': (f"El presupuesto base ({om:02d}/{oa}) está en la "
                     f"{serie_nombre(s_oferta)} y el reajuste ({rm:02d}/{ra}) en "
-                    f"la {serie_nombre(s_reajuste)}. El INEI cambió la base en "
+                    f"la {serie_nombre(s_reajuste)}. El INEC cambió la base en "
                     f"diciembre de 2025 y los índices de una serie no se "
                     f"dividen entre los de la otra: hace falta el factor de "
                     f"empalme oficial."),

@@ -258,7 +258,7 @@ class RecursoSelectorDialog(QDialog):
 
         # ── Índice INEI — obligatorio ──────────────��─────────────────
         _INEI_OPTS = [
-            ("",    tr("— Seleccione índice INEI —")),
+            ("",    tr("— Seleccione índice INEC —")),
             ("01",  "01 — Aceite"),
             ("02",  "02 — Acero de construcción liso"),
             ("03",  "03 — Acero de construcción corrugado"),
@@ -338,7 +338,7 @@ class RecursoSelectorDialog(QDialog):
             self.cmb_n_inei.addItem(lbl, val)
         self.cmb_n_inei.currentIndexChanged.connect(self._on_inei_nuevo)
 
-        lbl_inei = QLabel(tr("Índice INEI *:"))
+        lbl_inei = QLabel(tr("Índice INEC *:"))
         lbl_inei.setStyleSheet("font-weight:600;")
         form.addRow(lbl_inei, self.cmb_n_inei)
 
@@ -352,13 +352,13 @@ class RecursoSelectorDialog(QDialog):
 
         # Código generado automáticamente (solo lectura)
         self.inp_n_codigo = QLineEdit()
-        self.inp_n_codigo.setPlaceholderText(tr("Se genera al seleccionar INEI"))
+        self.inp_n_codigo.setPlaceholderText(tr("Se genera al seleccionar INEC"))
         self.inp_n_codigo.setMaxLength(7)
         self.inp_n_codigo.setReadOnly(True)
         self.inp_n_codigo.setStyleSheet(
             "QLineEdit { background:#F5F5F5; color:#667885; border-radius:4px; padding:2px 6px; }"
         )
-        form.addRow(tr("Código INEI:"), self.inp_n_codigo)
+        form.addRow(tr("Código INEC:"), self.inp_n_codigo)
 
         self.inp_n_unidad = QLineEdit()
         self.inp_n_unidad.setPlaceholderText(tr("hh, m³, kg, glb, …"))
@@ -662,7 +662,7 @@ class RecursoSelectorDialog(QDialog):
 
         inei = self._inei_actual()
         if not inei or len(inei) != 2:
-            self.lbl_n_error.setText(tr("El Índice INEI es obligatorio (2 dígitos)."))
+            self.lbl_n_error.setText(tr("El Índice INEC es obligatorio (2 dígitos)."))
             if hasattr(self, 'cmb_n_inei'):
                 self.cmb_n_inei.setFocus()
             return
@@ -718,7 +718,7 @@ class RecursoSelectorDialog(QDialog):
         self.accept()
 
     def _inei_actual(self) -> str:
-        """Devuelve el índice INEI seleccionado (del combo o del campo libre)."""
+        """Devuelve el índice INEC seleccionado (del combo o del campo libre)."""
         if not hasattr(self, 'cmb_n_inei'):
             return ''
         val = self.cmb_n_inei.currentData()
@@ -746,7 +746,7 @@ class RecursoSelectorDialog(QDialog):
         a_edit.triggered.connect(lambda: self._editar_recurso(rid))
         m.addAction(a_edit)
         a_dup = QAction(tr("Duplicar y editar…"), self)
-        a_dup.setToolTip(tr("Copia tipo, índice INEI, unidad y precio; solo cambias el nombre."))
+        a_dup.setToolTip(tr("Copia tipo, índice INEC, unidad y precio; solo cambias el nombre."))
         a_dup.triggered.connect(lambda: self._duplicar_recurso(rid))
         m.addAction(a_dup)
         m.exec(self.tbl.viewport().mapToGlobal(pos))
@@ -774,7 +774,7 @@ class RecursoSelectorDialog(QDialog):
             self._buscar()
 
     def _duplicar_recurso(self, rid: int):
-        """Copia el insumo conservando tipo, índice INEI, unidad y precio, y
+        """Copia el insumo conservando tipo, índice INEC, unidad y precio, y
         abre la copia para renombrarla. Misma mecánica que «Duplicar» del
         Catálogo de Insumos, incluido el código correlativo del índice."""
         conn = get_db()
@@ -860,7 +860,7 @@ class RecursoSelectorDialog(QDialog):
 
     def _on_tipo_nuevo(self):
         """Al cambiar tipo: cuadrilla o cantidad según la regla del ACU, y el
-        índice INEI por defecto del tipo."""
+        índice INEC por defecto del tipo."""
         self._sync_cuadrilla_nuevo()
         if not hasattr(self, 'cmb_n_tipo') or not hasattr(self, 'cmb_n_inei'):
             return
@@ -881,7 +881,7 @@ class RecursoSelectorDialog(QDialog):
                 return
 
     def _on_inei_nuevo(self):
-        """Al cambiar el combo INEI, muestra/oculta campo libre y auto-genera código."""
+        """Al cambiar el combo INEC, muestra/oculta campo libre y auto-genera código."""
         if not hasattr(self, 'cmb_n_inei'):
             return
         es_otro = self.cmb_n_inei.currentData() == 'OTRO'

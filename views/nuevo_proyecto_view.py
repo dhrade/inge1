@@ -891,7 +891,7 @@ class NuevoProyectoView(QWidget):
                         lat=lat, lon=lon, alt=_alt))
 
     def _setup_ubigeo_completer(self):
-        """Autocompletado UBIGEO (INEI) en el campo Ubicación: al escribir un
+        """Autocompletado UBIGEO (INEC) en el campo Ubicación: al escribir un
         distrito (sin tildes/mayúsculas) sugiere «Distrito, Provincia,
         Departamento» y al elegir rellena el campo. 1,893 distritos."""
         from PySide6.QtWidgets import QCompleter

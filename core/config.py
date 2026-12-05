@@ -223,11 +223,11 @@ TIPOS_RECURSO_LARGOS = {
     'SC':  'Sub-contratos / Servicios',
 }
 
-# Índices INEI por tipo de recurso por defecto.
-# 47 = Mano de Obra (incluido leyes sociales)
-# 48 = Maquinaria y Equipo Nacional
-# 39 = Índice General de Precios al Consumidor (genérico para materiales)
-# 32 = Flete Terrestre (genérico razonable para sub-contratos/servicios)
+# Código de índice (del catálogo editable de índices) que se asigna por defecto
+# a cada tipo de recurso. Los códigos son los del catálogo inicial de
+# `core.indices_inei.INDICES_INICIALES`; el usuario puede cambiarlos.
+#   47 = Mano de obra · 48 = Maquinaria y equipo · 39 = Materiales (general)
+#   32 = Transporte y servicios
 INEI_DEFAULT = {'MO': '47', 'EQ': '48', 'MAT': '39', 'SC': '32'}
 
 # ── Monedas propias (issue #13) ─────────────────────────────────────────────

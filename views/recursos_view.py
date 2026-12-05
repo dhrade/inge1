@@ -158,12 +158,12 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         # Índice INEI
         self.cmb_inei = QComboBox()
         self.cmb_inei.setEditable(True)
-        self.cmb_inei.addItem(tr("— Seleccione índice INEI —"), "")
+        self.cmb_inei.addItem(tr("— Seleccione índice INEC —"), "")
         for cod, desc in catalogo_inei():
             self.cmb_inei.addItem(f"{cod} — {desc}", cod)
         self.cmb_inei.addItem(tr("Otro (ingresar manualmente)"), "OTRO")
         self.cmb_inei.currentIndexChanged.connect(self._on_inei_change)
-        form.addRow(tr("Índice INEI *:"), self.cmb_inei)
+        form.addRow(tr("Índice INEC *:"), self.cmb_inei)
 
         self.inp_inei_libre = QLineEdit()
         self.inp_inei_libre.setPlaceholderText(tr("Código de 2 dígitos, ej: 15"))
@@ -336,7 +336,7 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         inei = self._inei_actual()
         from core.indices_inei import codigo_iu, es_codigo_iu
         if not es_codigo_iu(inei):
-            self.lbl_err.setText(tr("El Índice INEI es obligatorio: dos dígitos, o con su "
+            self.lbl_err.setText(tr("El Índice INEC es obligatorio: dos dígitos, o con su "
                                     "guion como el 47-1."))
             self.cmb_inei.setFocus()
             return
@@ -474,7 +474,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         fl.addWidget(self.cmb_tipo)
 
         self.cmb_inei = QComboBox()
-        self.cmb_inei.addItem(tr("Todos los índices INEI"), "")
+        self.cmb_inei.addItem(tr("Todos los índices INEC"), "")
         for cod, desc in catalogo_inei():
             self.cmb_inei.addItem(f"{cod} — {desc}", cod)
         self.cmb_inei.currentIndexChanged.connect(self.cargar)
@@ -508,7 +508,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         # ── Tabla ──
         self.tbl = QTableWidget(0, 8)
         self.tbl.setHorizontalHeaderLabels(
-            [tr("Código"), tr("Tipo"), tr("Descripción"), tr("Unidad"), tr("Precio"), "INEI", tr("Usos"),
+            [tr("Código"), tr("Tipo"), tr("Descripción"), tr("Unidad"), tr("Precio"), "INEC", tr("Usos"),
              tr("Proveedor")]
         )
         self.tbl.verticalHeader().setVisible(False)
@@ -963,7 +963,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         center = Alignment(horizontal="center", vertical="center")
         right = Alignment(horizontal="right", vertical="center")
 
-        headers = ["Código", "Tipo", "Descripción", "Unidad", "Precio", "Índice INEI"]
+        headers = ["Código", "Tipo", "Descripción", "Unidad", "Precio", "Índice INEC"]
         # La columna Proveedor va solo si alguno tiene (issue #60); el
         # importador de Excel la reconoce por su título.
         con_prov = any((r['proveedor'] or '').strip() for r in rows)

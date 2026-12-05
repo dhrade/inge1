@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""ubigeo — base UBIGEO del Perú (INEI) para autocompletar la ubicación.
+"""ubigeo — base UBIGEO del Perú (INEC) para autocompletar la ubicación.
 
 Dataset: `resources/ubigeo_peru.json` (1,893 distritos · 196 provincias ·
 25 departamentos), derivado de jmcastagnetto/ubigeo-peru-aumentado (INEI).

@@ -72,7 +72,7 @@ TIPS = [
     "Para concretos, no olvides agregar el % de desperdicio en cemento, arena y piedra (5-10%).",
     "Los metrados de acero se calculan con kg/ml según diámetro (NTP 341.031 / ASTM A615).",
     "Si tu fórmula polinómica no suma 1.000, ajusta el monomio mayor para que ΣK = 1.000 exacto.",
-    "Los precios INEI cambian cada mes; revisa que la fecha 'costo al' del proyecto esté actualizada.",
+    "Los precios INEC cambian cada mes; revisa que la fecha 'costo al' del proyecto esté actualizada.",
     "Para obras públicas, las especificaciones técnicas deben citar normas: NTP, ASTM, RNE, MTC.",
     "Insumos con unidad '%' (porcentajes) no se cuentan en el listado de insumos del proyecto.",
     "El rendimiento del peón en albañilería ronda los 8 m²/jornada en muros de soga (CAPECO).",
@@ -1367,7 +1367,7 @@ MANUAL = [
         'respuesta':
             "Toolbar → «Fórmula». Auto-deriva 3 monomios (J/M/E) desde el "
             "ACU del proyecto. Verifica que ΣK = 1.000. Para reajuste real, "
-            "actualiza los índices INEI en «Índices Unificados» del menú "
+            "actualiza los índices INEC en «Índices Unificados» del menú "
             "superior derecho.\n"
             "(NO aplica en obras por Administración Directa.)"
     },

@@ -1400,7 +1400,7 @@ class MainWindow(QMainWindow):
     # ── Popover de Catálogos ────────────────────────────────────────────────
     def _mostrar_menu_catalogos(self):
         """Muestra un menú popover al lado del botón Catálogos del sidebar
-        con sus opciones: Insumos, Biblioteca CU, Títulos, Índices INEI."""
+        con sus opciones: Insumos, Biblioteca CU, Títulos, Índices INEC."""
         from PySide6.QtWidgets import QMenu
         from PySide6.QtCore import QPoint
         from PySide6.QtGui import QAction
@@ -1408,7 +1408,7 @@ class MainWindow(QMainWindow):
         menu = QMenu(self)
         # Estilo coherente con el resto (heredado del QSS global de QMenu)
         a_ins = QAction(icon("insumos"), tr("Catálogo de Insumos"), self)
-        a_ins.setStatusTip(tr("6950 recursos con precios e índices INEI"))
+        a_ins.setStatusTip(tr("6950 recursos con precios e índices INEC"))
         a_ins.triggered.connect(self._ir_a_recursos)
         menu.addAction(a_ins)
 
@@ -1422,7 +1422,7 @@ class MainWindow(QMainWindow):
         menu.addAction(a_tit)
 
         menu.addSeparator()
-        a_inei = QAction(icon("rep-resumen"), tr("Índices Unificados INEI"), self)
+        a_inei = QAction(icon("rep-resumen"), tr("Índices Unificados INEC"), self)
         a_inei.setStatusTip(tr("Histórico mensual de los 72 índices oficiales"))
         a_inei.triggered.connect(self._ir_a_indices_inei)
         menu.addAction(a_inei)

@@ -411,8 +411,8 @@ _NEUTRAL_BG = QColor('#F0F2F5')   # fondo neutro para celdas no editables
 
 def _cols_acu():
     return [tr("Tipo"), tr("Descripción"), tr("Und."), tr("Cuadrilla"), tr("Cantidad"), tr("Precio"), tr("Parcial"),
-            tr("Desp. %"), "INEI"]
-COLS_ACU  = ["Tipo", "Descripción", "Und.", "Cuadrilla", "Cantidad", "Precio", "Parcial", "Desp. %", "INEI"]
+            tr("Desp. %"), "INEC"]
+COLS_ACU  = ["Tipo", "Descripción", "Und.", "Cuadrilla", "Cantidad", "Precio", "Parcial", "Desp. %", "INEC"]
 
 
 
@@ -722,7 +722,7 @@ class _EditarRecursoDialog(QDialog):
         self._cmb_inei.setMinimumHeight(32)
         self._cmb_inei.setMaxVisibleItems(15)
         self._cmb_inei.setStyleSheet("QComboBox { combobox-popup: 0; }")
-        self._cmb_inei.addItem(tr("— Sin índice INEI —"), "")
+        self._cmb_inei.addItem(tr("— Sin índice INEC —"), "")
         try:
             from core.indices_inei import catalogo as _catalogo_inei
             cat_inei = _catalogo_inei()
@@ -735,7 +735,7 @@ class _EditarRecursoDialog(QDialog):
             self._cmb_inei.addItem(f"{cod} — {desc}", cod)
         ix = self._cmb_inei.findData(cod_inei)
         self._cmb_inei.setCurrentIndex(ix if ix >= 0 else 0)
-        form.addRow(tr("Índice INEI:"), self._cmb_inei)
+        form.addRow(tr("Índice INEC:"), self._cmb_inei)
 
         # Proveedor (issue #60)
         self._inp_prov = QLineEdit(recurso.get('proveedor') or '')
@@ -1147,7 +1147,7 @@ class _InputCellDelegate(QStyledItemDelegate):
 def _cols_ppto():
     return [tr("Ítem"), tr("Descripción"), tr("Und."), tr("Cantidad"), tr("P.U."), tr("Parcial")]
 def _cols_ins():
-    return [tr("Tipo"), tr("Descripción"), tr("Und."), tr("Cantidad"), tr("Precio"), tr("Parcial"), "INEI",
+    return [tr("Tipo"), tr("Descripción"), tr("Und."), tr("Cantidad"), tr("Precio"), tr("Parcial"), "INEC",
             tr("Proveedor")]
 def _cols_met():
     return [tr("Descripción"), tr("N°Est."), tr("N°Elem."), tr("Área"), tr("Largo"), tr("Ancho"), tr("Alto"), tr("Parcial")]
@@ -1155,7 +1155,7 @@ def _cols_acero():
     return ["#", tr("Descripción"), tr("Diámetro"), tr("N°Estr."), tr("N°Elem."), tr("N°Var."),
             tr("Longitud"), tr("Parc.(m)"), "kg/ml", tr("Parc.(kg)"), ""]
 COLS_PPTO = ["Ítem", "Descripción", "Unid.", "Metrado", "P.U.", "Parcial"]
-COLS_INS  = ["Tipo", "Descripción", "Und.", "Cantidad", "Precio U.", "Parcial", "INEI", "Proveedor"]
+COLS_INS  = ["Tipo", "Descripción", "Und.", "Cantidad", "Precio U.", "Parcial", "INEC", "Proveedor"]
 # Columna del índice INEI del insumo, al final de ACU e Insumos (David Ramos,
 # ronda 7: «para ver qué recursos no tienen asignado el índice»). Solo en
 # pantalla: los reportes no la llevan, como pidió.
@@ -1171,7 +1171,7 @@ _SIN_PROVEEDOR = "\x00sin"
 
 
 def _celda_inei(recurso: dict) -> QTableWidgetItem:
-    """Código INEI del insumo, vacío si no tiene. Ordenar por la columna
+    """Código INEC del insumo, vacío si no tiene. Ordenar por la columna
     junta arriba los que faltan asignar. '00' también es «sin índice»: es el
     centinela de `core.parte_diario`, como lo trata `core.diccionario_iu`."""
     cod = (recurso.get('indice_inei') or '').strip()
@@ -1180,8 +1180,8 @@ def _celda_inei(recurso: dict) -> QTableWidgetItem:
     it = QTableWidgetItem(cod)
     it.setTextAlignment(Qt.AlignCenter)
     it.setFlags(it.flags() & ~Qt.ItemIsEditable)
-    it.setToolTip(tr("Índice INEI {cod}").format(cod=cod) if cod
-                  else tr("Sin índice INEI — se asigna en el Catálogo de insumos"))
+    it.setToolTip(tr("Índice INEC {cod}").format(cod=cod) if cod
+                  else tr("Sin índice INEC — se asigna en el Catálogo de insumos"))
     return it
 COLS_MET   = ["Descripción", "N°Est.", "N°Elem.", "Área", "Largo", "Ancho", "Alto", "Parcial"]
 COLS_ACERO = ["#", "Descripción", "Diámetro", "N°Estr.", "N°Elem.", "N°Var.",
@@ -15710,7 +15710,7 @@ class _ChatACU(QWidget):
 
     _PLACEHOLDER_BY_MODO = {
         'ACU':              N_("Pregunta sobre rendimientos, cuadrillas, insumos… o calcula: 12.5*8"),
-        'Insumos':          N_("Pregunta sobre precios referenciales, índices INEI… o calcula: 12.5*8"),
+        'Insumos':          N_("Pregunta sobre precios referenciales, índices INEC… o calcula: 12.5*8"),
         'Metrados':         N_("Pregunta sobre planilla, fórmulas geométricas… o calcula: 2.4*0.15*6.8"),
         'Especificaciones': N_("Pregunta sobre redacción técnica, normas RNE/NTP/ASTM… o calcula: 12.5*8"),
         'Resumen':          N_("Pregunta sobre análisis general, riesgos… o calcula: 5400*1.18"),

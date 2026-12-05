@@ -91,7 +91,7 @@ def _entrada_desktop(appimage: Path) -> str:
         "Icon=ingepresupuestos\n"
         "Terminal=false\n"
         "Categories=Office;Finance;Engineering;Spreadsheet;\n"
-        "Keywords=presupuesto;obra;construcción;ingeniería;ACU;cronograma;Gantt;INEI;\n"
+        "Keywords=presupuesto;obra;construcción;ingeniería;ACU;cronograma;Gantt;INEC;\n"
         "MimeType=application/x-ingepresupuestos-db;\n"
         "StartupNotify=true\n"
         "StartupWMClass=ingepresupuestos\n"

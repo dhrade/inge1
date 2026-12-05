@@ -1700,7 +1700,7 @@ def partidas_por_revisar(conn, pid: int) -> list[dict]:
 
 
 def _siguiente_codigo_inei(conn, indice: str) -> str:
-    """Retorna el siguiente código de 7 dígitos para un índice INEI dado (IU(2)+seq(5))."""
+    """Retorna el siguiente código de 7 dígitos para un índice INEC dado (IU(2)+seq(5))."""
     indice = str(indice).zfill(2)[:2]
     row = conn.execute(
         "SELECT MAX(CAST(SUBSTR(codigo,3) AS INTEGER)) as mx FROM recursos WHERE SUBSTR(codigo,1,2)=?",

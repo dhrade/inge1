@@ -197,7 +197,6 @@ class DiccionarioIUDialog(QDialog):
         pendientes = DIC.insumos_sin_indice(proyecto_id=self._pid_filtro())
         total = len(pendientes)
         if total:
-            from core.indices_inei import diccionario_oficial
             self.lbl_estado.setText(
                 (tr("<b>{total}</b> insumo(s) del proyecto sin índice unificado válido. ")
                  if self._pid_filtro() else
@@ -205,11 +204,9 @@ class DiccionarioIUDialog(QDialog):
                  ).format(total=total)
                 + tr("La fórmula polinómica los reparte por el índice de su tipo, "
                      "que es un supuesto — clasificarlos la vuelve exacta.<br>"
-                     "Las propuestas se apoyan primero en el <b>Diccionario de "
-                     "Elementos de la Construcción</b> del INEI "
-                     "({n} elementos, Anexo 2 de la "
-                     "RJ 016-2026-INEI) y después en tu propia biblioteca."
-                     ).format(n=len(diccionario_oficial()))
+                     "Las propuestas se apoyan en tu propia biblioteca: los "
+                     "insumos que ya tienen índice."
+                     )
             )
         else:
             self.lbl_estado.setText(
@@ -273,11 +270,10 @@ class DiccionarioIUDialog(QDialog):
             self.tbl.setItem(r, 4, it_p)
 
             es_oficial = s.get('fuente') == 'oficial'
-            it_f = QTableWidgetItem("INEI" if es_oficial else tr("biblioteca"))
+            it_f = QTableWidgetItem(tr("diccionario") if es_oficial else tr("biblioteca"))
             it_f.setTextAlignment(Qt.AlignCenter)
             it_f.setToolTip(
-                tr("Diccionario de Elementos de la Construcción del INEI "
-                   "(Anexo 2 de la RJ 016-2026-INEI)") if es_oficial else
+                tr("Diccionario de elementos") if es_oficial else
                 tr("Parecido con un insumo de tu biblioteca que ya tiene índice")
             )
             if es_oficial:
@@ -307,7 +303,7 @@ class DiccionarioIUDialog(QDialog):
         n = len(self._sugerencias)
         n_of = sum(1 for s in self._sugerencias if s.get('fuente') == 'oficial')
         self.lbl_pie.setText(
-            tr("{n} propuesta(s): {n_of} salen del diccionario del INEI y "
+            tr("{n} propuesta(s): {n_of} salen del diccionario del INEC y "
                "{n_bib} del parecido con tu biblioteca. {n_seguras} sin "
                "rival cercano (marcadas) y {ambiguas} ambigua(s) en ámbar, "
                "desmarcadas para que las revises. Puedes cambiar el índice de "

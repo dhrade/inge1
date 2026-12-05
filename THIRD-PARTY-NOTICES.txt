@@ -178,13 +178,8 @@ otorgan al Usuario sobre estos componentes.
   resources/DS-011-79-VC.pdf para poder consultarlo sin conexión desde la
   vista de Fórmula Polinómica.
 
-  Índices Unificados de Precios de la Construcción y Diccionario de Elementos
-  de la Construcción — Resolución Jefatural 016-2026-INEI (Anexos 1 y 2),
-  Instituto Nacional de Estadística e Informática. Se distribuyen en
-  resources/indices_inei_oficial.json.
-
-  Ambos son normas y datos públicos del Estado peruano, reproducidos sin
-  modificación de su contenido.
+  Es una norma pública del Estado peruano, reproducida sin modificación
+  (se reemplazará por la normativa ecuatoriana en la Etapa 6).
 
 
 10. Geometría IFC (visor BIM)

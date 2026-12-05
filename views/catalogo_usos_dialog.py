@@ -797,7 +797,7 @@ def tarjeta_catalogos(cfg_view) -> QFrame:
          _vista('_ir_a_biblioteca')),
         (N_("Unidades"), N_("Dónde se usan, reemplazar, quitar y unir repetidas"), _unidades),
         (N_("Lista de títulos"), N_("Títulos que se ofrecen al armar el presupuesto"), _titulos),
-        (N_("Índices unificados INEI"), N_("Histórico mensual de los índices"),
+        (N_("Índices unificados INEC"), N_("Histórico mensual de los índices"),
          _vista('_ir_a_indices_inei')),
     )
     cfg_view._botones_catalogos = {}

@@ -76,7 +76,7 @@ from core.config import BASE_DIR
 def _aplicar_paleta_tooltip(app: QApplication):
     """Fuerza colores de tooltip + enlaces vía QPalette — anula el tema del
     sistema. El color de enlace (Link) afecta a TODOS los <a href> de la app
-    (config IA, índices INEI, etc.): arándano oscuro, legible y consistente."""
+    (config IA, índices INEC, etc.): arándano oscuro, legible y consistente."""
     palette = app.palette()
     palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#FFFFFF"))
     palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#273445"))

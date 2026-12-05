@@ -386,7 +386,7 @@ HERRAMIENTAS: list[dict] = [
                     "1.000. `preview: true` no guarda (no hay "
                     "dry_run). Con solo `periods` y sin `replace` cambia los "
                     "períodos y respeta los monomios; `replace: true` sin "
-                    "`monomials` los rehace. Áreas INEI: get_formula. No se "
+                    "`monomials` los rehace. Áreas INEC: get_formula. No se "
                     "aplica en administración directa.",
      "inputSchema": _obj({"project_id": _PID, "formula_id": _ID, "monomials": {
          "type": "array", "minItems": 1, "maxItems": 8, "items": _obj({

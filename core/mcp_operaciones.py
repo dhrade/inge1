@@ -1817,7 +1817,7 @@ class Operaciones:
                 if not completo:
                     out["k_missing"] = k.get('msg') or (
                         f"{k['monomios_sin_datos']} monomio(s) sin valor del "
-                        "INEI en esos períodos")
+                        "INEC en esos períodos")
         inc = fp.incidencias_por_iu(project_id,
                                     formula_id=f['id'] if f else None)
         out["incidences_ok"] = inc['ok']
@@ -1933,7 +1933,7 @@ class Operaciones:
                 raise ErrorMCP("el período de reajuste es anterior al base")
             areas = self._areas(per)
             if per['area_inei'] not in [a['code'] for a in areas]:
-                raise ErrorMCP("área INEI no válida; hay: " + "; ".join(
+                raise ErrorMCP("área INEC no válida; hay: " + "; ".join(
                     f"{a['code']} {a['name']}" for a in areas))
         tiene = bool(f and fp.cargar_monomios(project_id, fid)) or (
             f is None and huerfanos > 0)

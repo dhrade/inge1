@@ -132,14 +132,6 @@ def test_marca_ambigua_cuando_otro_indice_esta_igual_de_cerca():
         f"no marcó la ambigüedad: {sug[rid]['codigo']} vs {sug[rid]['rival']}"
 
 
-def test_el_diccionario_oficial_tiene_prioridad_sobre_la_biblioteca():
-    """Es la referencia con autoridad; la biblioteca puede traer errores."""
-    DIC = _preparar()
-    rid = _insumo('Cemento Portland', inei='')
-    sug = {s['recurso_id']: s for s in DIC.sugerencias(umbral=80)}
-    assert rid in sug, "el diccionario oficial no lo resolvió"
-    assert sug[rid]['fuente'] == 'oficial', sug[rid]
-    assert sug[rid]['puntaje'] >= 95, sug[rid]['puntaje']
 
 
 def test_no_marca_ambigua_cuando_el_ganador_despega():

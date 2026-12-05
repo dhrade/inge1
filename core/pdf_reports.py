@@ -7220,7 +7220,7 @@ def _html_formula_polinomica(pid: int, proy: dict) -> str:
         f'<tr>'
         f'<th style="text-align:center">Símbolo</th>'
         f'<th>Descripción</th>'
-        f'<th style="text-align:center">Índice INEI</th>'
+        f'<th style="text-align:center">Índice INEC</th>'
         f'<th style="text-align:right">Coeficiente k</th>'
         f'<th style="text-align:right">% Participación</th>'
         f'</tr>'

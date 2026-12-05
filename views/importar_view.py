@@ -148,7 +148,7 @@ FORMATOS = [
             "En PowerCost: ubica el archivo .prs de tu proyecto. "
             "Suele estar en la carpeta donde guardas tus presupuestos.",
             "Selecciona el .prs — se importa todo: títulos, partidas, "
-            "ACUs (con rendimiento y cuadrillas), insumos (con código INEI "
+            "ACUs (con rendimiento y cuadrillas), insumos (con código INEC "
             "auto-mapeado) y la planilla de metrados detallados.",
             "Si el proyecto tiene varios sub-presupuestos, se importan "
             "TODOS dentro del mismo proyecto (como pestañas), igual que en "
@@ -171,7 +171,7 @@ FORMATOS = [
         ],
         "instrucciones": [
             "En Delphin: Archivo → Hacer Backup. Esto genera un .sqlite con "
-            "todo el proyecto (partidas, ACUs, insumos, metrados, índices INEI).",
+            "todo el proyecto (partidas, ACUs, insumos, metrados, índices INEC).",
             "Selecciona el .sqlite — se importan automáticamente: partidas, "
             "rendimientos, composiciones de ACU, recursos y metrados detallados.",
             "Si la base tiene varios sub-presupuestos (Estructura, Arquitectura, "

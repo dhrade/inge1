@@ -84,7 +84,7 @@ SINONIMOS: dict[str, tuple[str, ...]] = {
     'codigo':      ('codigo', 'cod', 'code', 'nro', 'n', 'no', 'num', 'numero',
                     'item', 'clave', 'ref', 'referencia', 'id'),
     'tipo':        ('tipo', 'clase', 'type', 'naturaleza'),
-    'inei':        ('indice inei', 'inei', 'indice unificado', 'iu'),
+    'inei':        ('indice inei', 'indice inec', 'inei', 'inec', 'indice unificado', 'indice', 'iu'),
     # Issue #60. «Marca» no: es otra cosa y suele venir junto al proveedor.
     'proveedor':   ('proveedor', 'proveedores', 'fornecedor', 'fornecedores',
                     'supplier', 'vendor', 'distribuidor', 'suministrador'),
@@ -612,7 +612,7 @@ def preparar_insumos(filas: list[list], op: Opciones):
 
 
 def _inei_para(ins: Insumo) -> str:
-    """El índice INEI (Perú) cuando el archivo no lo trae: el prefijo de un
+    """El índice (código del catálogo) cuando el archivo no lo trae: el prefijo de un
     código S10 de 7 dígitos (IU(2) + correlativo(5)), como hacía el
     importador viejo; si el código es de otro sistema («4348», «MTOP-4348»,
     «SA001»), el índice por defecto del tipo. Fuera del Perú no se usa, pero
@@ -628,7 +628,7 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
     """Escribe en `recursos`: actualiza por código exacto si existe, si no
     crea. Un precio 0 del archivo NUNCA pisa un precio existente (una lista
     oficial pone 0 cuando ese mes no relevó el insumo). Un insumo existente
-    conserva su índice INEI si el archivo no trae columna de índice."""
+    conserva su índice INEC si el archivo no trae columna de índice."""
     from core.database import get_db, _siguiente_codigo_inei
     propia = conn is None
     if propia:

@@ -496,7 +496,7 @@ def _leer_pie(q, id_ppto: int, cd: float) -> tuple[list, list]:
 
 
 def _codigo_recurso(id_iu: int, id_tipo: int, id_insumo: int) -> str:
-    """Construye un código de 7 dígitos: 2 INEI + 5 correlativo.
+    """Construye un código de 7 dígitos: 2 INEC + 5 correlativo.
 
     El INEI viene de IdIU (1..80). Si el insumo es overhead/herramientas
     (%MO/%MAT/%EQ) el INEI se mantiene en 37 (Herramientas Manuales).

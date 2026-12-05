@@ -445,7 +445,7 @@ _MAPEO_REGION_DELPHIN_A_AREA = {
 
 
 def import_inei_delphin_sqlite(filepath: str) -> dict:
-    """Lee los índices INEI históricos de una DB Delphin y los carga a la
+    """Lee los índices INEC históricos de una DB Delphin y los carga a la
     tabla `indices_inei_valores` de ingePresupuestos.
 
     Retorna un dict con estadísticas: {n_filas_origen, n_insertadas,

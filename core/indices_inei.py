@@ -2,19 +2,20 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""core.indices_inei — gestión del histórico de Índices Unificados de Precios (INEI).
+"""core.indices_inei — catálogo editable de índices de precios de la construcción.
+
+Presupuesto Ec no trae datos de ninguna institución ni consulta fuentes
+externas: el usuario carga sus índices (INEC u otra fuente que le exija el
+contrato) a mano, desde Excel/CSV o JSON. El nombre del módulo y de las tablas
+(`indices_inei*`) es histórico; internamente son un catálogo genérico.
 
 Tablas:
-    - ``indices_inei``         : catálogo de los 80 códigos
-    - ``indices_inei_areas``   : 6 áreas geográficas estándar
+    - ``indices_inei``         : catálogo de códigos de índice (lo arma el usuario)
+    - ``indices_inei_areas``   : áreas / regiones (empieza con «Nacional»)
     - ``indices_inei_valores`` : serie histórica (codigo · año · mes · área · valor)
 
-Soporta importación masiva desde Excel publicado por el INEI cada mes y
-exportación / importación de la serie completa en JSON para sincronización
-entre instalaciones.
-
-Espejo conceptual de la funcionalidad "Importación de Índices de Precios
-INEI 2026" de Delphin Express.
+Una sola serie (`SERIE_ACTUAL`). Exporta e importa JSON para pasar los índices
+de una instalación a otra.
 """
 from __future__ import annotations
 
@@ -52,212 +53,55 @@ def es_codigo_iu(valor) -> bool:
     return bool(re.fullmatch(r'\d{1,2}(?:\s*-\s*\d)?', t))
 
 
-# ── Series de índices unificados ─────────────────────────────────────────────
-# El INEI cambió la base con la RJ 016-2026-INEI (20-01-2026): de «Julio 1992 =
-# 100» con 6 áreas geográficas a «Diciembre 2025 = 100» con 13. No es solo un
-# cambio de escala: 30 de los códigos comunes CAMBIARON DE SIGNIFICADO —el 21
-# era «Cemento Portland Tipo I» y ahora es «Cemento Portland e hidráulico»,
-# que absorbió al 22 y al 23, desaparecidos— y se agregaron 15 (81 a 95).
-#
-# Por eso conviven las dos series y NO se mezclan: leer una fórmula de 2024 con
-# la tabla nueva daría un número equivocado sin avisar.
-SERIE_2025 = '2025'
-SERIE_1992 = '1992'
-SERIE_ACTUAL = SERIE_2025
+# ── Serie única y catálogo editable ──────────────────────────────────────────
+# Presupuesto Ec no trae índices de ninguna institución: el catálogo, las áreas
+# y los valores los carga el usuario (a mano, por Excel/CSV o JSON) desde la
+# fuente que corresponda a su contrato —INEC u otra— y quedan en SU base.
+# Hay UNA sola serie. Las tablas conservan la columna `serie` (forma parte de la
+# clave) para no romper bases ya creadas; `SERIE_1992` y `SERIE_2025` quedan
+# como alias de la serie única por compatibilidad.
+SERIE_EC = 'EC'
+SERIE_ACTUAL = SERIE_EC
+SERIE_1992 = SERIE_2025 = SERIE_EC
 
-# Primer período de la serie nueva. Antes de esto manda la de 1992.
-INICIO_SERIE_2025 = (2025, 12)
+# Una sola área al empezar; el usuario agrega las que necesite (regiones,
+# ciudades, «Nacional»…).
+AREAS_INICIALES: list[tuple[str, str]] = [("01", "Nacional")]
 
-_OFICIAL: dict | None = None
-
-
-def _oficial() -> dict:
-    """Los anexos de la RJ 016-2026-INEI, leídos del recurso empaquetado.
-
-    `resources/indices_inei_oficial.json` trae las dos relaciones de índices,
-    las áreas de cada serie y el Diccionario de Elementos de la Construcción.
-    Se carga una vez y se cachea.
-    """
-    global _OFICIAL
-    if _OFICIAL is None:
-        try:
-            from core.config import BASE_DIR
-            ruta = Path(BASE_DIR) / "resources" / "indices_inei_oficial.json"
-            with open(ruta, encoding="utf-8") as f:
-                _OFICIAL = json.load(f)
-        except Exception:
-            # Sin el recurso la app sigue viva con la serie histórica.
-            _OFICIAL = {'series': {}, 'diccionario': {}}
-    return _OFICIAL
-
-
-_VALORES_OFICIALES = None
-
-
-def _valores_oficiales() -> dict:
-    """El histórico de valores empaquetado, `indices_inei_valores.json.gz`.
-
-    Lo genera `scripts/generar_indices_valores.py` antes de cada release desde
-    las fuentes del INEI. Existe porque los índices cambian todos los meses y
-    un release sale cada tanto: sin él, **una instalación nueva arranca sin la
-    base vigente** —el Excel del INEI lleva meses congelado y gob.pe solo deja
-    el PDF del mes en curso— y no hay reajuste que calcular.
-
-    Formato compacto: por serie, `areas` y `datos[período][código] = [v, …]`
-    con una posición por área (`null` donde el índice no existe). Guardar un
-    dict por valor multiplicaba por diez el tamaño; así los 66 000 valores
-    ocupan 72 KB.
-    """
-    global _VALORES_OFICIALES
-    if _VALORES_OFICIALES is None:
-        try:
-            import gzip
-            from core.config import BASE_DIR
-            ruta = (Path(BASE_DIR) / "resources"
-                    / "indices_inei_valores.json.gz")
-            with gzip.open(ruta, 'rt', encoding='utf-8') as f:
-                _VALORES_OFICIALES = json.load(f)
-        except Exception:
-            # Sin el recurso la app sigue viva: se sincroniza y ya.
-            _VALORES_OFICIALES = {'series': {}}
-    return _VALORES_OFICIALES
+# Cuatro índices genéricos con los códigos que `config.INEI_DEFAULT` asigna a
+# cada tipo de insumo (47 mano de obra, 48 equipo, 39 materiales, 32 transporte
+# y servicios). Son solo un punto de partida con nombres neutros: renómbrelos,
+# cámbielos por los de su fuente o bórrelos.
+INDICES_INICIALES: list[tuple[str, str]] = [
+    ("47", "Mano de obra"),
+    ("48", "Maquinaria y equipo"),
+    ("39", "Materiales (general)"),
+    ("32", "Transporte y servicios"),
+]
 
 
 def series_disponibles() -> list[tuple[str, str]]:
-    """[(clave, nombre)] de las series, la más reciente primero."""
-    s = _oficial().get('series') or {}
-    out = [(k, v.get('nombre', k)) for k, v in s.items()]
-    if not out:
-        out = [(SERIE_1992, 'Base Julio 1992 = 100')]
-    return sorted(out, key=lambda x: x[0], reverse=True)
+    """[(clave, nombre)] de las series. Solo hay una."""
+    return [(SERIE_EC, 'Índices del proyecto (editable)')]
 
 
-def serie_de(anio, mes) -> str:
-    """Qué serie corresponde a un período. Es la regla que evita mezclarlas."""
-    try:
-        return (SERIE_2025 if (int(anio), int(mes)) >= INICIO_SERIE_2025
-                else SERIE_1992)
-    except (TypeError, ValueError):
-        return SERIE_ACTUAL
+def serie_de(anio=None, mes=None) -> str:
+    """Serie de un período. Con una sola serie siempre es la misma; se conserva
+    la función porque la fórmula polinómica y los reportes la consultan."""
+    return SERIE_ACTUAL
 
 
 def diccionario_oficial() -> dict[str, str]:
-    """Anexo 2: elemento de construcción → código de índice unificado.
-
-    Son ~1930 entradas publicadas por el INEI, la referencia con autoridad para
-    decidir qué índice le toca a un insumo.
-    """
-    return _oficial().get('diccionario') or {}
+    """Sin diccionario de elementos empaquetado: lo arma el usuario."""
+    return {}
 
 
-# ── Semilla del catálogo de índices unificados ───────────────────────────────
-# Respaldo de la serie 1992 por si falta el recurso: 72 entradas con códigos del
-# 01 al 80 (la numeración tiene huecos). La verdad, igual que antes, es la tabla
-# `indices_inei`; para leerla usar `catalogo()`, NUNCA esta constante.
-CATALOGO_INEI: list[tuple[str, str]] = [
-    ("01", "Aceite"),
-    ("02", "Acero de construcción liso"),
-    ("03", "Acero de construcción corrugado"),
-    ("04", "Agregado fino"),
-    ("05", "Agregado grueso"),
-    ("06", "Alambre y cable de cobre desnudo"),
-    ("07", "Alambre y cable tipo TW y THW"),
-    ("08", "Alambre y cable tipo WP"),
-    ("09", "Alcantarilla metálica"),
-    ("10", "Aparato sanitario con grifería"),
-    ("11", "Artefacto de alumbrado exterior"),
-    ("12", "Artefacto de alumbrado interior"),
-    ("13", "Asfalto"),
-    ("14", "Baldosa acústica"),
-    ("15", "Baldosa asfáltica"),
-    ("16", "Baldosa vinílica"),
-    ("17", "Bloque y ladrillo"),
-    ("18", "Cable telefónico"),
-    ("19", "Cable NYY-N2XY"),
-    ("20", "Cemento asfáltico"),
-    ("21", "Cemento Portland tipo I"),
-    ("22", "Cemento Portland tipo II"),
-    ("23", "Cemento Portland tipo V"),
-    ("24", "Cerámica esmaltada y sin esmaltar"),
-    ("26", "Cerrajería nacional"),
-    ("27", "Detonante"),
-    ("28", "Dinamita"),
-    ("29", "Dólar"),
-    ("30", "Dólar más inflación USA / General ponderado"),
-    ("31", "Ducto de concreto"),
-    ("32", "Flete terrestre"),
-    ("33", "Flete aéreo"),
-    ("34", "Gasolina"),
-    ("37", "Herramienta manual"),
-    ("38", "Hormigón"),
-    ("39", "Índice general de precios al consumidor (IPC)"),
-    ("40", "Loseta"),
-    ("41", "Madera en tiras para piso"),
-    ("42", "Madera importada para encofrado y carpintería"),
-    ("43", "Madera nacional para encofrado y carpintería"),
-    ("44", "Madera terciada para encofrado y carpintería"),
-    ("45", "Madera terciada para encofrado"),
-    ("46", "Malla de acero"),
-    ("47", "Mano de obra (incluido leyes sociales)"),
-    ("48", "Maquinaria y equipo nacional"),
-    ("49", "Maquinaria y equipo importado"),
-    ("50", "Marco y tapa de hierro fundido"),
-    ("51", "Perfil de acero liviano"),
-    ("52", "Perfil de aluminio"),
-    ("53", "Petróleo diesel"),
-    ("54", "Pintura látex"),
-    ("55", "Pintura temple"),
-    ("56", "Plancha de Aero LAC"),
-    ("57", "Plancha de Aero LAF"),
-    ("59", "Plancha de fibro-cemento"),
-    ("60", "Plancha de poliuretano"),
-    ("61", "Plancha galvanizada"),
-    ("62", "Poste de concreto"),
-    ("64", "Terrazo"),
-    ("65", "Tubería de acero negro y/o galvanizado"),
-    ("66", "Tubería de PVC para agua potable y alcantarillado"),
-    ("68", "Tubería de cobre"),
-    ("69", "Tubería de concreto simple"),
-    ("70", "Tubería de concreto reforzado"),
-    ("71", "Tubería de fierro fundido"),
-    ("72", "Tubería de PVC para agua"),
-    ("73", "Ducto telefónico de PVC"),
-    ("74", "Tubería de PVC para electricidad (SAP)"),
-    ("77", "Válvula de bronce nacional"),
-    ("78", "Válvula de fierro fundido nacional"),
-    ("79", "Vidrio incoloro nacional"),
-    ("80", "Concreto premezclado"),
-]
-AREAS_INEI: list[tuple[str, str]] = [
-    ("01", "Lima Metropolitana y Callao"),
-    ("02", "Norte (Tumbes/Piura/Lambayeque/La Libertad/Áncash)"),
-    ("03", "Centro (Lima Provincias/Junín/Pasco/Huánuco)"),
-    ("04", "Sur Medio y Selva (Ica/Ayacucho/Huancavelica/Amazonas/San Martín/Loreto)"),
-    ("05", "Sur (Arequipa/Moquegua/Tacna/Apurímac/Cusco/Madre de Dios/Puno)"),
-    ("06", "Nacional (promedio ponderado)"),
-]
-
-
-# ── Semilla del catálogo ─────────────────────────────────────────────────────
-# La semilla corre UNA vez por serie y por versión. Subir este número al
-# corregir o ampliar los datos oficiales: solo entonces se vuelve a sembrar.
-SEED_VERSION = 3          # 3: el 47-1 de la RJ 016-2026-INEI (#74)
-# Sube al regenerar `indices_inei_valores.json.gz` con más meses: es lo
-# que hace que una instalación ya existente reciba lo nuevo.
-VALORES_VERSION = 3       # 3: el 47-1 y agosto de 2026 (#74)
+SEED_VERSION = 1
 
 
 def _seed_de(serie: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """(índices, áreas) oficiales de una serie. Cae al respaldo de 1992."""
-    s = (_oficial().get('series') or {}).get(serie)
-    if s:
-        indices = sorted((s.get('indices') or {}).items(), key=lambda kv: kv[0])
-        areas = [tuple(a) for a in (s.get('areas') or [])]
-        if indices:
-            return indices, areas
-    if serie == SERIE_1992:
-        return list(CATALOGO_INEI), list(AREAS_INEI)
-    return [], []
+    """(índices, áreas) con los que arranca una serie."""
+    return list(INDICES_INICIALES), list(AREAS_INICIALES)
 
 
 def asegurar_seed(conn=None, serie: str | None = None) -> None:
@@ -279,7 +123,7 @@ def asegurar_seed(conn=None, serie: str | None = None) -> None:
     if own:
         conn = get_db()
     try:
-        series = [serie] if serie else [SERIE_1992, SERIE_2025]
+        series = [serie] if serie else [SERIE_ACTUAL]
         for s in series:
             clave = f"seed_inei_{s}"
             row = conn.execute(
@@ -304,117 +148,19 @@ def asegurar_seed(conn=None, serie: str | None = None) -> None:
                 "INSERT OR REPLACE INTO configuracion (clave, valor) VALUES (?,?)",
                 (clave, str(SEED_VERSION))
             )
-        for s_ in series:
-            _sembrar_valores(conn, s_)
         conn.commit()
-        if not serie:                 # solo en el arranque, no en cada alta
-            refrescar_valores_oficiales(conn)
     finally:
         if own:
             conn.close()
 
 
-def _sembrar_valores(conn, serie: str) -> int:
-    """Vuelca el histórico empaquetado de una serie. Una vez por versión.
-
-    **`INSERT OR IGNORE`, nunca REPLACE**: si el usuario ya sincronizó o
-    corrigió un valor a mano, el suyo manda. Esto solo rellena lo que falta.
-
-    Con su propio flag, aparte del catálogo: una instalación que ya venía
-    funcionando tiene `seed_inei_<serie>` al día y aun así necesita recibir los
-    valores la primera vez que actualiza a una versión que los trae.
-    """
-    clave = f"seed_inei_valores_{serie}"
-    row = conn.execute("SELECT valor FROM configuracion WHERE clave=?",
-                       (clave,)).fetchone()
-    if int((row['valor'] if row else 0) or 0) >= VALORES_VERSION:
-        return 0
-    bloque = (_valores_oficiales().get('series') or {}).get(serie) or {}
-    filas = [(f['codigo'], serie, f['anio'], f['mes'], f['area'], f['valor'])
-             for f in _filas_de_bloque(serie, bloque)]
-    # Un solo executemany: fila por fila eran ~36 000 execute en el primer
-    # arranque (benchmark del 29-11-2026).
-    conn.executemany(
-        "INSERT OR IGNORE INTO indices_inei_valores "
-        "(codigo, serie, anio, mes, area, valor) VALUES (?,?,?,?,?,?)", filas)
-    n = len(filas)
-    conn.execute(
-        "INSERT OR REPLACE INTO configuracion (clave, valor) VALUES (?,?)",
-        (clave, str(VALORES_VERSION))
-    )
-    return n
 
 
-def refrescar_valores_oficiales(conn=None) -> int:
-    """Corrige de una sola vez los índices que el seed viejo dejó mal.
-
-    Distinto de `_sembrar_valores`, que rellena sin pisar. Esto **pisa**, y
-    corre UNA vez en la vida de cada base: hasta la 3.0.4 el seed traía 2 212
-    valores que contradecían al INEI —entre ellos marcadores como 100.00,
-    500.00 y 1000.00 en 2024— y como la siembra ignora lo que ya existe, esa
-    basura se quedaba para siempre en toda instalación que ya venía
-    funcionando. Un reajuste calculado con esos números sale mal y nadie se
-    entera.
-
-    Solo toca valores que el archivo oficial del INEI publica y que difieren
-    de lo guardado. Después de esta pasada vuelve a mandar el usuario: la
-    siembra normal nunca pisa nada, y una corrección a mano queda.
-    """
-    own = conn is None
-    if own:
-        conn = get_db()
-    try:
-        clave = "indices_refresco_oficial"
-        row = conn.execute("SELECT valor FROM configuracion WHERE clave=?",
-                           (clave,)).fetchone()
-        if row and str(row['valor'] or '') == '1':
-            return 0
-        n = 0
-        # Lo guardado, leído de UNA vez: consultar valor por valor eran ~72 000
-        # SELECT en el primer arranque (benchmark del 29-11-2026).
-        guardado = {(r[0], r[1], r[2], r[3], r[4]): r[5] for r in conn.execute(
-            "SELECT codigo, serie, anio, mes, area, valor FROM indices_inei_valores")}
-        cambios = []
-        for serie, bloque in (_valores_oficiales().get('series') or {}).items():
-            areas = bloque.get('areas') or []
-            for periodo, codigos in (bloque.get('datos') or {}).items():
-                try:
-                    anio, mes = (int(x) for x in periodo.split('-'))
-                except ValueError:
-                    continue
-                for codigo, valores in codigos.items():
-                    for i, valor in enumerate(valores):
-                        if valor is None or i >= len(areas):
-                            continue
-                        cur = guardado.get((codigo, serie, anio, mes, areas[i]))
-                        if cur is None or abs(cur - float(valor)) < 0.005:
-                            continue
-                        cambios.append((float(valor), codigo, serie, anio, mes, areas[i]))
-        conn.executemany(
-            "UPDATE indices_inei_valores SET valor=? WHERE "
-            "codigo=? AND serie=? AND anio=? AND mes=? AND area=?", cambios)
-        n += len(cambios)
-        # La base Julio 1992 dejó de existir en diciembre de 2025: cualquier
-        # valor suyo posterior es residuo de un import viejo y confunde al
-        # mirar el histórico.
-        n += conn.execute(
-            "DELETE FROM indices_inei_valores WHERE serie=? AND "
-            "(anio*12+mes) > ?", (SERIE_1992,
-                                  INICIO_SERIE_2025[0] * 12 + INICIO_SERIE_2025[1])
-        ).rowcount or 0
-        conn.execute(
-            "INSERT OR REPLACE INTO configuracion (clave, valor) VALUES (?,'1')",
-            (clave,))
-        conn.commit()
-        return n
-    finally:
-        if own:
-            conn.close()
 
 
 # ── Catálogo: alta, edición y baja ───────────────────────────────────────────
 def _norm_codigo(codigo) -> str:
-    """Normaliza a la forma canónica del INEI: dos dígitos, '7' → '07'."""
+    """Normaliza a la forma canónica del INEC: dos dígitos, '7' → '07'."""
     s = str(codigo or '').strip()
     if not es_codigo_iu(s):
         raise ValueError("El código debe ser numérico (01 a 99, o como 47-1).")
@@ -611,7 +357,7 @@ def codigos_huerfanos(conn=None, serie: str = SERIE_ACTUAL) -> list[dict]:
     * ``desconocido`` — no figura en ninguna relación oficial. Suele venir de
       bibliotecas importadas: el 99, por ejemplo, son subcontratos.
 
-    El '00' se excluye: no es un índice del INEI sino el centinela que usa
+    El '00' se excluye: no es un índice del INEC sino el centinela que usa
     `core.parte_diario` para lo sin clasificar.
     """
     own = conn is None
@@ -641,14 +387,7 @@ def codigos_huerfanos(conn=None, serie: str = SERIE_ACTUAL) -> list[dict]:
         if own:
             conn.close()
 
-    # Relaciones OFICIALES de las otras series, para saber si el código fue
-    # descontinuado o nunca existió.
-    otras = {}
-    for clave, datos in (_oficial().get('series') or {}).items():
-        if clave == serie:
-            continue
-        for cod, nombre in (datos.get('indices') or {}).items():
-            otras.setdefault(cod, (clave, nombre))
+    otras: dict = {}
 
     out = []
     for r in rows:
@@ -865,175 +604,14 @@ def _parse_mes(texto) -> int | None:
     return None
 
 
-def _parse_hoja_periodo(nombre: str):
-    """(anio, mes) del nombre de una hoja del archivo INEI, o None.
-
-    Las hojas se llaman «Ene_2026», «Abr_2021», «Dic-2025»… y conviven con
-    hojas que NO son meses («Relación de Indices», «Diccionario Alfabetico»,
-    «Mano_de_obra_2026»), que hay que saltar.
-    """
-    import re as _re
-    s = str(nombre or '').strip()
-    m = _re.match(r'^\s*([A-Za-zÁÉÍÓÚáéíóú]{3,12})[\s_\-.]+(\d{4})\s*$', s)
-    if not m:
-        return None
-    mes = _parse_mes(m.group(1))
-    if not mes:
-        return None
-    return int(m.group(2)), mes
 
 
-def _bloques_de_areas(fila) -> list[tuple[int, dict[int, str]]]:
-    """Localiza los bloques «Cód. | 1 | 2 | …» de una fila de encabezado.
-
-    El archivo del INEI pone DOS tablas lado a lado —códigos impares a la
-    izquierda, pares a la derecha— y cada una lleva sus columnas de áreas
-    numeradas 1..6 (base 1992) o 1..13 (base 2025).
-
-    Devuelve [(col_del_codigo, {col_valor: codigo_de_area})].
-    """
-    bloques = []
-    actual = None
-    for j, val in enumerate(fila):
-        if val is None:
-            continue
-        s = str(val).strip().lower().rstrip('.')
-        if s.startswith('cod') or s.startswith('cód'):
-            actual = (j, {})
-            bloques.append(actual)
-            continue
-        if actual is None:
-            continue
-        try:
-            n = int(float(str(val).strip()))
-        except (TypeError, ValueError):
-            continue
-        if 1 <= n <= 20:
-            actual[1][j] = f"{n:02d}"
-    return [b for b in bloques if b[1]]
 
 
-def _serie_del_libro(wb) -> str | None:
-    """Lee la base declarada en la cabecera: «(Base : Diciembre 2025 = 100)»."""
-    for ws in list(wb.worksheets)[:3]:
-        for row in ws.iter_rows(values_only=True, max_row=8):
-            for v in row:
-                if v is None:
-                    continue
-                t = str(v).lower()
-                if 'base' in t:
-                    if '2025' in t:
-                        return SERIE_2025
-                    if '1992' in t:
-                        return SERIE_1992
-    return None
 
 
-def _importar_oficial(wb, serie_forzada: str | None = None) -> dict | None:
-    """Lee el archivo del INEI con su estructura real. None si no es ese formato.
-
-    Estructura: UNA HOJA POR MES, y dentro cada columna es un ÁREA GEOGRÁFICA.
-    El lector anterior hacía justo lo contrario —tomaba `wb.active` y trataba
-    los números 1..6 del encabezado como MESES—, así que de un archivo de 111
-    hojas sacaba una sola, mezclaba las áreas de dos índices distintos como si
-    fueran los 12 meses de uno, y lo guardaba todo bajo el área que el usuario
-    hubiera elegido en el combo. Los valores con los que se calculaba K eran
-    inventados.
-    """
-    serie = serie_forzada or _serie_del_libro(wb) or SERIE_ACTUAL
-    rows_out: list[dict] = []
-    ignorados = 0
-    codigos: set[str] = set()
-    hojas = 0
-
-    for ws in wb.worksheets:
-        per = _parse_hoja_periodo(ws.title)
-        if not per:
-            continue
-        anio, mes = per
-        datos = list(ws.iter_rows(values_only=True))
-        bloques = None
-        for fila in datos[:20]:
-            b = _bloques_de_areas(fila)
-            if b and sum(len(x[1]) for x in b) >= 4:
-                bloques = b
-                break
-        if not bloques:
-            continue
-        hojas += 1
-        for fila in datos:
-            for col_cod, cols_area in bloques:
-                if col_cod >= len(fila):
-                    continue
-                cod_raw = fila[col_cod]
-                if cod_raw is None:
-                    continue
-                s = str(cod_raw).strip()
-                if not _RE_CODIGO.fullmatch(s) or codigo_iu(s)[:2] == '00':
-                    continue
-                codigo = codigo_iu(s)
-                for col, area in cols_area.items():
-                    if col >= len(fila):
-                        continue
-                    v = fila[col]
-                    if v is None or str(v).strip() in ('', '(*)', '*'):
-                        continue          # «(*) Sin índice» — no es un cero
-                    try:
-                        f = float(v)
-                    except (TypeError, ValueError):
-                        ignorados += 1
-                        continue
-                    if f <= 0:
-                        ignorados += 1
-                        continue
-                    rows_out.append({'codigo': codigo, 'serie': serie,
-                                     'anio': anio, 'mes': mes,
-                                     'area': area, 'valor': f})
-                    codigos.add(codigo)
-
-    if not rows_out:
-        return None
-    periodos = {(r['anio'], r['mes']) for r in rows_out}
-    areas = {r['area'] for r in rows_out}
-    return {
-        'ok': True,
-        'formato': 'oficial',
-        'serie': serie,
-        'msg': (f"Archivo oficial del INEI ({serie_nombre(serie)}): "
-                f"{len(rows_out)} valores · {len(codigos)} índices · "
-                f"{len(periodos)} meses · {len(areas)} áreas."),
-        'rows': rows_out,
-        'ignorados': ignorados,
-        'anio_detectado': max(a for a, _ in periodos),
-        'codigos_encontrados': codigos,
-        'nombres_encontrados': _relacion_del_libro(wb),
-        'hojas': hojas,
-        'periodos': len(periodos),
-        'areas': sorted(areas),
-    }
 
 
-def _relacion_del_libro(wb) -> dict[str, str]:
-    """La hoja «Relación de Índices» del propio archivo, si viene."""
-    import re as _re
-    for ws in wb.worksheets:
-        if 'relaci' not in ws.title.lower():
-            continue
-        out = {}
-        for row in ws.iter_rows(values_only=True):
-            c = list(row) + [None] * 8
-            for a, b in ((0, 1), (1, 2), (2, 3), (4, 5)):
-                cod, nom = c[a], c[b]
-                if cod is None or nom is None:
-                    continue
-                s = str(cod).strip()
-                if _RE_CODIGO.fullmatch(s):
-                    n = ' '.join(str(nom).split())
-                    if n and not _re.fullmatch(r'[\d.,]+', n):
-                        out[codigo_iu(s)] = _re.sub(r'\s*\([a-z]\)\s*$', '', n)
-        if out:
-            return out
-    return {}
 
 
 def serie_nombre(serie: str) -> str:
@@ -1086,10 +664,6 @@ def importar_excel_inei(filepath: str, area: str = '01',
     except Exception as e:
         return {'ok': False, 'msg': f"No se pudo abrir: {e}",
                 'rows': [], 'ignorados': 0}
-
-    oficial = _importar_oficial(wb, serie)
-    if oficial:
-        return oficial
 
     return _importar_libre(wb, area, anio_override, serie)
 
@@ -1211,382 +785,6 @@ def _importar_libre(wb, area: str, anio_override: int | None,
     }
 
 
-# ─── Resoluciones mensuales del INEI (gob.pe) ────────────────────────────────
-# El Excel de la base nueva es UN archivo que el INEI actualiza cuando quiere
-# —a agosto de 2026 seguía con datos hasta marzo—, pero la resolución jefatural
-# de cada mes SÍ sale puntual y se publica en gob.pe como PDF. De ahí salen los
-# meses que al Excel le faltan.
-GOBPE_IUPC = ("https://www.gob.pe/institucion/inei/informes-publicaciones/"
-              "4025211-indices-unificados-de-precios-de-la-construccion-"
-              "para-las-trece-areas-geograficas")
-
-_MESES_NOMBRE = {
-    'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4, 'mayo': 5, 'junio': 6,
-    'julio': 7, 'agosto': 8, 'septiembre': 9, 'setiembre': 9, 'octubre': 10,
-    'noviembre': 11, 'diciembre': 12,
-}
-
-
-def _mes_del_titulo(titulo: str) -> tuple[int, int] | None:
-    """(año, mes) del título de una resolución, o None si no lo dice.
-
-    El título es lo único que identifica el período: «R.J. N°187-2026-INEI
-    (ÍNDICES MES DE JULIO 2026)». El número de la resolución no sirve —el 016
-    de 2026 es el cambio de base, no un mes.
-    """
-    import re
-    t = (titulo or '').lower()
-    mes = next((n for nombre, n in _MESES_NOMBRE.items() if nombre in t), None)
-    anio = re.search(r'\b(20\d{2})\b', t)
-    return (int(anio.group(1)), mes) if mes and anio else None
-
-
-def buscar_resoluciones_gobpe(timeout: int = 20) -> list[dict]:
-    """Resoluciones mensuales de índices publicadas en gob.pe.
-
-    La página es HTML servido —no como el buscador de El Peruano, que es una
-    aplicación de cliente y no se puede leer sin navegador— y enlaza los PDF
-    con su mes en el título: «R.J. N°187-2026-INEI (ÍNDICES MES DE JULIO
-    2026)». Publica el mes vigente y lo va reemplazando.
-
-    Devuelve [{'url', 'resolucion', 'mes', 'anio', 'titulo'}].
-    """
-    import re
-    import urllib.request
-
-    req = urllib.request.Request(GOBPE_IUPC, headers={
-        'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64; rv:128.0) '
-                       'Gecko/20100101 Firefox/128.0'),
-        'Accept-Language': 'es-PE,es;q=0.9',
-    })
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        html = resp.read().decode('utf-8', errors='ignore')
-
-    out: list[dict] = []
-    vistos: set[str] = set()
-    patron = re.compile(
-        r'href="(https://cdn\.www\.gob\.pe/uploads/document/file/[^"]+?\.pdf)'
-        r'[^"]*"[^>]*>.{0,400}?R\.J\.\s*N°?\s*([\d]+-\d{4}-INEI)\s*'
-        r'\(([^)]{0,80})\)',
-        re.S | re.I)
-    for m in patron.finditer(html):
-        url, resolucion, titulo = m.group(1), m.group(2), m.group(3)
-        if url in vistos:
-            continue
-        t = titulo.lower()
-        if 'indice' not in t and 'índice' not in t:
-            continue          # mano de obra, factores de liquidación…
-        periodo = _mes_del_titulo(titulo)
-        if not periodo:
-            continue
-        vistos.add(url)
-        out.append({'url': url, 'resolucion': resolucion, 'mes': periodo[1],
-                    'anio': periodo[0],
-                    'titulo': ' '.join(titulo.split())})
-    out.sort(key=lambda r: (r['anio'], r['mes']), reverse=True)
-    return out
-
-
-def importar_pdf_resolucion(filepath: str, serie: str | None = None) -> dict:
-    """Lee la tabla de índices de una resolución jefatural en PDF.
-
-    El formato es fijo: una fila por código y una columna por área geográfica
-    —13 en la base 2025, 6 en la de 1992—, con «(*)» donde el índice no existe
-    en esa área y coma decimal.
-
-    Del propio texto salen el mes y la base, así que no hace falta que el
-    usuario los indique.
-    """
-    import re
-    try:
-        import pdfplumber
-    except ImportError:
-        return {'ok': False, 'msg': "pdfplumber no instalado.",
-                'rows': [], 'ignorados': 0}
-    try:
-        with pdfplumber.open(filepath) as pdf:
-            txt = "\n".join((p.extract_text() or '') for p in pdf.pages)
-    except Exception as e:
-        return {'ok': False, 'msg': f"No se pudo leer el PDF: {e}",
-                'rows': [], 'ignorados': 0}
-
-    bajo = txt.lower()
-    if serie is None:
-        serie = SERIE_2025 if 'diciembre 2025' in bajo else (
-            SERIE_1992 if 'julio 1992' in bajo else SERIE_ACTUAL)
-
-    mes = anio = None
-    m = re.search(r'mes de\s+([a-záéíóú]+)\s+(?:de\s+)?(20\d{2})', bajo)
-    if not m:
-        m = re.search(r'\b(' + '|'.join(_MESES_NOMBRE) + r')\s+(?:de\s+)?(20\d{2})',
-                      bajo)
-    if m:
-        mes = _MESES_NOMBRE.get(m.group(1))
-        anio = int(m.group(2))
-    if not mes or not anio:
-        return {'ok': False, 'rows': [], 'ignorados': 0,
-                'msg': "No pude identificar el mes de la resolución en el PDF."}
-
-    rows: list[dict] = []
-    ignorados = 0
-    codigos: set[str] = set()
-    fila_re = re.compile(r'^\s*(\d{1,2}(?:\s*-\s*\d)?)\s+((?:(?:[\d.]+,\d+|\(\*\))\s*)+)$')
-    for linea in txt.splitlines():
-        f = fila_re.match(linea)
-        if not f:
-            continue
-        codigo = codigo_iu(f.group(1))
-        celdas = f.group(2).split()
-        if len(celdas) < 4:      # una fila de índices trae 6 o 13 columnas
-            continue
-        for i, celda in enumerate(celdas, start=1):
-            if celda == '(*)':
-                continue         # el índice no existe en esa área: no es cero
-            try:
-                valor = float(celda.replace('.', '').replace(',', '.'))
-            except ValueError:
-                ignorados += 1
-                continue
-            if valor <= 0:
-                ignorados += 1
-                continue
-            rows.append({'codigo': codigo, 'serie': serie, 'anio': anio,
-                         'mes': mes, 'area': f"{i:02d}", 'valor': valor})
-            codigos.add(codigo)
-
-    if not rows:
-        return {'ok': False, 'rows': [], 'ignorados': ignorados,
-                'msg': "El PDF no trae una tabla de índices reconocible."}
-
-    areas = sorted({r['area'] for r in rows})
-    return {
-        'ok': True,
-        'formato': 'resolucion_pdf',
-        'serie': serie,
-        'msg': (f"Resolución del INEI: {len(rows)} valores · "
-                f"{len(codigos)} índices · {len(areas)} áreas · "
-                f"{anio}-{mes:02d}."),
-        'rows': rows,
-        'ignorados': ignorados,
-        'anio_detectado': anio,
-        'mes_detectado': mes,
-        'codigos_encontrados': codigos,
-        'nombres_encontrados': {},
-        'areas': areas,
-        'periodos': 1,
-    }
-
-
-ELPERUANO_DISPOSITIVO = "https://busquedas.elperuano.pe/dispositivo/NL/{id}-1"
-
-
-# La raíz del repositorio ES la app: no hay prefijo `app/` en las rutas.
-URL_INDICES_PUBLICADOS = (
-    "https://raw.githubusercontent.com/ingelibre/ingepresupuestos/main/"
-    "resources/indices_inei_valores.json.gz")
-
-
-def _filas_de_bloque(serie: str, bloque: dict) -> list[dict]:
-    """Del formato compacto (un arreglo por área) a filas sueltas."""
-    areas = bloque.get('areas') or []
-    filas: list[dict] = []
-    for periodo, codigos in (bloque.get('datos') or {}).items():
-        try:
-            anio, mes = (int(x) for x in periodo.split('-'))
-        except ValueError:
-            continue
-        for codigo, valores in codigos.items():
-            for i, valor in enumerate(valores):
-                if valor is None or i >= len(areas):
-                    continue
-                filas.append({'codigo': codigo, 'serie': serie, 'anio': anio,
-                              'mes': mes, 'area': areas[i],
-                              'valor': float(valor)})
-    return filas
-
-
-def descargar_indices_publicados(timeout: int = 30) -> dict:
-    """Trae el histórico que la Action del repositorio mantiene al día.
-
-    Es la fuente preferida y la más completa: un solo archivo con las dos
-    bases, ya reconciliado desde el Excel del INEI, los PDF de gob.pe y las
-    resoluciones de El Peruano. Se actualiza dos veces al mes por su cuenta, así
-    que la app no depende de que salga una versión nueva para tener el mes
-    pasado.
-
-    Las otras fuentes siguen ahí a propósito: si el repositorio no responde,
-    o si el INEI publica antes de que la Action corra, sincronizar igual trae
-    lo que haya.
-    """
-    import gzip
-    import io
-    import json as _json
-    import urllib.request
-
-    req = urllib.request.Request(URL_INDICES_PUBLICADOS, headers={
-        'User-Agent': 'IngePresupuestos/indices',
-        'Accept-Encoding': 'identity',
-    })
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            crudo = resp.read(20 * 1024 * 1024)
-    except Exception as e:
-        return {'ok': False, 'rows': [], 'ignorados': 0,
-                'url': URL_INDICES_PUBLICADOS,
-                'msg': f"No se pudo leer el histórico publicado: {e}"}
-    try:
-        with gzip.open(io.BytesIO(crudo), 'rt', encoding='utf-8') as fh:
-            doc = _json.load(fh)
-    except Exception as e:
-        return {'ok': False, 'rows': [], 'ignorados': 0,
-                'url': URL_INDICES_PUBLICADOS,
-                'msg': f"El histórico publicado no se pudo leer: {e}"}
-
-    filas: list[dict] = []
-    for serie, bloque in (doc.get('series') or {}).items():
-        filas += _filas_de_bloque(serie, bloque)
-    if not filas:
-        return {'ok': False, 'rows': [], 'ignorados': 0,
-                'url': URL_INDICES_PUBLICADOS,
-                'msg': "El histórico publicado vino vacío."}
-    return {
-        'ok': True, 'rows': filas, 'ignorados': 0,
-        'url': URL_INDICES_PUBLICADOS,
-        'generado': doc.get('generado', ''),
-        'tamano_kb': round(len(crudo) / 1024, 1),
-        'codigos_encontrados': {f['codigo'] for f in filas},
-        'msg': (f"Histórico publicado ({doc.get('generado', 'sin fecha')}): "
-                f"{len(filas)} valores."),
-    }
-
-
-def importar_html_elperuano(url: str, serie: str | None = None,
-                            timeout: int = 45) -> dict:
-    """Lee la tabla de índices de una resolución publicada en El Peruano.
-
-    Es la tercera fuente, y la que cubre lo que a las otras dos se les escapa:
-    el INEI congela su Excel durante meses y gob.pe solo deja el PDF del mes
-    vigente, pero **El Peruano conserva todas las resoluciones publicadas**.
-
-    Su BUSCADOR no sirve —`busquedas.elperuano.pe` y `/cuadernillo/NL/` son
-    aplicaciones de cliente y sin navegador devuelven cero—, pero la página de
-    cada dispositivo (`/dispositivo/NL/<id>-1`) viene servida con el texto
-    íntegro y la tabla en HTML, códigos por fila y las áreas por columna, con
-    «(*)» donde el índice no existe.
-
-    Sirve además como verificación: ante una duda sobre un valor, esta es la
-    publicación oficial, no una copia.
-    """
-    import re
-    import urllib.request
-
-    if not str(url).lower().startswith(('http://', 'https://')):
-        return {'ok': False, 'msg': "URL no válida.", 'rows': [], 'ignorados': 0}
-    req = urllib.request.Request(url, headers={
-        'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64; rv:128.0) '
-                       'Gecko/20100101 Firefox/128.0'),
-        'Accept-Language': 'es-PE,es;q=0.9',
-    })
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            html = resp.read().decode('utf-8', errors='replace')
-    except Exception as e:
-        return {'ok': False, 'msg': f"No se pudo abrir El Peruano: {e}",
-                'rows': [], 'ignorados': 0, 'url': url}
-
-    texto = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html))
-    m = re.search(r'mes de\s+([a-zA-ZáéíóúÁÉÍÓÚ]+)\s+de\s+(20\d{2})', texto)
-    periodo = _mes_del_titulo(m.group(0)) if m else None
-    if not periodo:
-        return {'ok': False, 'rows': [], 'ignorados': 0, 'url': url,
-                'msg': "No pude identificar el mes de la resolución."}
-    anio, mes = periodo
-    if serie is None:
-        bajo = texto.lower()
-        serie = (SERIE_2025 if 'diciembre 2025' in bajo else
-                 SERIE_1992 if 'julio 1992' in bajo else serie_de(anio, mes))
-
-    tablas = re.findall(r'<table.*?</table>', html, re.S | re.I)
-    if not tablas:
-        return {'ok': False, 'rows': [], 'ignorados': 0, 'url': url,
-                'msg': "La página no trae la tabla de índices."}
-
-    def celdas(fila):
-        return [re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', c)).strip()
-                for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', fila, re.S | re.I)]
-
-    rows: list[dict] = []
-    ignorados = 0
-    codigos: set[str] = set()
-    for fila in re.findall(r'<tr.*?</tr>', max(tablas, key=len), re.S | re.I):
-        cs = celdas(fila)
-        if len(cs) < 2 or not es_codigo_iu(cs[0]):
-            continue                      # cabecera «Cód. 1 2 3…» y ruido
-        codigo = codigo_iu(cs[0])
-        for i, bruto in enumerate(cs[1:], start=1):
-            v = bruto.strip()
-            if not v or '(*)' in v:
-                continue                  # el índice no existe en esa área
-            try:
-                valor = float(v.replace('.', '').replace(',', '.'))
-            except ValueError:
-                ignorados += 1
-                continue
-            if valor <= 0:
-                ignorados += 1
-                continue
-            rows.append({'codigo': codigo, 'serie': serie, 'anio': anio,
-                         'mes': mes, 'area': f"{i:02d}", 'valor': valor})
-            codigos.add(codigo)
-
-    if not rows:
-        return {'ok': False, 'rows': [], 'ignorados': ignorados, 'url': url,
-                'msg': "No se reconoció ningún valor en la tabla."}
-    areas = {r['area'] for r in rows}
-    return {
-        'ok': True, 'rows': rows, 'ignorados': ignorados, 'url': url,
-        'serie': serie, 'codigos_encontrados': codigos,
-        'msg': (f"El Peruano: {len(rows)} valores · {len(codigos)} índices · "
-                f"{len(areas)} áreas · {anio}-{mes:02d}."),
-    }
-
-
-def descargar_resolucion_gobpe(url: str, serie: str | None = None,
-                               timeout: int = 60) -> dict:
-    """Descarga una resolución en PDF desde gob.pe y lee su tabla."""
-    import tempfile
-    import urllib.request
-
-    if not url.lower().startswith(('http://', 'https://')):
-        return {'ok': False, 'msg': "URL no válida.", 'rows': [],
-                'ignorados': 0}
-    req = urllib.request.Request(url, headers={
-        'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64; rv:128.0) '
-                       'Gecko/20100101 Firefox/128.0'),
-    })
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = resp.read(25 * 1024 * 1024)
-    except Exception as e:
-        return {'ok': False, 'msg': f"No se pudo descargar: {e}",
-                'rows': [], 'ignorados': 0, 'url': url}
-
-    with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tmp:
-        tmp.write(data)
-        ruta = tmp.name
-    try:
-        res = importar_pdf_resolucion(ruta, serie=serie)
-    finally:
-        import os as _os
-        try:
-            _os.unlink(ruta)
-        except OSError:
-            pass
-    res['url'] = url
-    res['tamano_kb'] = round(len(data) / 1024, 1)
-    return res
-
-
 def exportar_json(filepath: str, area: str | None = None) -> int:
     """Exporta toda la serie a JSON. Si ``area`` no es None, filtra por ella.
     Retorna el número de valores exportados."""
@@ -1629,95 +827,6 @@ def importar_json(filepath: str) -> dict:
             'n_ok': ok, 'n_err': err}
 
 
-# ─── Descarga por URL ────────────────────────────────────────────────────────
-def descargar_desde_url(url: str, area: str = '01',
-                        anio_override: int | None = None,
-                        serie: str | None = None) -> dict:
-    """Descarga desde una URL pública y la parsea según lo que sea.
-
-    Tres formas, porque el usuario puede llegar con cualquiera de las tres
-    fuentes oficiales: el **Excel** del INEI, el **PDF** de una resolución en
-    gob.pe, o la página de la resolución en **El Peruano** —que es la que
-    conserva los meses viejos y sirve para salir de dudas sobre un valor—.
-
-    Acepta solo http/https. Timeout de 30s. Tamaño máximo: 20 MB.
-    Retorna el mismo dict que ``importar_excel_inei`` más:
-        - 'url': URL fuente
-        - 'tamano_kb': tamaño del archivo descargado
-    """
-    import tempfile
-
-    bajo = str(url).lower()
-    if 'elperuano.pe' in bajo:
-        return importar_html_elperuano(url, serie=serie)
-    if bajo.split('?')[0].endswith('.pdf'):
-        return descargar_resolucion_gobpe(url, serie=serie)
-    import urllib.request
-    import urllib.error
-
-    if not url:
-        return {'ok': False, 'msg': "URL vacía.", 'rows': [], 'ignorados': 0}
-    if not (url.startswith("http://") or url.startswith("https://")):
-        return {'ok': False, 'msg': "La URL debe empezar con http:// o https://",
-                'rows': [], 'ignorados': 0}
-
-    # Headers que muchos servidores requieren para no bloquearnos
-    req = urllib.request.Request(url, headers={
-        'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64) ingePresupuestos/1.0'),
-        'Accept': '*/*',
-    })
-
-    tmp_path: str | None = None
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            ct = resp.headers.get('Content-Type', '').lower()
-            cl = resp.headers.get('Content-Length')
-            if cl and int(cl) > 20 * 1024 * 1024:
-                return {'ok': False,
-                        'msg': f"Archivo demasiado grande ({int(cl)//1024} KB).",
-                        'rows': [], 'ignorados': 0}
-
-            # Si la URL apunta a HTML, lo más probable es que sea una página y
-            # no el Excel directo
-            if 'html' in ct and not url.lower().endswith(('.xlsx', '.xls')):
-                return {
-                    'ok': False,
-                    'msg': ("La URL devuelve HTML, no un Excel. Abre la "
-                            "página en el navegador, haz clic derecho sobre "
-                            "el enlace del Excel y elige «Copiar dirección "
-                            "del enlace», luego pégala aquí."),
-                    'rows': [], 'ignorados': 0,
-                }
-
-            data = resp.read()
-
-        tmp = tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False)
-        tmp.write(data)
-        tmp.close()
-        tmp_path = tmp.name
-
-        res = importar_excel_inei(tmp_path, area=area,
-                                  anio_override=anio_override, serie=serie)
-        res['url'] = url
-        res['tamano_kb'] = round(len(data) / 1024, 1)
-        return res
-
-    except urllib.error.HTTPError as e:
-        return {'ok': False, 'msg': f"Error HTTP {e.code} al descargar.",
-                'rows': [], 'ignorados': 0}
-    except urllib.error.URLError as e:
-        return {'ok': False, 'msg': f"Error de conexión: {e.reason}",
-                'rows': [], 'ignorados': 0}
-    except Exception as e:
-        return {'ok': False, 'msg': f"Error inesperado: {e}",
-                'rows': [], 'ignorados': 0}
-    finally:
-        if tmp_path:
-            try:
-                import os
-                os.unlink(tmp_path)
-            except Exception:
-                pass
 
 
 # ─── Pegar desde portapapeles ────────────────────────────────────────────────
@@ -1787,118 +896,8 @@ def importar_desde_texto(texto: str, area: str = '01',
 
 
 # ─── Auto-detección del último archivo INEI ──────────────────────────────────
-INEI_BASE = "https://www.inei.gob.pe/media/MenuRecursivo/indices_tematicos"
-INEI_PATTERN = "06_indices_unificados_de_precios_de_la_construccion_{mes}{ano}.xlsx"
-INEI_PATTERN_NUEVA = "07_indices_unificados_de_precios_de_la_construccion_1.xlsx"
-
-_MESES_CORTOS_INEI = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
-                      'jul', 'ago', 'set', 'oct', 'nov', 'dic']
 
 
-def buscar_ultimo_excel_inei(serie: str = SERIE_ACTUAL) -> dict:
-    """Busca por HEAD el último Excel publicado por el INEI para una serie.
-
-    Son DOS archivos distintos y hasta ahora solo se probaba el viejo:
-
-    * base **Diciembre 2025** — `07_..._1.xlsx`, un único archivo con las 13
-      áreas que el INEI va ampliando mes a mes;
-    * base **Julio 1992** — `06_..._{mes}{año}.xlsx`, uno por mes y acumulativo
-      (el de dic-25 trae desde 2013). Se prueba hacia atrás desde el mes
-      actual hasta dar con uno que responda 200.
-
-    Sincronizar traía siempre el segundo, así que los valores entraban en la
-    serie 1992 y en la vista —que muestra la vigente— no aparecía nada.
-
-    Retorna::
-
-        {'ok': bool, 'url': str|None, 'msg': str, 'mes_detectado': str|None,
-         'anio_detectado': int|None, 'serie': str}
-    """
-    import urllib.request
-    from datetime import date
-
-    headers = {
-        'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64) '
-                       'ingePresupuestos/1.0'),
-    }
-
-    if serie == SERIE_2025:
-        url = f"{INEI_BASE}/{INEI_PATTERN_NUEVA}"
-        try:
-            req = urllib.request.Request(url, method='HEAD', headers=headers)
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                if resp.status == 200:
-                    return {'ok': True, 'url': url, 'serie': SERIE_2025,
-                            'msg': "Archivo del INEI con la base "
-                                   "Diciembre 2025 = 100 (13 áreas).",
-                            'mes_detectado': None, 'anio_detectado': None}
-        except Exception as e:
-            return {'ok': False, 'url': None, 'serie': SERIE_2025,
-                    'msg': f"No se pudo alcanzar el archivo del INEI: {e}",
-                    'mes_detectado': None, 'anio_detectado': None}
-        return {'ok': False, 'url': None, 'serie': SERIE_2025,
-                'msg': "El INEI no responde con el archivo de la base 2025.",
-                'mes_detectado': None, 'anio_detectado': None}
-
-    hoy = date.today()
-    # Probar desde el mes actual hasta 18 meses atrás
-    candidatos: list[tuple[int, int]] = []
-    y, m = hoy.year, hoy.month
-    for _ in range(18):
-        candidatos.append((y, m))
-        m -= 1
-        if m < 1:
-            m = 12
-            y -= 1
-
-    for y, m in candidatos:
-        mes_str = _MESES_CORTOS_INEI[m - 1]
-        ano_str = str(y % 100).zfill(2)
-        fname = INEI_PATTERN.format(mes=mes_str, ano=ano_str)
-        url = f"{INEI_BASE}/{fname}"
-        try:
-            req = urllib.request.Request(url, method='HEAD', headers=headers)
-            with urllib.request.urlopen(req, timeout=6) as resp:
-                if resp.status == 200:
-                    return {
-                        'ok': True,
-                        'url': url,
-                        'serie': SERIE_1992,
-                        'msg': (f"Archivo del INEI de {mes_str.title()} {y} "
-                                f"(base Julio 1992 = 100, acumulativo)."),
-                        'mes_detectado': mes_str,
-                        'anio_detectado': y,
-                    }
-        except Exception:
-            continue
-
-    return {
-        'ok': False,
-        'url': None,
-        'serie': SERIE_1992,
-        'msg': ("No se encontró ningún archivo INEI con el patrón conocido en "
-                "los últimos 18 meses. Tu conexión puede estar bloqueada o el "
-                "INEI cambió el formato de URL."),
-        'mes_detectado': None,
-        'anio_detectado': None,
-    }
 
 
-def descargar_ultimo_inei(area: str = '01',
-                          serie: str = SERIE_ACTUAL) -> dict:
-    """Busca el Excel del INEI de esa serie y lo importa.
 
-    `area` solo se usa si el archivo resultara ser una planilla de formato
-    libre: el archivo oficial trae TODAS las áreas y se leen todas.
-    """
-    busq = buscar_ultimo_excel_inei(serie)
-    if not busq['ok']:
-        return {'ok': False, 'msg': busq['msg'], 'rows': [], 'ignorados': 0,
-                'url': None, 'serie': serie}
-    res = descargar_desde_url(busq['url'], area=area,
-                              anio_override=busq['anio_detectado'],
-                              serie=busq.get('serie', serie))
-    res['mes_detectado'] = busq['mes_detectado']
-    res['anio_detectado_url'] = busq['anio_detectado']
-    res.setdefault('serie', busq.get('serie', serie))
-    return res

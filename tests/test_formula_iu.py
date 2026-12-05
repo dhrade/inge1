@@ -308,22 +308,6 @@ def test_un_componente_sin_datos_no_anula_el_monomio():
     assert abs(fila['ratio'] - 2.0) < 1e-6, fila['ratio']
 
 
-def test_k_se_niega_a_cruzar_el_cambio_de_base():
-    """La RJ 016-2026-INEI cambió la base en diciembre de 2025.
-
-    Dividir un índice de la serie nueva entre uno de la vieja da un número sin
-    sentido —30 códigos cambiaron de significado—, así que el cálculo se niega
-    y lo explica en vez de devolver una cifra falsa.
-    """
-    F, pid = _preparar()
-    F.guardar_monomios(pid, [{
-        'simbolo': 'C', 'descripcion': 'Cemento', 'indice_inei': '21',
-        'coeficiente': 1.0,
-    }])
-    r = F.calcular_reajuste_k(pid, 2025, 6, 2026, 3, '01')
-    assert not r['ok'], "calculó K a caballo entre las dos bases"
-    assert 'empalme' in r['msg'].lower(), r['msg']
-    assert r['series'] == ('1992', '2025'), r.get('series')
 
 
 def test_k_dentro_de_la_misma_base_sigue_calculando():

@@ -906,7 +906,7 @@ class FormulaView(QWidget):
 
         self.lbl_pie_ayuda = QLabel(tr(
             "💡 La fórmula reajusta el monto de obra según los índices "
-            "unificados del INEI: <b>K = Σ k·(Ir/Io)</b>. Los coeficientes "
+            "unificados del INEC: <b>K = Σ k·(Ir/Io)</b>. Los coeficientes "
             "deben sumar 1.000 y ninguno bajar del 5%."
         ))
         self.lbl_pie_ayuda.setTextFormat(Qt.RichText)
@@ -992,7 +992,7 @@ class FormulaView(QWidget):
 
         self.tbl = QTableWidget(0, 7)
         self.tbl.setHorizontalHeaderLabels(
-            ["#", tr("Símbolo"), tr("Descripción"), tr("Índice INEI"), tr("Coef. k"),
+            ["#", tr("Símbolo"), tr("Descripción"), tr("Índice INEC"), tr("Coef. k"),
              tr("% Partic."), ""]
         )
         self.tbl.verticalHeader().setVisible(False)
@@ -1332,7 +1332,7 @@ class FormulaView(QWidget):
 
     # ── panel "Cálculo de Reajuste K" ───────────────────────────────────────
     def _build_panel_reajuste(self) -> QFrame:
-        fr, v, hl, _ = self._panel(tr("Cálculo de Reajuste K (con valores INEI)"))
+        fr, v, hl, _ = self._panel(tr("Cálculo de Reajuste K (con valores INEC)"))
 
         self.lbl_k_badge = QLabel("K = —")
         self.lbl_k_badge.setStyleSheet(
@@ -1442,7 +1442,7 @@ class FormulaView(QWidget):
         # Tabla de detalle
         self.tbl_k = QTableWidget(0, 7)
         self.tbl_k.setHorizontalHeaderLabels([
-            tr("Símbolo"), "INEI", tr("Coef. k"), tr("Io (oferta)"), tr("Ir (reajuste)"),
+            tr("Símbolo"), "INEC", tr("Coef. k"), tr("Io (oferta)"), tr("Ir (reajuste)"),
             "Ir / Io", "k × (Ir/Io)"
         ])
         self.tbl_k.verticalHeader().setVisible(False)
@@ -1489,7 +1489,7 @@ class FormulaView(QWidget):
         self.lbl_k_grande.setStyleSheet(f"color:{_acc_h()}; padding:0 12px;")
         fl.addWidget(self.lbl_k_grande)
 
-        btn_ir_inei = QPushButton(tr("Cargar valores INEI →"))
+        btn_ir_inei = QPushButton(tr("Cargar valores INEC →"))
         btn_ir_inei.setCursor(Qt.PointingHandCursor)
         btn_ir_inei.setStyleSheet(
             f"QPushButton {{ background:transparent; color:{BLUE_700};"
@@ -1504,7 +1504,7 @@ class FormulaView(QWidget):
         return fr
 
     def _ir_a_indices_inei(self):
-        """Navega al editor de Índices INEI a través de los widgets padre.
+        """Navega al editor de Índices INEC a través de los widgets padre.
 
         El recorrido arranca en el PADRE, no en `self`. Arrancando en uno mismo
         el primer `hasattr` daba positivo sobre este mismo método y se llamaba
@@ -1527,8 +1527,8 @@ class FormulaView(QWidget):
                 return
             w = w.parent()
         QMessageBox.information(
-            self, tr("Índices INEI"),
-            tr("Para abrir el editor: sidebar → INEI")
+            self, tr("Índices INEC"),
+            tr("Para abrir el editor: sidebar → INEC")
         )
 
     # ── columna lateral: info / costos / ayuda ──────────────────────────────
@@ -2274,9 +2274,9 @@ class FormulaView(QWidget):
                 f"color:{RED_500}; padding:0 12px;"
             )
             self.lbl_alerta_k.setText(
-                tr("⚠  Faltan valores INEI para {n} monomio(s). "
+                tr("⚠  Faltan valores INEC para {n} monomio(s). "
                    "El K mostrado es parcial. "
-                   "Carga valores en el editor de INEI.").format(n=sin)
+                   "Carga valores en el editor de INEC.").format(n=sin)
             )
         else:
             self.lbl_k_badge.setText(f"K = {kt:.4f}")

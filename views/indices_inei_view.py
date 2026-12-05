@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""indices_inei_view — Histórico de Índices Unificados de Precios INEI.
+"""indices_inei_view — Histórico de Índices Unificados de Precios INEC.
 
 Layout:
     - Topbar:        ← Inicio · Índices INEI · selector de área · botones
@@ -11,7 +11,7 @@ Layout:
         · Derecha (centro):    tabla pivot año × meses del índice seleccionado
     - Acciones:      Importar Excel INEI · Exportar JSON · Importar JSON
 
-Equivalente conceptual al módulo "Importación de Índices de Precios INEI 2026"
+Equivalente conceptual al módulo "Importación de Índices de Precios INEC 2026"
 de Delphin Express.
 """
 from __future__ import annotations
@@ -32,14 +32,11 @@ from core.database import get_db
 from core.indices_inei import (
     asegurar_seed, listar_indices, listar_areas,
     SERIE_ACTUAL, series_disponibles, serie_nombre, serie_de,
-    buscar_resoluciones_gobpe, descargar_resolucion_gobpe,
-    descargar_indices_publicados,
     crear_indice, actualizar_indice, eliminar_indice, contar_usos,
     asegurar_codigos, codigos_huerfanos,
     obtener_matriz, guardar_valor, guardar_valores, eliminar_valor,
     importar_excel_inei, exportar_json, importar_json,
-    descargar_desde_url, importar_desde_texto,
-    buscar_ultimo_excel_inei, descargar_ultimo_inei,
+    importar_desde_texto,
 )
 from views._catalogo_base import EditorPlenoDelegate, BTN_ON_DARK_SS, armar_marco_catalogo, crear_kpi_pie
 from utils.i18n import tr, N_
@@ -100,7 +97,7 @@ class DialogoIndice(QDialog):
         v.addLayout(form)
 
         ayuda = QLabel(tr(
-            "El código es el que publica el INEI. Los insumos y los monomios "
+            "El código es el que publica el INEC. Los insumos y los monomios "
             "de la fórmula polinómica lo referencian por ese número."
         ))
         ayuda.setWordWrap(True)
@@ -135,7 +132,7 @@ class DialogoIndice(QDialog):
 
 
 class IndicesINEIView(QWidget):
-    """Histórico de Índices Unificados de Precios INEI."""
+    """Histórico de Índices Unificados de Precios INEC."""
 
     volver = Signal()
 
@@ -150,9 +147,6 @@ class IndicesINEIView(QWidget):
         asegurar_seed()
         self._codigo_actual: str | None = None
         self._area_actual: str = '01'
-        # Las dos bases del INEI conviven: la de 1992 (6 áreas) para los
-        # presupuestos anteriores a diciembre de 2025 y la de 2025 (13 áreas)
-        # desde entonces. No se mezclan.
         self._serie_actual: str = SERIE_ACTUAL
         self._indices_cache: list[tuple[str, str]] = []
         self._huerfanos: list[dict] = []
@@ -169,24 +163,14 @@ class IndicesINEIView(QWidget):
         un menú «Importar ▾» —como en Insumos— y los selectores bajan a la
         barra de filtros, que es donde el programa pone los filtros.
         """
-        root, top, pie = armar_marco_catalogo(self, "rep-resumen", tr("Índices Unificados de Precios INEI"))
-
-        self.btn_auto = self._mk_btn(tr("Sincronizar con INEI"),
-                                      icon_name="importar", primary=True, on_dark=True)
-        self.btn_auto.setToolTip(
-            tr("Detecta y descarga el último archivo oficial del INEI"
-               " automáticamente"))
-        self.btn_auto.clicked.connect(self._sincronizar_inei)
-        top.addWidget(self.btn_auto)
+        root, top, pie = armar_marco_catalogo(self, "rep-resumen", tr("Índices Unificados de Precios INEC"))
 
         # Todo lo que es traer datos, en un solo menú.
         self.btn_import = self._mk_btn(tr("Importar ▾"), icon_name="importar", on_dark=True)
         menu = QMenu(self.btn_import)
         self.btn_imp_excel = menu.addAction(icon("folder"),
-                                            tr("Archivo del INEI (.xlsx)"))
+                                            tr("Archivo del INEC (.xlsx)"))
         self.btn_imp_excel.triggered.connect(self._importar_excel)
-        self.btn_url = menu.addAction(icon("importar"), tr("Desde una URL…"))
-        self.btn_url.triggered.connect(self._descargar_url)
         self.btn_pegar = menu.addAction(icon("copiar"),
                                         tr("Pegar datos del portapapeles"))
         self.btn_pegar.triggered.connect(self._pegar_datos)
@@ -253,8 +237,7 @@ class IndicesINEIView(QWidget):
         self.cmb_serie = QComboBox()
         self.cmb_serie.setMinimumWidth(210)
         self.cmb_serie.setToolTip(
-            tr("El INEI cambió la base en diciembre de 2025 (RJ 016-2026-INEI). "
-               "Los índices de una base no se mezclan con los de la otra.")
+            tr("Serie de índices del proyecto.")
         )
         for clave, nombre in series_disponibles():
             self.cmb_serie.addItem(nombre, clave)
@@ -619,67 +602,31 @@ class IndicesINEIView(QWidget):
         n = len(self._huerfanos)
         self.btn_huerfanos.setVisible(bool(n))
         if n:
-            desc = sum(1 for h in self._huerfanos if h['descontinuado'])
             self.btn_huerfanos.setText(tr("{n} códigos inválidos").format(n=n))
             self.btn_huerfanos.setToolTip(
                 tr("{n} códigos usados por insumos no están en el catálogo de "
                    "esta base").format(n=n)
-                + (tr(" — {desc} los descontinuó el INEI al reagruparlos").format(desc=desc)
-                   if desc else "")
                 + tr(". Clic para ver qué hacer.")
             )
 
     def _revisar_huerfanos(self):
-        """Qué hacer con los códigos que el catálogo de la serie no define.
-
-        Antes esto ofrecía «darlos de alta» con un nombre provisional, y era un
-        mal consejo: la mayoría son códigos que el INEI RETIRÓ al reagruparlos
-        —el 22 y el 23, «Cemento Portland Tipo II» y «Tipo V», los absorbió el
-        21— o que nunca fueron suyos, como el 99 de las bibliotecas importadas,
-        que acá son 319 subcontratos. Crearlos inventaría índices que el INEI no
-        publica y que NUNCA tendrán valores, así que el reajuste de esa parte
-        del costo quedaría sin poder calcularse.
-
-        Lo que corresponde es reasignar esos insumos a códigos vigentes, que es
-        justo lo que hace el diccionario.
-        """
+        """Qué hacer con los códigos que el catálogo no define: darlos de alta
+        (con nombre provisional, que el usuario edita) o reasignar los insumos
+        con el diccionario."""
         if not getattr(self, '_huerfanos', None):
             return
-        desc = [h for h in self._huerfanos if h['descontinuado']]
-        desc_n = sum(h['n_recursos'] for h in desc)
-        otros = [h for h in self._huerfanos if not h['descontinuado']]
-        otros_n = sum(h['n_recursos'] for h in otros)
-
-        def _lista(hs, con_nombre):
-            return "\n".join(
-                "· " + tr("{codigo} — {n} insumo(s)").format(
-                    codigo=h['codigo'], n=h['n_recursos'])
-                + (f"   ({h['nombre_anterior']})" if con_nombre
-                   and h['nombre_anterior'] else "")
-                for h in hs
-            )
-
+        lista = "\n".join(
+            "· " + tr("{codigo} — {n} insumo(s)").format(
+                codigo=h['codigo'], n=h['n_recursos'])
+            for h in self._huerfanos)
         partes = [
             tr("{n} código(s) están en uso pero NO figuran en "
-               "el catálogo de la base vigente.").format(n=len(self._huerfanos))
+               "el catálogo de la base vigente.").format(n=len(self._huerfanos)),
+            "\n" + lista,
+            "\n" + tr("Puede darlos de alta (con un nombre provisional que luego "
+                      "edita y a los que debe cargar sus valores) o reasignar esos "
+                      "insumos a otros códigos con el diccionario."),
         ]
-        if desc:
-            partes.append(
-                "\n" + tr("DESCONTINUADOS por el INEI — existían en la base anterior "
-                   "y se reagruparon ({n} insumos):").format(n=desc_n)
-                + "\n" + _lista(desc, True))
-        if otros:
-            partes.append(
-                "\n" + tr("SIN ORIGEN OFICIAL — no figuran en ninguna relación del "
-                   "INEI; suelen venir de bibliotecas importadas ({n} "
-                   "insumos):").format(n=otros_n)
-                + "\n" + _lista(otros, False))
-        partes.append(
-            "\n" + tr("Lo recomendable es REASIGNAR esos insumos a códigos vigentes "
-                     "con el diccionario del INEI. Darlos de alta crearía índices que el "
-                     "INEI no publica: nunca tendrán valores y su parte del reajuste no "
-                     "se podrá calcular.")
-        )
 
         msg = QMessageBox(self)
         msg.setIcon(QMessageBox.Warning)
@@ -701,8 +648,7 @@ class IndicesINEIView(QWidget):
             QMessageBox.information(
                 self, tr("Listo"),
                 tr("{n} índice(s) dados de alta con nombre provisional. "
-                   "Edítalos con doble clic; recuerda que el INEI no publica "
-                   "valores para ellos.").format(n=n)
+                   "Edítalos con doble clic y cárgales sus valores.").format(n=n)
             )
 
     def _abrir_diccionario(self):
@@ -903,125 +849,12 @@ class IndicesINEIView(QWidget):
             self.tbl.blockSignals(False)
             self._on_celda_cambiada(it)
 
-    # ── Sincronizar automáticamente con INEI ────────────────────────────────
-    def _sincronizar_inei(self):
-        """Trae del INEI todo lo publicado para la base que se está viendo.
-
-        Son DOS fuentes oficiales y hacen falta las dos:
-
-        * el **Excel** de la base — un archivo acumulativo, pero el INEI lo
-          actualiza cuando quiere: a agosto de 2026 seguía con datos hasta
-          marzo;
-        * las **resoluciones jefaturales mensuales**, que sí salen puntuales
-          (la de julio se publicó el 19 de agosto) y gob.pe enlaza en PDF.
-
-        Antes solo se pedía el Excel y por eso la app se quedaba clavada en el
-        último mes que al INEI se le hubiera ocurrido subir.
-        """
-        self.btn_auto.setEnabled(False)
-        QApplication.processEvents()
-        filas: list[dict] = []
-        fuentes: list[str] = []
-        problemas: list[str] = []
-
-        try:
-            # ── 0) el histórico publicado ──
-            # Es el más completo y el más barato: un solo archivo con las dos
-            # bases, ya reconciliado, que una Action mantiene al día dos veces
-            # al mes. Las otras fuentes siguen detrás por si no responde o por
-            # si el INEI publicó antes de que la Action corriera.
-            self.btn_auto.setText(tr("Buscando el histórico publicado…"))
-            QApplication.processEvents()
-            pub = descargar_indices_publicados()
-            if pub.get('ok') and pub.get('rows'):
-                propias = [r for r in pub['rows']
-                           if r.get('serie') == self._serie_actual]
-                if propias:
-                    filas += propias
-                    fuentes.append(
-                        tr("Histórico publicado del {fecha} ({kb} KB) — {rango}").format(
-                            fecha=pub.get('generado', '?'),
-                            kb=pub.get('tamano_kb', 0),
-                            rango=self._rango_de(propias)))
-            else:
-                problemas.append(pub.get('msg') or tr("No se pudo leer el histórico."))
-
-            # ── 1) el Excel de la base ──
-            self.btn_auto.setText(tr("Buscando el archivo del INEI…"))
-            QApplication.processEvents()
-            busq = buscar_ultimo_excel_inei(self._serie_actual)
-            url_excel = busq.get('url')
-            if busq['ok']:
-                self.btn_auto.setText(tr("Descargando el archivo…"))
-                QApplication.processEvents()
-                res = descargar_desde_url(
-                    busq['url'], area=self._area_actual,
-                    anio_override=busq['anio_detectado'],
-                    serie=busq.get('serie', self._serie_actual))
-                if res.get('ok') and res.get('rows'):
-                    filas += res['rows']
-                    fuentes.append(
-                        tr("Archivo del INEI ({kb} KB) — {rango}").format(
-                            kb=res.get('tamano_kb', 0),
-                            rango=self._rango_de(res['rows'])))
-                else:
-                    problemas.append(res.get('msg') or tr("El archivo no trajo datos."))
-            else:
-                problemas.append(busq.get('msg') or tr("No se encontró el archivo."))
-
-            # ── 2) las resoluciones mensuales ──
-            self.btn_auto.setText(tr("Buscando resoluciones del mes…"))
-            QApplication.processEvents()
-            try:
-                resoluciones = buscar_resoluciones_gobpe()
-            except Exception as e:
-                resoluciones = []
-                problemas.append(tr("No se pudo consultar gob.pe: {e}").format(e=e))
-            for r in resoluciones:
-                if serie_de(r['anio'], r['mes']) != self._serie_actual:
-                    continue
-                self.btn_auto.setText(
-                    tr("Descargando R.J. {res}…").format(res=r['resolucion']))
-                QApplication.processEvents()
-                dr = descargar_resolucion_gobpe(r['url'],
-                                                serie=self._serie_actual)
-                if dr.get('ok') and dr.get('rows'):
-                    filas += dr['rows']
-                    fuentes.append(
-                        f"R.J. {r['resolucion']} — {r['titulo'].title()} "
-                        f"({dr.get('tamano_kb', 0)} KB)")
-                else:
-                    problemas.append(
-                        f"R.J. {r['resolucion']}: {dr.get('msg', '')}")
-
-            if not filas:
-                QMessageBox.warning(
-                    self, tr("Sincronizar con INEI"),
-                    "\n".join(problemas) or tr("No se encontró nada que importar."))
-                return
-
-            res_total = {
-                'ok': True, 'rows': filas, 'ignorados': 0,
-                'serie': self._serie_actual,
-                'codigos_encontrados': {r['codigo'] for r in filas},
-                'url': pub.get('url') if pub.get('ok') else url_excel,
-            }
-            fuente = "<br>".join("• " + f for f in fuentes)
-            if problemas:
-                fuente += "<br><i>" + "<br>".join(problemas[:2]) + "</i>"
-            self._procesar_resultado_import(res_total, fuente=fuente)
-        finally:
-            self.btn_auto.setEnabled(True)
-            self.btn_auto.setText(tr("Sincronizar con INEI"))
 
     def _meses_faltantes(self, filas: list[dict]) -> list[tuple[int, int]]:
         """Meses sin ningún índice entre el primero y el último que se tendría.
 
         Importa saberlo antes de calcular un reajuste: si falta el mes de la
-        valorización no hay K que valga. Y pasa de verdad — el INEI publica el
-        Excel acumulado cuando quiere (a agosto de 2026 iba por marzo) y en
-        gob.pe solo deja el PDF del mes vigente, así que en medio quedan huecos
-        que hay que cargar a mano desde El Peruano.
+        valorización no hay K que valga.
         """
         per = {(r['anio'], r['mes']) for r in filas
                if r.get('anio') and r.get('mes')}
@@ -1051,93 +884,6 @@ class IndicesINEIView(QWidget):
             desde=f"{per[0][0]}-{per[0][1]:02d}",
             hasta=f"{per[-1][0]}-{per[-1][1]:02d}", n=len(per))
 
-    # ── Descargar desde URL ─────────────────────────────────────────────────
-    def _descargar_url(self):
-        from PySide6.QtWidgets import (
-            QDialog, QDialogButtonBox, QLineEdit, QFormLayout, QSpinBox,
-            QLabel as _QLabel, QVBoxLayout as _QV
-        )
-
-        # Diálogo personalizado: URL + año override opcional
-        dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Descargar Excel desde URL"))
-        dlg.setMinimumWidth(520)
-        v = _QV(dlg)
-        v.setContentsMargins(14, 12, 14, 12)
-        v.setSpacing(10)
-
-        intro = _QLabel(tr(
-            "Pega aquí el enlace directo al archivo <b>.xlsx</b> publicado por "
-            "el INEI (o cualquier fuente).<br><br>"
-            "<b>Tip:</b> usa el botón <i>«Sincronizar con INEI»</i> para "
-            "descargar automáticamente el último archivo. Esta opción es "
-            "para descargar un mes específico o desde otra fuente.<br><br>"
-            "<b>Cómo conseguirlo manualmente:</b><br>"
-            "1. Abre:<br>"
-            "&nbsp;&nbsp;<a href='https://www.inei.gob.pe/estadisticas/indice-tematico/price-indexes/'>"
-            "inei.gob.pe — Índices de Precios</a><br>"
-            "2. <b>Clic derecho</b> sobre el enlace del Excel del mes deseado.<br>"
-            "3. <b>«Copiar dirección del enlace»</b>.<br>"
-            "4. Pega aquí abajo y pulsa <b>Descargar</b>."
-        ))
-        intro.setOpenExternalLinks(True)
-        intro.setWordWrap(True)
-        intro.setTextFormat(Qt.RichText)
-        intro.setStyleSheet(f"color:{SLATE_500}; font-size:12px;")
-        v.addWidget(intro)
-
-        form = QFormLayout()
-        form.setSpacing(8)
-        inp_url = QLineEdit()
-        inp_url.setPlaceholderText("https://m.inei.gob.pe/.../iu-XXXxxxx.xlsx")
-        # Auto-pegar desde clipboard si tiene un URL
-        from PySide6.QtWidgets import QApplication as _QApp
-        cb = _QApp.clipboard().text().strip()
-        if cb.startswith("http://") or cb.startswith("https://"):
-            inp_url.setText(cb)
-        form.addRow(tr("URL:"), inp_url)
-
-        inp_anio = QSpinBox()
-        inp_anio.setRange(0, 2100)
-        inp_anio.setSpecialValueText(tr("(detectar automáticamente)"))
-        inp_anio.setValue(0)
-        form.addRow(tr("Año (opcional):"), inp_anio)
-
-        info_area = _QLabel(
-            tr("Los datos se cargarán para el área actual: "
-               "<b>{area}</b>").format(area=self.cmb_area.currentText()[:50])
-        )
-        info_area.setStyleSheet(f"color:{SLATE_300}; font-size:11px;")
-        info_area.setTextFormat(Qt.RichText)
-        info_area.setWordWrap(True)
-        v.addLayout(form)
-        v.addWidget(info_area)
-
-        btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText(tr("Descargar e importar"))
-        btns.accepted.connect(dlg.accept)
-        btns.rejected.connect(dlg.reject)
-        v.addWidget(btns)
-
-        if dlg.exec() != QDialog.Accepted:
-            return
-        url = inp_url.text().strip()
-        if not url:
-            return
-        anio_ovr = inp_anio.value() if inp_anio.value() > 1990 else None
-
-        # Indicador visual de progreso (cambiar texto del botón)
-        self.btn_url.setEnabled(False)
-        self.btn_url.setText(tr("Descargando…"))
-        QApplication.processEvents()
-        try:
-            res = descargar_desde_url(url, area=self._area_actual,
-                                       anio_override=anio_ovr)
-        finally:
-            self.btn_url.setEnabled(True)
-            self.btn_url.setText(tr("Descargar desde URL"))
-
-        self._procesar_resultado_import(res, fuente=tr("URL ({url}…)").format(url=url[:60]))
 
     # ── Pegar desde portapapeles ────────────────────────────────────────────
     def _pegar_datos(self):
@@ -1148,7 +894,7 @@ class IndicesINEIView(QWidget):
         from PySide6.QtWidgets import QApplication as _QApp
 
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Pegar datos INEI desde portapapeles"))
+        dlg.setWindowTitle(tr("Pegar datos INEC desde portapapeles"))
         dlg.setMinimumSize(720, 480)
         v = _QV(dlg)
         v.setContentsMargins(14, 12, 14, 12)
@@ -1157,7 +903,7 @@ class IndicesINEIView(QWidget):
         intro = _QLabel(tr(
             "Pega aquí una tabla de cualquier fuente (Excel, página web, PDF, "
             "etc.).<br>"
-            "<b>Formato esperado:</b> primera columna = código INEI, "
+            "<b>Formato esperado:</b> primera columna = código INEC, "
             "siguientes columnas = meses (Ene–Dic o 1–12).<br>"
             "El parser detecta automáticamente el separador (tab, coma, "
             "punto y coma)."
@@ -1278,10 +1024,8 @@ class IndicesINEIView(QWidget):
                 lista += tr("… (+{n} más)").format(n=len(faltan) - 8)
             msg += (tr("<b>Quedarían sin datos:</b> {lista}<br>").format(lista=lista)
                     + "<span style='color:#6B7280'>"
-                    + tr("El INEI deja en gob.pe solo "
-                         "el PDF del mes vigente; esos meses se cargan con "
-                         "«Importar ▾ → Pegar datos del portapapeles» desde El "
-                         "Peruano.")
+                    + tr("Esos meses se cargan con «Importar ▾ → Pegar datos del "
+                         "portapapeles» o a mano en la tabla.")
                     + "</span><br>")
         msg += "<br>" + tr("¿Importar? (los valores existentes se reemplazarán.)")
 
@@ -1312,7 +1056,7 @@ class IndicesINEIView(QWidget):
     # ── Importar Excel INEI ─────────────────────────────────────────────────
     def _importar_excel(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("Importar Excel INEI"), "", "Excel (*.xlsx *.xls)"
+            self, tr("Importar Excel INEC"), "", "Excel (*.xlsx *.xls)"
         )
         if not path:
             return
@@ -1321,7 +1065,7 @@ class IndicesINEIView(QWidget):
 
     def _importar_delphin_sqlite(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("Importar histórico INEI desde Delphin Express"),
+            self, tr("Importar histórico INEC desde Delphin Express"),
             "", tr("Bases de datos Delphin (*.sqlite *.db)")
         )
         if not path:
@@ -1329,9 +1073,9 @@ class IndicesINEIView(QWidget):
 
         # Pre-confirmación
         msg = tr(
-            "Se va a importar el histórico completo de índices INEI desde la "
+            "Se va a importar el histórico completo de índices INEC desde la "
             "base de datos de Delphin Express.\n\n"
-            "Mapeo de regiones Delphin → áreas INEI ingePresupuestos:\n"
+            "Mapeo de regiones Delphin → áreas INEC ingePresupuestos:\n"
             "  • Región 1 (Costa Norte)   → 02 Norte\n"
             "  • Región 2 (Lima/Centro)   → 01 Lima Metropolitana\n"
             "  • Región 3 (Sierra Centro) → 03 Centro\n"
@@ -1343,7 +1087,7 @@ class IndicesINEIView(QWidget):
             "¿Continuar?"
         )
         r = QMessageBox.question(
-            self, tr("Importar histórico INEI desde Delphin"), msg,
+            self, tr("Importar histórico INEC desde Delphin"), msg,
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
         )
         if r != QMessageBox.Yes:
@@ -1354,7 +1098,7 @@ class IndicesINEIView(QWidget):
             res = import_inei_delphin_sqlite(path)
         except Exception as e:
             QMessageBox.critical(
-                self, tr("Importar histórico INEI desde Delphin"),
+                self, tr("Importar histórico INEC desde Delphin"),
                 tr("No se pudo leer la base de datos:\n\n{e}").format(e=e)
             )
             return
@@ -1369,7 +1113,7 @@ class IndicesINEIView(QWidget):
             "  Valores guardados: {n_ins:,}\n"
             "  Filas ignoradas:   {n_ign:,}\n\n"
             "  Años:              {rango_anios}\n"
-            "  Códigos INEI:      {n_cod}\n"
+            "  Códigos INEC:      {n_cod}\n"
             "  Regiones Delphin:  {n_reg}\n"
             "  Áreas pobladas:    {areas}"
         ).format(
@@ -1382,12 +1126,12 @@ class IndicesINEIView(QWidget):
         if self._codigo_actual:
             self._cargar_matriz(self._codigo_actual)
         QMessageBox.information(
-            self, tr("Importar histórico INEI desde Delphin"), resumen
+            self, tr("Importar histórico INEC desde Delphin"), resumen
         )
 
     def _importar_json(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("Importar JSON de índices INEI"), "", "JSON (*.json)"
+            self, tr("Importar JSON de índices INEC"), "", "JSON (*.json)"
         )
         if not path:
             return
@@ -1406,7 +1150,7 @@ class IndicesINEIView(QWidget):
         fecha = _dt.now().strftime("%Y%m%d_%H%M")
         sugerido = f"indices_inei_{self._area_actual}_{fecha}.json"
         path, _ = QFileDialog.getSaveFileName(
-            self, tr("Exportar JSON de índices INEI"), sugerido, "JSON (*.json)"
+            self, tr("Exportar JSON de índices INEC"), sugerido, "JSON (*.json)"
         )
         if not path:
             return

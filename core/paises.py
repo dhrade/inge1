@@ -181,7 +181,7 @@ def pie_de(p: dict) -> list[dict]:
 
 
 def es_peru() -> bool:
-    """El autocompletado UBIGEO (INEI) solo tiene sentido en el Perú."""
+    """El autocompletado UBIGEO (INEC) solo tiene sentido en el Perú."""
     return pais_actual() == 'PE'
 
 

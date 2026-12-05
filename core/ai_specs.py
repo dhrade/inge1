@@ -1268,7 +1268,7 @@ def chat_acu_asistente(partida_id: int, historial: list, mensaje: str,
 
     `modo` adapta el rol del experto y los datos de contexto adjuntos:
       - 'ACU'             → rendimientos, cuadrillas, composición del ACU
-      - 'Insumos'         → precios referenciales del mercado peruano + INEI
+      - 'Insumos'         → precios referenciales del mercado peruano + INEC
       - 'Metrados'        → verificación de planilla de metrados, fórmulas
       - 'Especificaciones'→ redacción técnica, RNE/NTP/ASTM
       - 'Resumen'         → análisis general de la partida en el proyecto
@@ -1364,13 +1364,13 @@ ACU actual (insumos cargados de la partida abierta):
         ),
         'Insumos': (
             "Eres un experto en costos de construcción en Perú, con conocimiento "
-            "actualizado del mercado nacional, índices INEI y catálogo CAPECO.",
+            "actualizado del mercado nacional, índices INEC y catálogo CAPECO.",
             (
                 "LINEAMIENTOS:\n"
                 "- Da precios referenciales en S/ por unidad y zona (Lima/Sierra/Selva).\n"
                 "- Para insumos del ACU actual evalúa si el precio cargado es razonable.\n"
                 "- Si te preguntan por un insumo, sugiere proveedores típicos en Perú.\n"
-                "- Indica si un insumo está sujeto a fórmula polinómica (índice INEI)."
+                "- Indica si un insumo está sujeto a fórmula polinómica (índice INEC)."
             )
         ),
         'Metrados': (
