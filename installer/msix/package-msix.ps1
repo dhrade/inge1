@@ -73,7 +73,7 @@ try {
 }
 
 if ([string]::IsNullOrEmpty($Output)) {
-    $Output = "IngePresupuestos-$Version.msix"
+    $Output = "PresupuestoEc-$Version.msix"
 }
 
 Write-Host "Empaquetando MSIX $msixVersion -> $Output"

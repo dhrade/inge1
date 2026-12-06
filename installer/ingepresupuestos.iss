@@ -1,4 +1,4 @@
-; Script Inno Setup para IngePresupuestos.
+; Script Inno Setup para Presupuesto Ec.
 ;
 ; Genera un instalador .exe profesional para Windows con wizard en español,
 ; licencia (contrato de usuario final), accesos directos, registro en "Agregar o quitar
@@ -12,7 +12,7 @@
 ; El AppId es un GUID FIJO — NO cambiarlo entre versiones, sino Windows
 ; pensaría que cada release es una app distinta y no haría upgrade limpio.
 
-#define MyAppName "IngePresupuestos"
+#define MyAppName "Presupuesto Ec"
 #define MyAppPublisher "Ing. Marco Sumari Tellez"
 #define MyAppURL "https://ingepresupuestos.com"
 #define MyAppExeName "ingepresupuestos.exe"

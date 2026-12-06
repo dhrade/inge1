@@ -109,7 +109,7 @@ jobs:
           & "installer\msix\package-msix.ps1" `
             -Version "${{ steps.ver.outputs.version }}" `
             -DistDir "dist\ingepresupuestos" `
-            -Output "dist\IngePresupuestos-${{ steps.ver.outputs.version }}.msix"
+            -Output "dist\PresupuestoEc-${{ steps.ver.outputs.version }}.msix"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Listar archivos generados
@@ -134,7 +134,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ingepresupuestos-msix
-          path: dist/IngePresupuestos-*.msix
+          path: dist/PresupuestoEc-*.msix
           retention-days: 7
 
       # Si el workflow se disparó por tag (v0.5.0, v1.0.0, etc.),

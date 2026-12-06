@@ -281,7 +281,7 @@ def _version_win(descripcion, archivo):
                   StringStruct('FileDescription', descripcion),
                   StringStruct('FileVersion', ver),
                   StringStruct('OriginalFilename', archivo),
-                  StringStruct('ProductName', 'IngePresupuestos'),
+                  StringStruct('ProductName', 'Presupuesto Ec'),
                   StringStruct('ProductVersion', ver)])]),
               VarFileInfo([VarStruct('Translation', [0x0C0A, 1200])])])
 
@@ -302,7 +302,7 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=icon,
-    version=_version_win('IngePresupuestos', 'ingepresupuestos.exe'),
+    version=_version_win('Presupuesto Ec', 'ingepresupuestos.exe'),
 )
 
 # ── ingepresupuestos-mcp: programa de CONSOLA para los clientes MCP ─────────
@@ -332,7 +332,7 @@ mcp_exe = EXE(
     upx=False,
     console=True,
     icon=icon,
-    version=_version_win('IngePresupuestos (MCP)', 'ingepresupuestos-mcp.exe'),
+    version=_version_win('Presupuesto Ec (MCP)', 'ingepresupuestos-mcp.exe'),
 )
 
 coll = COLLECT(

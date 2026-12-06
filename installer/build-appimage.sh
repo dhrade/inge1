@@ -8,7 +8,7 @@
 #   ./installer/build-appimage.sh <VERSION>
 #
 # Genera:
-#   dist/IngePresupuestos-<VERSION>-x86_64.AppImage
+#   dist/PresupuestoEc-<VERSION>-x86_64.AppImage
 #
 # En GitHub Actions: ver .github/workflows/build-linux.yml
 
@@ -22,9 +22,9 @@ SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 REPO_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 DIST_DIR="$REPO_ROOT/dist"
 PYINSTALLER_OUT="$DIST_DIR/ingepresupuestos"
-APPDIR="$DIST_DIR/IngePresupuestos.AppDir"
+APPDIR="$DIST_DIR/PresupuestoEc.AppDir"
 ICON_SRC="$REPO_ROOT/resources/icons/elementary/24/ingepresupuestos.png"
-OUTPUT="$DIST_DIR/IngePresupuestos-${VERSION}-x86_64.AppImage"
+OUTPUT="$DIST_DIR/PresupuestoEc-${VERSION}-x86_64.AppImage"
 
 # ── Validaciones ───────────────────────────────────────────────────────────
 if [[ ! -d "$PYINSTALLER_OUT" ]]; then
