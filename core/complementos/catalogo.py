@@ -31,8 +31,11 @@ from core.complementos import esquema, gestor, paquete
 from core.complementos.gestor import ErrorGestor
 from core.complementos.paquete import ErrorPaquete, Paquete
 
-URL = ('https://raw.githubusercontent.com/ingelibre/'
-       'ingepresupuestos-complementos/main/')
+# Catálogo propio de Presupuesto Ec (repositorio por crear); se puede apuntar a
+# otro con la variable de entorno PRESUPUESTO_EC_CATALOGO (termina en «/»).
+URL = os.environ.get('PRESUPUESTO_EC_CATALOGO',
+                     'https://raw.githubusercontent.com/dhrade/'
+                     'presupuesto-ec-complementos/main/')
 ESPERA = 15
 MAX_CATALOGO = 4_000_000
 MAX_ENTRADAS = 1000
@@ -219,7 +222,7 @@ def sincronizar() -> int:
 
 # ── Publicar el propio ───────────────────────────────────────────────────────
 
-REPOSITORIO = 'https://github.com/ingelibre/ingepresupuestos-complementos'
+REPOSITORIO = 'https://github.com/dhrade/presupuesto-ec-complementos'
 
 
 def publicacion(p: Paquete, repositorio: str, zip_: Path) -> dict:

@@ -285,14 +285,7 @@ class AcercaView(QWidget):
             lk.setMinimumWidth(120)
             rl.addWidget(lk)
             lv = QLabel(v)
-            if "href='apoyar'" in v:
-                # Enlace interno: abre la ventana con las formas de apoyar.
-                lv.setTextFormat(Qt.RichText)
-                lv.setOpenExternalLinks(False)
-                lv.setTextInteractionFlags(Qt.TextBrowserInteraction)
-                lv.linkActivated.connect(lambda _u: self._abrir_apoyo())
-                self.lbl_apoyo = lv
-            elif '<a ' in v:
+            if '<a ' in v:
                 # Valor con enlace (p.ej. el sitio web): clicable y abre en
                 # el navegador del sistema.
                 lv.setTextFormat(Qt.RichText)
@@ -354,84 +347,6 @@ class AcercaView(QWidget):
         wrap = QWidget()
         wrap.setLayout(col)
         return wrap
-
-    # ── Apoya al proyecto ─────────────────────────────────────────────────
-    # Espejo de ingepresupuestos.com/apoyar (Marco, 9 sep 2026): es software
-    # libre y gratuito; se apoya probándolo y reportando, recomendándolo o
-    # con un aporte por Yape/Plin (QR) o Liberapay/PayPal.
-    LIBERAPAY_URL = "https://liberapay.com/ingelibre/donate"
-    PAYPAL_CORREO = "ing.marco.sumari@gmail.com"
-    APOYAR_URL = "https://ingepresupuestos.com/apoyar"
-
-    def _abrir_apoyo(self):
-        """Ventana «Apoya al proyecto» (desde la fila de Información técnica)."""
-        from PySide6.QtWidgets import QDialog
-        dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Apoya al proyecto"))
-        dlg.setModal(True)
-        dlg.setStyleSheet(f"QDialog {{ background:{WHITE}; }}")
-        lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self._build_card_apoyo())
-        dlg.setFixedWidth(520)
-        dlg.adjustSize()
-        self._dlg_apoyo = dlg
-        dlg.exec()
-
-    def _build_card_apoyo(self) -> QWidget:
-        card = QFrame()
-        card.setObjectName("cardApoyo")
-        card.setAttribute(Qt.WA_StyledBackground, True)
-        card.setStyleSheet(f"QFrame#cardApoyo {{ background:{WHITE}; border:none; }}")
-        v = QVBoxLayout(card)
-        v.setContentsMargins(22, 18, 22, 18)
-        v.setSpacing(10)
-
-        hd = QWidget()
-        hd.setStyleSheet("background:transparent; border:none;")
-        hl = QHBoxLayout(hd)
-        hl.setContentsMargins(0, 0, 0, 0)
-        hl.setSpacing(8)
-        i_h = QLabel(); i_h.setPixmap(icon("favorito_on").pixmap(20, 20))
-        i_h.setStyleSheet("background:transparent; border:none;")
-        hl.addWidget(i_h)
-        t = QLabel(tr("Apoya al proyecto"))
-        t.setStyleSheet(f"color:{SLATE_700}; font-size:15px; font-weight:700;"
-                        " background:transparent; border:none;")
-        hl.addWidget(t)
-        hl.addStretch(1)
-        v.addWidget(hd)
-
-        intro = QLabel(tr(
-            "IngePresupuestos es software libre y gratuito. Para seguir dando "
-            "soporte y mejorándolo, puedes apoyarlo de tres maneras:<br>"
-            "• <b>Probándolo y reportando</b> lo que falle o te falte, con el "
-            "formulario de contacto de «Acerca de».<br>"
-            "• <b>Recomendándolo</b> a un colega.<br>"
-            "• <b>Con un aporte</b>, si te ahorró horas de trabajo."
-        ))
-        intro.setWordWrap(True)
-        intro.setTextFormat(Qt.RichText)
-        intro.setStyleSheet(f"color:{SLATE_700}; font-size:12px; background:transparent;"
-                            " border:none;")
-        v.addWidget(intro)
-
-        ext = QLabel(
-            tr("<b>Desde el extranjero:</b> "
-               "<a href='{liberapay}' style='color:{color}'>Liberapay</a> "
-               "(tarjeta o PayPal) o PayPal directo a "
-               "<span style='color:{slate}'>{correo}</span>.<br>").format(
-                liberapay=self.LIBERAPAY_URL, color=ORANGE_DARK,
-                slate=SLATE_700, correo=self.PAYPAL_CORREO)
-            + f"<a href='{self.APOYAR_URL}' style='color:{ORANGE_DARK}'>"
-            f"ingepresupuestos.com/apoyar</a>"
-        )
-        ext.setTextFormat(Qt.RichText)
-        ext.setOpenExternalLinks(True)
-        ext.setWordWrap(True)
-        ext.setStyleSheet(f"color:{SLATE_700}; font-size:11px; background:transparent; border:none;")
-        v.addWidget(ext)
-        return card
 
     def _buscar_actualizaciones(self):
         """Chequeo manual de actualizaciones (no silencioso)."""
@@ -756,7 +671,7 @@ class AcercaView(QWidget):
             f"{payload.get('Mensaje', '')}"
         )
         mailto = (
-            f"mailto:info@ingepresupuestos.com"
+            f"mailto:{get_config('correo_contacto', '') or ''}"
             f"?subject={urllib.parse.quote(subject)}"
             f"&body={urllib.parse.quote(body)}"
         )

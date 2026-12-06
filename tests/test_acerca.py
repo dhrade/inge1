@@ -2,9 +2,7 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""«Apoya al proyecto» en Acerca de (Marco, 9 sep 2026): espejo de
-ingepresupuestos.com/apoyar — probarlo y reportar, recomendarlo, o un aporte
-por Yape/Plin (QR + número) o Liberapay/PayPal.
+"""Acerca de: sin ventana de donaciones (eran del autor original, Perú).
 
 Corre con:  QT_QPA_PLATFORM=offscreen venv/bin/python3 tests/test_acerca.py
 """
@@ -33,26 +31,10 @@ def _bd():
         d.init_db()
 
 
-def test_acerca_de_apoya_al_proyecto_con_yape_sin_publicar_el_telefono():
-    from core.config import BASE_DIR
-    from views.acerca_view import AcercaView
-    _bd()
-    from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QDialog
-    v = AcercaView()
-    # La fila de Información técnica abre la ventana (modal: se cierra sola).
-    assert 'Apoya al proyecto' in [k for k, _v in __import__('views.acerca_view', fromlist=['_app_info'])._app_info()]
-    QTimer.singleShot(50, lambda: v._dlg_apoyo.accept())
-    v.lbl_apoyo.linkActivated.emit('apoyar')
-    assert isinstance(v._dlg_apoyo, QDialog) and v._dlg_apoyo.windowTitle() == 'Apoya al proyecto'
-    from PySide6.QtWidgets import QLabel
-    textos = ' '.join(q.text() for q in v._dlg_apoyo.findChildren(QLabel))
-    assert '839' not in textos
-    # Misma ruta que la web
-    web = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'apoyar.html')
-    if os.path.exists(web):
-        html = open(web, encoding='utf-8').read()
-        assert AcercaView.LIBERAPAY_URL in html
+def test_acerca_de_no_ofrece_donaciones_al_autor_original():
+    from views import acerca_view
+    assert not hasattr(acerca_view.AcercaView, '_abrir_apoyo')
+    assert not hasattr(acerca_view.AcercaView, 'LIBERAPAY_URL')
 
 
 if __name__ == '__main__':
