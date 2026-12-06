@@ -416,34 +416,6 @@ class AcercaView(QWidget):
                             " border:none;")
         v.addWidget(intro)
 
-        # Yape / Plin: solo el QR, sin número
-        fila = QWidget()
-        fila.setStyleSheet("background:transparent; border:none;")
-        fl = QHBoxLayout(fila)
-        fl.setContentsMargins(0, 4, 0, 0)
-        fl.setSpacing(12)
-        qr = QLabel()
-        qr.setStyleSheet("background:transparent; border:none;")
-        qr_path = BASE_DIR / "resources" / "qr_yape.png"
-        if qr_path.exists():
-            qr.setPixmap(QPixmap(str(qr_path)).scaled(
-                170, 170, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        fl.addWidget(qr, 0, Qt.AlignTop)
-        dv = QVBoxLayout()
-        dv.setSpacing(4)
-        l1 = QLabel(tr("<b>Yape o Plin</b> <span style='color:#95A3AB'>Perú</span>"))
-        l1.setTextFormat(Qt.RichText)
-        l1.setStyleSheet(f"color:{SLATE_700}; font-size:12px; background:transparent; border:none;")
-        dv.addWidget(l1)
-        nota = QLabel(tr("Escanea el código desde tu app. "
-                      "A nombre de Marco Sumari."))
-        nota.setWordWrap(True)
-        nota.setStyleSheet(f"color:#95A3AB; font-size:10px; background:transparent; border:none;")
-        dv.addWidget(nota)
-        dv.addStretch(1)
-        fl.addLayout(dv, 1)
-        v.addWidget(fila)
-
         ext = QLabel(
             tr("<b>Desde el extranjero:</b> "
                "<a href='{liberapay}' style='color:{color}'>Liberapay</a> "

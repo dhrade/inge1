@@ -2,11 +2,12 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""ubigeo — base UBIGEO del Perú (INEC) para autocompletar la ubicación.
+"""ubigeo — división político-administrativa para autocompletar la ubicación.
 
-Dataset: `resources/ubigeo_peru.json` (1,893 distritos · 196 provincias ·
-25 departamentos), derivado de jmcastagnetto/ubigeo-peru-aumentado (INEI).
-Cada registro: {u: ubigeo, d: distrito, p: provincia, r: departamento}.
+Dataset OPCIONAL: `resources/division_ec.json` (parroquia/cantón/provincia del
+INEC). No se incluye hasta contar con la fuente oficial; sin el archivo el
+campo Ubicación es texto libre. Cada registro: {u: código, d: parroquia (o
+cantón), p: cantón (o provincia), r: provincia}.
 
 Uso típico (vista Nuevo Proyecto): `cargar_ubigeo()` devuelve la lista de
 distritos con una etiqueta legible «Distrito, Provincia, Departamento» y una
@@ -20,7 +21,7 @@ from functools import lru_cache
 from core.config import BASE_DIR
 from utils.formatting import norm_busqueda
 
-_RUTA = BASE_DIR / "resources" / "ubigeo_peru.json"
+_RUTA = BASE_DIR / "resources" / "division_ec.json"
 
 # Partículas que en español van en minúscula dentro de un nombre propio.
 _PARTICULAS = {"de", "del", "la", "las", "los", "y", "e"}
