@@ -13,6 +13,7 @@ name: Build macOS
 on:
   push:
     tags: ['v*']
+    branches: ['presupuesto-ec']   # beta: cada push a la rama genera los .dmg como artefacto
   workflow_dispatch:
     inputs:
       publicar:
