@@ -1,18 +1,18 @@
-name: Build macOS (beta)
+name: Build macOS
 
-# Versión de PRUEBA para Mac, a pedido de usuarios de Mac (nov-2026).
-# Solo se lanza a mano (pestaña Actions ▸ Build macOS (beta) ▸ Run workflow):
-# todavía no sale con los tags, hasta que los usuarios de Mac confirmen que
-# funciona. Entonces se añade `push: tags: ['v*']` y se sube a la release.
+# Presupuesto Ec para macOS 12 (Monterey) o posterior, en dos paquetes:
+# Apple Silicon (arm64) e Intel (x86_64).
 #
-# Dos paquetes: Apple Silicon (arm64, M1–M4) e Intel (x86_64). Sin firma de
-# Apple: la primera vez se abre desde Ajustes del Sistema ▸ Privacidad y
-# seguridad ▸ «Abrir igualmente» (hasta macOS 14, también clic derecho ▸ Abrir).
+# Cuándo corre:
+#   - al subir una etiqueta v* (y entonces adjunta los .dmg a esa release)
+#   - a mano, desde Actions ▸ Build macOS ▸ Run workflow
 #
-# Con «publicar = true», los .dmg se suben a una pre-release `mac-beta` con
-# enlace público, para que los probadores los descarguen sin cuenta de
-# GitHub. Con «false» solo quedan como artefactos del run.
+# Sin firma ni notarización de Apple: la primera vez se abre desde Ajustes del
+# Sistema ▸ Privacidad y seguridad ▸ «Abrir igualmente» (en macOS 12–14 también
+# sirve clic derecho ▸ Abrir).
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       publicar:
@@ -22,6 +22,11 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # Versión mínima de macOS que se promete. Debe coincidir con
+  # LSMinimumSystemVersion del spec y con el máximo del paso de verificación.
+  MACOSX_DEPLOYMENT_TARGET: '12.0'
 
 jobs:
   dmg:
@@ -55,19 +60,30 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # Igual que en Windows: el modelo RAG se baja de R2; si no está, la app
-      # usa la búsqueda difusa (Fase 1).
-      - name: Descargar modelo RAG (model2vec) desde R2
+      # Modelo de búsqueda semántica (opcional). Sin la variable de repositorio
+      # RAG_MODEL_URL el binario sale sin él y usa la búsqueda difusa.
+      - name: Modelo de búsqueda semántica (opcional)
+        env:
+          RAG_MODEL_URL: ${{ vars.RAG_MODEL_URL }}
         run: |
-          mkdir -p resources/models
-          if curl -fsSL "https://downloads.ingepresupuestos.com/models/potion-multilingual-128M.tar.gz" -o "$RUNNER_TEMP/m2v.tar.gz"; then
-            tar -xzf "$RUNNER_TEMP/m2v.tar.gz" -C resources/models/ && echo "modelo RAG OK"
+          if [ -n "$RAG_MODEL_URL" ]; then
+            mkdir -p resources/models
+            curl -fsSL "$RAG_MODEL_URL" -o "$RUNNER_TEMP/m2v.tar.gz" \
+              && tar -xzf "$RUNNER_TEMP/m2v.tar.gz" -C resources/models/ \
+              && echo "modelo RAG OK" \
+              || echo "::warning::no se pudo bajar el modelo; se usará la búsqueda difusa"
           else
-            echo "::warning::modelo RAG no disponible en R2 — el binario saldrá sin Fase 2 (usa fuzzy)"
+            echo "RAG_MODEL_URL no definida: sin modelo semántico (búsqueda difusa)"
           fi
 
       - name: Compilar con PyInstaller
         run: pyinstaller ingepresupuestos.spec --noconfirm
+
+      # Falla si algún binario del .app (Qt, Python, numpy, ifcopenshell…) pide
+      # una macOS más nueva que la prometida. El deployment target no cambia
+      # las ruedas ya compiladas de terceros: esto es lo que lo comprueba.
+      - name: Verificar versión mínima de macOS (12.0)
+        run: python scripts/verificar_macos_minimo.py dist/ingepresupuestos.app 12.0
 
       - name: Versión
         id: ver
@@ -94,17 +110,28 @@ jobs:
 
       - name: Crear el .dmg
         run: |
-          DMG="dist/IngePresupuestos-${{ steps.ver.outputs.version }}-macos-${{ matrix.arch }}.dmg"
+          DMG="dist/PresupuestoEc-${{ steps.ver.outputs.version }}-macos-${{ matrix.arch }}.dmg"
           mkdir -p "$RUNNER_TEMP/dmg"
-          cp -R dist/ingepresupuestos.app "$RUNNER_TEMP/dmg/IngePresupuestos.app"
+          cp -R dist/ingepresupuestos.app "$RUNNER_TEMP/dmg/Presupuesto Ec.app"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
-          hdiutil create -volname "IngePresupuestos" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO "$DMG"
+          hdiutil create -volname "Presupuesto Ec" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO "$DMG"
           ls -la dist/*.dmg
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ingepresupuestos-macos-${{ matrix.arch }}
+          name: presupuesto-ec-macos-${{ matrix.arch }}
           path: dist/*.dmg
+
+      # En una etiqueta v*: se adjuntan los .dmg a esa release (se crea si falta).
+      - name: Adjuntar a la release de la etiqueta
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Presupuesto Ec $TAG" \
+            --notes "Presupuesto Ec $TAG. macOS 12 (Monterey) o posterior: Apple Silicon (arm64) e Intel (x86_64). Sin firma de Apple: la primera vez, Ajustes del Sistema ▸ Privacidad y seguridad ▸ «Abrir igualmente»."
+          gh release upload "$TAG" dist/*.dmg --clobber
 
       - name: Subir a la pre-release mac-beta
         if: inputs.publicar
@@ -112,6 +139,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view mac-beta >/dev/null 2>&1 || gh release create mac-beta --prerelease \
-            --title "IngePresupuestos para Mac (beta de prueba)" \
-            --notes "Versión de prueba para macOS. Apple Silicon (M1–M4): archivo arm64. Intel: archivo x86_64. Sin firma de Apple: la primera vez macOS la bloquea; entra en Ajustes del Sistema ▸ Privacidad y seguridad y pulsa «Abrir igualmente» (en macOS 14 o anterior también sirve clic derecho ▸ Abrir). Cuéntanos si funciona respondiendo al correo con el que te llegó este enlace, o en https://github.com/ingelibre/ingepresupuestos/issues"
+            --title "Presupuesto Ec para Mac (beta de prueba)" \
+            --notes "Versión de prueba para macOS 12 o posterior. Apple Silicon (M1–M4): archivo arm64. Intel: archivo x86_64. Sin firma de Apple: la primera vez, Ajustes del Sistema ▸ Privacidad y seguridad ▸ «Abrir igualmente»."
           gh release upload mac-beta dist/*.dmg --clobber

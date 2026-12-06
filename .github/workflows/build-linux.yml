@@ -50,13 +50,20 @@ jobs:
       # Modelo de embeddings RAG Fase 2 (model2vec int8, ~147 MB). Gitignored →
       # se baja de R2. Tolerante: si falla/no está, el .spec lo omite y la app
       # degrada a fuzzy (Fase 1). Súbelo a R2 antes del release (RELEASE_CHECKLIST).
-      - name: Descargar modelo RAG (model2vec) desde R2
+      # Modelo de búsqueda semántica (opcional): sin la variable de repositorio
+      # RAG_MODEL_URL el binario sale sin él y usa la búsqueda difusa.
+      - name: Modelo de búsqueda semántica (opcional)
+        env:
+          RAG_MODEL_URL: ${{ vars.RAG_MODEL_URL }}
         run: |
-          mkdir -p resources/models
-          if curl -fsSL "https://downloads.ingepresupuestos.com/models/potion-multilingual-128M.tar.gz" -o /tmp/m2v.tar.gz; then
-            tar -xzf /tmp/m2v.tar.gz -C resources/models/ && echo "modelo RAG OK"
+          if [ -n "$RAG_MODEL_URL" ]; then
+            mkdir -p resources/models
+            curl -fsSL "$RAG_MODEL_URL" -o /tmp/m2v.tar.gz \
+              && tar -xzf /tmp/m2v.tar.gz -C resources/models/ \
+              && echo "modelo RAG OK" \
+              || echo "::warning::no se pudo bajar el modelo; se usará la búsqueda difusa"
           else
-            echo "::warning::modelo RAG no disponible en R2 — el binario saldrá sin Fase 2 (usa fuzzy)"
+            echo "RAG_MODEL_URL no definida: sin modelo semántico (búsqueda difusa)"
           fi
 
       - name: Compilar con PyInstaller

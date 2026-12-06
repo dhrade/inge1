@@ -363,9 +363,13 @@ if sys.platform == 'darwin':
         coll,
         name='ingepresupuestos.app',
         icon=icon,
-        bundle_identifier='pe.tuxiasumari.ingepresupuestos',
+        bundle_identifier='ec.presupuestoec.app',
         info_plist={
-            'CFBundleDisplayName': 'ingePresupuestos',
+            'CFBundleDisplayName': 'Presupuesto Ec',
+            # Versión mínima prometida: macOS 12 (Monterey). El workflow de
+            # macOS compila con MACOSX_DEPLOYMENT_TARGET=12.0 y revisa los
+            # binarios con scripts/verificar_macos_minimo.py.
+            'LSMinimumSystemVersion': '12.0',
             'CFBundleShortVersionString': _version,
             'CFBundleVersion': _version,
             'LSBackgroundOnly': False,
