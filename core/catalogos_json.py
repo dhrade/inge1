@@ -43,14 +43,16 @@ def exportar_recursos_json(filepath: str,
             placeholders = ','.join('?' * len(filtro_ids))
             rows = conn.execute(
                 f"SELECT codigo, descripcion, tipo, unidad, precio, indice_inei, "
-                f"proveedor FROM recursos WHERE id IN ({placeholders}) "
+                f"proveedor, fecha_precio, fuente_precio, nota "
+                f"FROM recursos WHERE id IN ({placeholders}) "
                 f"ORDER BY tipo, codigo",
                 filtro_ids
             ).fetchall()
         else:
             rows = conn.execute(
                 "SELECT codigo, descripcion, tipo, unidad, precio, indice_inei, "
-                "proveedor FROM recursos ORDER BY tipo, codigo"
+                "proveedor, fecha_precio, fuente_precio, nota "
+                "FROM recursos ORDER BY tipo, codigo"
             ).fetchall()
     finally:
         conn.close()
@@ -69,6 +71,10 @@ def exportar_recursos_json(filepath: str,
         # sale igual que antes.
         if (r['proveedor'] or '').strip():
             item['proveedor'] = r['proveedor'].strip()
+        # Vigencia, fuente y nota del precio: solo si las tiene.
+        for campo in ('fecha_precio', 'fuente_precio', 'nota'):
+            if (r[campo] or '').strip():
+                item[campo] = r[campo].strip()
         items.append(item)
 
     payload = {
@@ -130,6 +136,9 @@ def importar_recursos_json(filepath: str,
             trae_prov = 'proveedor' in r
             proveedor = str(r.get('proveedor') or '').strip()
 
+            extra = {k: str(r.get(k) or '').strip()
+                     for k in ('fecha_precio', 'fuente_precio', 'nota') if k in r}
+
             existente = None
             if codigo:
                 existente = conn.execute(
@@ -148,6 +157,9 @@ def importar_recursos_json(filepath: str,
                 if trae_prov:
                     conn.execute("UPDATE recursos SET proveedor=? WHERE id=?",
                                  (proveedor, existente['id']))
+                for k, v in extra.items():
+                    conn.execute(f"UPDATE recursos SET {k}=? WHERE id=?",
+                                 (v, existente['id']))
                 n_actualizados += 1
             else:
                 conn.execute(
@@ -155,6 +167,9 @@ def importar_recursos_json(filepath: str,
                     "precio, indice_inei, proveedor) VALUES (?,?,?,?,?,?,?)",
                     (codigo, desc, tipo, unidad, precio, inei, proveedor)
                 )
+                for k, v in extra.items():
+                    conn.execute(f"UPDATE recursos SET {k}=? WHERE id=last_insert_rowid()",
+                                 (v,))
                 n_creados += 1
         conn.commit()
     finally:

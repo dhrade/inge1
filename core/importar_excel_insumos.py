@@ -29,6 +29,7 @@ Este módulo es la lógica pura —sin Qt— que usa
 """
 from __future__ import annotations
 
+from datetime import date
 import hashlib
 import json
 import re
@@ -647,6 +648,10 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                     precio = ex['precio']
                     res['precio_conservado'] += 1
                 inei = ins.inei or ex['indice_inei'] or _inei_para(ins)
+                if precio != (ex['precio'] or 0):
+                    # el precio cambió: su vigencia pasa a ser la de esta carga
+                    conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=?",
+                                 (date.today().isoformat(), ex['id']))
                 conn.execute(
                     "UPDATE recursos SET descripcion=?, tipo=?, unidad=?, precio=?, "
                     "indice_inei=? WHERE id=?",
@@ -664,6 +669,8 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                     "indice_inei, proveedor) VALUES (?,?,?,?,?,?,?)",
                     (cod, ins.descripcion, ins.tipo, ins.unidad, ins.precio, inei,
                      ins.proveedor))
+                conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=last_insert_rowid()",
+                             (date.today().isoformat(),))
                 res['nuevos'] += 1
         conn.commit()
     finally:

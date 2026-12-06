@@ -896,6 +896,11 @@ def init_db():
         ('proy_administrador', "ALTER TABLE proyectos ADD COLUMN administrador TEXT DEFAULT ''"),
         # Proveedor del insumo, para separar las compras (issue #60).
         ('rec_proveedor', "ALTER TABLE recursos ADD COLUMN proveedor TEXT DEFAULT ''"),
+        # Vigencia, fuente y nota del precio de un insumo (Ecuador): de cuándo es
+        # el precio, de dónde salió (proforma, boletín, contrato) y una nota libre.
+        ('rec_fecha_precio', "ALTER TABLE recursos ADD COLUMN fecha_precio TEXT DEFAULT ''"),
+        ('rec_fuente_precio', "ALTER TABLE recursos ADD COLUMN fuente_precio TEXT DEFAULT ''"),
+        ('rec_nota', "ALTER TABLE recursos ADD COLUMN nota TEXT DEFAULT ''"),
         # PU de la partida al cerrar la valorización: lo cerrado no cambia
         # aunque después se reajuste el presupuesto. NULL = abierta.
         ('vd_pu_cerrado', "ALTER TABLE valorizacion_detalle ADD COLUMN pu_cerrado REAL"),
