@@ -487,6 +487,9 @@ def desglose_de_iu(proyecto_id: int, codigo: str,
                                             detallar_partidas=True)
         indices = {r['id']: (r['indice_inei'] or '').strip()
                    for r in conn.execute("SELECT id, indice_inei FROM recursos")}
+        catalogo_activo = {r['codigo'] for r in conn.execute(
+            "SELECT codigo FROM indices_inei WHERE serie=? AND activo=1",
+            (SERIE_ACTUAL,))}
         partidas = {r['id']: dict(r) for r in conn.execute(
             "SELECT id, item, descripcion, unidad, metrado FROM partidas_ppto "
             "WHERE proyecto_id=?", (proyecto_id,))}
@@ -497,8 +500,10 @@ def desglose_de_iu(proyecto_id: int, codigo: str,
     total = 0.0
     for ins in insumos:
         cod = indices.get(ins['recurso_id'], '')
-        if not cod or cod == '00':
-            # En Ecuador un recurso sin índice no pertenece a un IU supuesto.
+        if (not cod or cod == '00'
+                or ((get_config('pais', 'EC') or 'EC') == 'EC'
+                    and cod not in catalogo_activo)):
+            # En Ecuador un recurso sin índice IPCO activo no pertenece a un IU supuesto.
             if (get_config('pais', 'EC') or 'EC') == 'EC':
                 continue
             cod = INEI_DEFAULT.get(ins.get('tipo') or 'MAT', '39')
@@ -585,7 +590,8 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
         # «Índice 80» en vez de su nombre.
         asegurar_seed(conn)
         nombres = dict(conn.execute(
-            "SELECT codigo, nombre FROM indices_inei WHERE serie=?",
+            "SELECT codigo, nombre FROM indices_inei "
+            "WHERE serie=? AND activo=1",
             (serie,)).fetchall())
     finally:
         conn.close()
@@ -600,6 +606,8 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
         tipo = ins.get('tipo') or 'MAT'
         cod = indices.get(ins['recurso_id'], '')
         asignado = bool(cod) and cod != '00'
+        if (get_config('pais', 'EC') or 'EC') == 'EC':
+            asignado = asignado and cod in nombres
         if not asignado:
             sin_indice += monto
             sin_asignar.append({'recurso_id': ins['recurso_id'],
