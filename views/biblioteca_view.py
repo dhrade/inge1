@@ -205,6 +205,13 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self.btn_nuevo.clicked.connect(self._nuevo)
         top.addWidget(self.btn_nuevo)
 
+        self.btn_tipos_obra = self._mk_btn("Tipos de obra", icon_name="biblioteca", on_dark=True)
+        self.btn_tipos_obra.setToolTip(
+            "Crear y organizar tipos de obra y especialidades sin modificar el programa"
+        )
+        self.btn_tipos_obra.clicked.connect(self._gestionar_tipos_obra)
+        top.addWidget(self.btn_tipos_obra)
+
         # Import / Export JSON (Diccionario de Elementos)
         from PySide6.QtWidgets import QMenu as _QMenu
         self.btn_import = self._mk_btn(tr("Importar ▾"), icon_name="importar", on_dark=True)
@@ -329,6 +336,12 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         QShortcut(QKeySequence("Delete"), self, activated=self._eliminar_seleccion)
         QShortcut(QKeySequence("F5"), self, activated=self.cargar)
         QShortcut(QKeySequence("Ctrl+F"), self, activated=lambda: self.inp_q.setFocus())
+
+    def _gestionar_tipos_obra(self):
+        """Abre el gestor de la taxonomía ampliable de construcción."""
+        from views.catalogo_obras_dialog import CatalogoObrasDialog
+        dialog = CatalogoObrasDialog(self)
+        dialog.exec()
 
     def _build_panel_detalle(self) -> QFrame:
         fr = QFrame()
