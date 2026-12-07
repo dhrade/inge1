@@ -579,7 +579,12 @@ def preparar_insumos(filas: list[list], op: Opciones):
         # Sin código y con la celda de precio VACÍA (no en 0) es una nota al
         # pie o un subtítulo: «Valores válidos desde el 1/06/2026», «N/C — NO
         # SE COTIZA». Contarla como «sin precio» inflaba ese número.
-        if not cod and _texto(pre_raw) == '':
+        # Una fila sin código y sin precio puede ser una nota al pie, pero si
+        # trae tipo y unidad es un recurso válido de la plantilla Ecuador:
+        # se crea con precio 0 para completarlo manualmente más adelante.
+        if (not cod and _texto(pre_raw) == '' and not op.tipo_fijo
+                and not _texto(_celda(f, cols.get('tipo')))
+                and not _texto(_celda(f, cols.get('unidad')))):
             omitidos.append((nfila, 'texto'))
             continue
         if op.tipo_fijo:
