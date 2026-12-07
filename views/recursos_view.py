@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QSizePolicy, QStyledItemDelegate, QStyle, QStyleOptionViewItem, QApplication,
 )
 
-from core.database import get_db, _siguiente_codigo_inei
+from core.database import get_db, _siguiente_codigo_inei, _siguiente_codigo_recurso_ec
 from views._catalogo_base import (CatalogoTablaMixin, UnidadSuperindiceMixin,
                                  poner_completador_proveedores)
 from core.config import TIPOS_RECURSO, INEI_DEFAULT
@@ -122,7 +122,7 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         if self.es_edicion:
             self._cargar()
         else:
-            self._on_tipo_change()  # preselecciona índice por defecto
+            self.cmb_inei.setCurrentIndex(0)  # un recurso puede no tener índice IPCO
 
     def _build(self):
         v = QVBoxLayout(self)
@@ -274,12 +274,9 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
     def _on_tipo_change(self):
         if self.es_edicion:
             return  # no auto-modificar al editar
-        tipo = self.cmb_tipo.currentData()
-        inei_def = INEI_DEFAULT.get(tipo, '39')
-        for i in range(self.cmb_inei.count()):
-            if self.cmb_inei.itemData(i) == inei_def:
-                self.cmb_inei.setCurrentIndex(i)
-                return
+        # No se asigna un índice por defecto: muchos recursos locales no están
+        # cubiertos por IPCO. El usuario lo selecciona solo si corresponde.
+        self.cmb_inei.setCurrentIndex(0)
 
     def _on_inei_change(self):
         es_otro = self.cmb_inei.currentData() == 'OTRO'
@@ -300,10 +297,12 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
             return
         inei = self._inei_actual()
         from core.indices_inei import es_codigo_iu
+        conn = get_db()
         if es_codigo_iu(inei):
-            conn = get_db()
             self.inp_codigo.setText(_siguiente_codigo_inei(conn, inei))
-            conn.close()
+        else:
+            self.inp_codigo.setText(_siguiente_codigo_recurso_ec(conn, self.cmb_tipo.currentData()))
+        conn.close()
         else:
             if not self.es_edicion:
                 self.inp_codigo.clear()
@@ -346,12 +345,11 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
 
         inei = self._inei_actual()
         from core.indices_inei import codigo_iu, es_codigo_iu
-        if not es_codigo_iu(inei):
-            self.lbl_err.setText(tr("El Índice INEC es obligatorio: dos dígitos, o con su "
-                                    "guion como el 47-1."))
+        if inei and not es_codigo_iu(inei):
+            self.lbl_err.setText(tr("El código IPCO/INEC debe ser válido; si el recurso no tiene índice, deje este campo vacío."))
             self.cmb_inei.setFocus()
             return
-        inei = codigo_iu(inei)
+        inei = codigo_iu(inei) if inei else ''
 
         tipo = self.cmb_tipo.currentData()
         unidad = self.inp_unidad.text().strip()
@@ -376,7 +374,8 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
 
         conn = get_db()
         if not codigo:
-            codigo = _siguiente_codigo_inei(conn, inei)
+            codigo = (_siguiente_codigo_inei(conn, inei) if inei
+                      else _siguiente_codigo_recurso_ec(conn, tipo))
 
         # Para overhead (% MO / % MAT / % EQ) el precio debe ser 0
         if unidad.startswith('%'):
