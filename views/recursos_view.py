@@ -235,6 +235,11 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
 
         v.addLayout(form)
 
+        self.btn_historial = QPushButton(tr("Ver historial de precios…"))
+        self.btn_historial.setVisible(self.es_edicion)
+        self.btn_historial.clicked.connect(self._ver_historial_precios)
+        v.addWidget(self.btn_historial)
+
         # Mensaje de error
         self.lbl_err = QLabel("")
         self.lbl_err.setStyleSheet(f"color:{RED_500}; font-size:12px; padding:2px 0;")
@@ -308,6 +313,34 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
                 self.inp_codigo.setText(codigo)
         finally:
             conn.close()
+
+    def _ver_historial_precios(self):
+        if not self.recurso.get('id'):
+            return
+        conn = get_db()
+        try:
+            filas = conn.execute(
+                "SELECT precio_anterior, precio, fuente_precio, fecha_precio, "
+                "origen, registrado_en FROM recursos_precios_historial "
+                "WHERE recurso_id=? ORDER BY id DESC LIMIT 100",
+                (self.recurso['id'],)
+            ).fetchall()
+        finally:
+            conn.close()
+        if not filas:
+            QMessageBox.information(self, tr("Historial de precios"),
+                                    tr("Todavía no hay cambios de precio registrados."))
+            return
+        lineas = []
+        for r in filas:
+            anterior = "—" if r['precio_anterior'] is None else f"$ {float(r['precio_anterior']):,.4f}"
+            lineas.append(
+                f"$ {float(r['precio']):,.4f}  |  {r['fecha_precio'] or 'sin fecha'}\\n"
+                f"  Anterior: {anterior}  |  Fuente: {r['fuente_precio'] or 'no indicada'}\\n"
+                f"  Registro: {r['origen'] or '—'} · {r['registrado_en'] or ''}"
+            )
+        QMessageBox.information(self, tr("Historial de precios"),
+                                "\\n\\n".join(lineas))
 
     def _cargar(self):
         r = self.recurso
