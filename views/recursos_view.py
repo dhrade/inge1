@@ -654,12 +654,30 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         uso = self.cmb_uso.currentData() if hasattr(self, 'cmb_uso') else ''
         prov = self.cmb_prov.currentData() if hasattr(self, 'cmb_prov') else ''
 
-        sql = (
-            "SELECT r.id, r.codigo, r.descripcion, r.tipo, r.unidad, r.precio, "
-            "       r.indice_inei, r.proveedor, "
-            "       (SELECT COUNT(*) FROM acu_items ai WHERE ai.recurso_id=r.id) AS usos "
-            "FROM recursos r WHERE COALESCE(r.codigo,'') != 'SUBPARTIDA'"
-        )
+        # Al elegir una familia, la consulta lee su catálogo independiente.
+        # La vista general conserva la consulta común para facilitar búsquedas globales.
+        catalogos = {
+            'MAT': ('catalogo_materiales', 'c.indice_ipco'),
+            'MO': ('catalogo_mano_obra', "''"),
+            'EQ': ('catalogo_equipos', 'c.indice_ipco'),
+            'SC': ('catalogo_servicios', "''"),
+        }
+        if tipo in catalogos:
+            tabla, indice_sql = catalogos[tipo]
+            sql = (
+                "SELECT r.id, c.codigo, c.descripcion, r.tipo, c.unidad, c.precio, "
+                f"       {indice_sql} AS indice_inei, c.proveedor, "
+                "       (SELECT COUNT(*) FROM acu_items ai WHERE ai.recurso_id=r.id) AS usos "
+                f"FROM recursos r JOIN {tabla} c ON c.recurso_id=r.id "
+                "WHERE COALESCE(c.codigo,'') != 'SUBPARTIDA'"
+            )
+        else:
+            sql = (
+                "SELECT r.id, r.codigo, r.descripcion, r.tipo, r.unidad, r.precio, "
+                "       r.indice_inei, r.proveedor, "
+                "       (SELECT COUNT(*) FROM acu_items ai WHERE ai.recurso_id=r.id) AS usos "
+                "FROM recursos r WHERE COALESCE(r.codigo,'') != 'SUBPARTIDA'"
+            )
         params: list = []
         if q:
             sql += (" AND (_norm(r.descripcion) LIKE ? OR _norm(r.codigo) LIKE ?"
