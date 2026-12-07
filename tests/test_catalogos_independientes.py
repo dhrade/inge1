@@ -65,3 +65,34 @@ def test_migracion_es_idempotente_y_no_duplica_registros():
     counts = migrar_catalogos_independientes(conn)
     assert counts == {'materiales': 1, 'mano_obra': 1, 'equipos': 1, 'servicios': 1}
     conn.close()
+
+
+def test_migracion_y_actualizacion_no_pisan_campos_especificos():
+    conn = _db()
+    migrar_catalogos_independientes(conn)
+    conn.execute(
+        "UPDATE catalogo_mano_obra SET salario_mensual=850, salario_hora=5.2, "
+        "jornada_horas=8, cargas_sociales_pct=35, especialidad='Albañilería' "
+        "WHERE recurso_id=(SELECT id FROM recursos WHERE codigo='MO-1')"
+    )
+    conn.execute(
+        "UPDATE catalogo_equipos SET rendimiento=12, capacidad='400 litros', "
+        "marca='Marca de prueba' WHERE recurso_id=(SELECT id FROM recursos WHERE codigo='EQ-1')"
+    )
+    migrar_catalogos_independientes(conn)
+    mo = conn.execute(
+        "SELECT salario_mensual,salario_hora,jornada_horas,cargas_sociales_pct,especialidad "
+        "FROM catalogo_mano_obra"
+    ).fetchone()
+    assert mo == (850.0, 5.2, 8.0, 35.0, 'Albañilería')
+    eq = conn.execute(
+        "SELECT rendimiento,capacidad,marca FROM catalogo_equipos"
+    ).fetchone()
+    assert eq == (12.0, '400 litros', 'Marca de prueba')
+
+    conn.execute("UPDATE recursos SET precio=6.0 WHERE codigo='MO-1'")
+    mo = conn.execute(
+        "SELECT precio,salario_mensual,especialidad FROM catalogo_mano_obra"
+    ).fetchone()
+    assert mo == (6.0, 850.0, 'Albañilería')
+    conn.close()
