@@ -183,7 +183,7 @@ class ImportarExcelDialog(QDialog):
         etiquetas = {
             'codigo': tr("Código"), 'descripcion': tr("Descripción *"),
             'unidad': tr("Unidad"), 'precio': tr("Precio *"),
-            'tipo': tr("Tipo"), 'inei': tr("Índice INEC"),
+            'tipo': tr("Tipo"), 'inei': tr("Índice IPCO/INEC (opcional)"),
             'proveedor': tr("Proveedor"),
             'fuente': tr("Fuente del precio"),
             'fecha_precio': tr("Fecha del precio"),
