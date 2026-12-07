@@ -18,8 +18,11 @@ odfpy>=1.4.1
 pypdf>=4.0.0
 pyinstaller>=6.0.0
 Pillow>=10.0.0
-cryptography>=42.0.0
-pyodbc>=5.0.0
+# En macOS no se usa ODBC para el importador Access; se evita traer unixODBC
+# (sus wheels/Homebrew actuales pueden exigir macOS 14/15).
+cryptography>=42.0.0; sys_platform == "darwin"
+cryptography>=42.0.0; sys_platform != "darwin"
+pyodbc>=5.0.0; sys_platform != "darwin"
 access-parser>=0.0.6
 # RAG Fase 2 — recuperación semántica de partidas (embeddings estáticos, sin
 # PyTorch). Trae tokenizers/safetensors/huggingface_hub. El MODELO (~147 MB) NO
