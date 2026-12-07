@@ -1715,6 +1715,29 @@ def _siguiente_codigo_inei(conn, indice: str) -> str:
     return f"{indice}{seq:05d}"
 
 
+def _siguiente_codigo_recurso_ec(conn, tipo: str) -> str:
+    """Código interno ecuatoriano para recursos sin índice IPCO asignado.
+
+    Mantiene los códigos IPCO en su campo propio; no inventa un índice para
+    materiales, servicios o equipos que no estén cubiertos por el IPCO.
+    """
+    tipo = str(tipo or 'MAT').upper()
+    if tipo not in ('MO', 'MAT', 'EQ', 'SC'):
+        tipo = 'MAT'
+    prefijo = f"EC-{tipo}-"
+    filas = conn.execute(
+        "SELECT codigo FROM recursos WHERE codigo LIKE ?",
+        (prefijo + "%",)
+    ).fetchall()
+    mayor = 0
+    for fila in filas:
+        codigo = str(fila['codigo'] or '')
+        sufijo = codigo[len(prefijo):]
+        if sufijo.isdigit():
+            mayor = max(mayor, int(sufijo))
+    return f"{prefijo}{mayor + 1:06d}"
+
+
 def guardar_filas_metrado(conn, partida_id: int, filas: list) -> list[int]:
     """Deja la planilla de la partida exactamente con `filas`:
     ``(id | None, orden, descripcion, n_estructuras, n_elementos, area, largo,
