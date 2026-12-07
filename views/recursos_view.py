@@ -1018,7 +1018,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         conn = get_db()
         placeholders = ','.join('?' * len(filas))
         rows = conn.execute(
-            f"SELECT codigo, descripcion, tipo, unidad, precio, indice_inei, proveedor "
+            f"SELECT codigo, descripcion, tipo, unidad, precio, indice_inei, proveedor, fuente_precio, fecha_precio "
             f"FROM recursos WHERE id IN ({placeholders}) "
             f"ORDER BY tipo, codigo, descripcion",
             filas
