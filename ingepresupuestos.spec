@@ -220,6 +220,12 @@ if _ifc is not None:
     hiddenimports += ['ifcopenshell', 'ifcopenshell.geom',
                       'ifcopenshell.util.mvd_info', 'ifcopenshell.util.schema']
 
+# En macOS el lector Access usa access-parser; pyodbc/ODBC solo se usa en
+# Windows. No empaquetar ODBC ni PDFium (no hay uso directo en la aplicación)
+# evita introducir dylibs que elevan el mínimo de Monterey.
+if sys.platform == 'darwin':
+    hiddenimports = [m for m in hiddenimports if m != 'pyodbc']
+
 # ── Exclusiones — reducen tamaño del binario ────────────────────────────────
 excludes = [
     'tkinter',          # no usado, viene con Python por defecto
@@ -233,6 +239,8 @@ excludes = [
     'ifcopenshell.express',
     'shapely',
 ]
+if sys.platform == 'darwin':
+    excludes += ['pyodbc', 'pypdfium2', 'pypdfium2_raw']
 
 a = Analysis(
     ['main.py'],
