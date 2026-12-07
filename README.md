@@ -30,6 +30,7 @@ funcionan si el usuario configura su propio proveedor (Configuración → Asiste
 
 - **Presupuestos** con árbol jerárquico, sub-presupuestos, **ACU** (Análisis de Costos Unitarios) editable y precios por proyecto. Cada proyecto guarda sus propios precios; el botón **«Precios del catálogo»** muestra cuáles cambiaron en el catálogo y deja elegir cuáles traer, con vista previa.
 - **Catálogo de insumos** y **biblioteca de costos unitarios** reutilizables entre proyectos, con edición y duplicado de insumos sin salir del ACU.
+- **Biblioteca de construcción ampliable**: tipos de obra y especialidades configurables (edificaciones, vías y pavimentos, canalizaciones y redes, cerramientos, movimiento de tierras, obras civiles e infraestructura). Incluye especialidades iniciales como acabados y carpintería, mobiliario y equipamiento; el usuario puede crear nuevas categorías sin modificar el código.
 - **Cronograma**: **Gantt** interactivo con ruta crítica (CPM), exporta a MS Project (XML), colores por nivel, Valorizado, **Curva S** y Adquisiciones.
 - **Ida y vuelta con Microsoft Project**: exporta el cronograma como XML, edítalo en Project y el botón **«Desde Project»** trae las duraciones y predecesoras que cambiaron, mostrando los cambios antes de aplicarlos. Cada partida viaja con su identificador, así que las dependencias se traducen a la numeración correcta.
 - **Control de Obra**: requerimientos, almacén/kárdex, cuaderno de obra, valorizaciones con reajuste por fórmula polinómica y curva S real (programado vs reprogramado vs real).
