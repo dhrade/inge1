@@ -34,7 +34,7 @@ def limites(proyecto_id: int | None = None) -> dict:
     """Topes de la fórmula polinómica según el país del programa.
 
     Ecuador (por defecto): salen de los parámetros normativos —editables y por
-    proyecto—: máximo de componentes (Reglamento de la LOSNCP, art. 270),
+    proyecto—: máximo de componentes (Reglamento de la LOSNCP, art. 383),
     incidencia mínima por monomio y máximo de fórmulas por obra.
     Otros países: las constantes del D.S. 011-79-VC de abajo.
     Devuelve {'max_monomios', 'min_incidencia', 'max_formulas',
@@ -52,7 +52,7 @@ def limites(proyecto_id: int | None = None) -> dict:
             conn.close()
         return {'max_monomios': mx, 'min_incidencia': mn, 'max_formulas': nf,
                 'max_formulas_diversa': nf,
-                'norma': 'Reglamento General de la LOSNCP, arts. 267-284'}
+                'norma': 'Reglamento General de la LOSNCP, arts. 380-391'}
     return {'max_monomios': MAX_MONOMIOS, 'min_incidencia': MIN_INCIDENCIA,
             'max_formulas': MAX_FORMULAS, 'max_formulas_diversa': MAX_FORMULAS_DIVERSA,
             'norma': 'D.S. 011-79-VC'}
