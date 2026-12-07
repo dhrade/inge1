@@ -1051,7 +1051,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         guia.append(["PLANTILLA DEL CATÁLOGO DE RECURSOS — ECUADOR"])
         guia.append(["Complete una fila por recurso. Puede mezclar mano de obra, materiales, equipos y servicios."])
         guia.append(["Tipo: MO = mano de obra; MAT = materiales; EQ = equipos/maquinaria; SC = subcontrato/servicio."])
-        guia.append(["Precio: ingrese el precio unitario en USD. Déjelo vacío si no tiene un precio confirmado; no escriba 0 como sustituto."])
+        guia.append(["Precio: ingrese el precio unitario en USD. Déjelo vacío si no tiene un precio confirmado; el recurso se podrá crear con precio 0 y completar manualmente después."])
         guia.append(["Unidad: use la unidad de compra/cotización (kg, m3, u, h, jornal, etc.)."])
         guia.append(["Índice IPCO/INEC: opcional. Registre solo un código oficial que haya verificado; no invente códigos."])
         guia.append(["Proveedor y Fuente del precio: indique proveedor, cotización, factura, lista pública, IPCO/INEC u otra procedencia."])
