@@ -45,6 +45,7 @@ def _preparar():
         d.DB_PATH = _tmpdb
         cfg.DB_PATH = _tmpdb
         d.init_db()
+        d.set_config('pais', 'EC')
         # Estas pruebas ejercitan el agrupamiento, no una asignación IPCO real.
         # Completar explícitamente los recursos vacíos con un índice sintético
         # evita que el test confunda el algoritmo con la validación de datos.
