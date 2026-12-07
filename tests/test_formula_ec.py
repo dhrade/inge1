@@ -35,7 +35,7 @@ def bd(tmp_path):
 
 def test_limites_por_defecto_en_ecuador(bd):
     lim = F.limites(bd)
-    assert lim['max_monomios'] == 10            # Reglamento LOSNCP, art. 270
+    assert lim['max_monomios'] == 10            # Reglamento LOSNCP, art. 383
     assert lim['min_incidencia'] == pytest.approx(0.05)
     assert lim['max_formulas'] == 99
     assert 'LOSNCP' in lim['norma']
