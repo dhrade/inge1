@@ -298,14 +298,15 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         inei = self._inei_actual()
         from core.indices_inei import es_codigo_iu
         conn = get_db()
-        if es_codigo_iu(inei):
-            self.inp_codigo.setText(_siguiente_codigo_inei(conn, inei))
-        else:
-            self.inp_codigo.setText(_siguiente_codigo_recurso_ec(conn, self.cmb_tipo.currentData()))
-        conn.close()
-        else:
+        try:
+            if es_codigo_iu(inei):
+                codigo = _siguiente_codigo_inei(conn, inei)
+            else:
+                codigo = _siguiente_codigo_recurso_ec(conn, self.cmb_tipo.currentData())
             if not self.es_edicion:
-                self.inp_codigo.clear()
+                self.inp_codigo.setText(codigo)
+        finally:
+            conn.close()
 
     def _cargar(self):
         r = self.recurso
