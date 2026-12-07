@@ -117,6 +117,13 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         self.inp_grupo.setPlaceholderText(tr("Ej: TRABAJOS PRELIMINARES"))
         form.addRow(tr("Grupo:"), self.inp_grupo)
 
+        self.cmb_tipo_obra = QComboBox()
+        self.cmb_especialidad = QComboBox()
+        self._cargar_tipos_obra()
+        self.cmb_tipo_obra.currentIndexChanged.connect(self._cargar_especialidades_obra)
+        form.addRow("Tipo de obra:", self.cmb_tipo_obra)
+        form.addRow("Especialidad:", self.cmb_especialidad)
+
         self.txt_specs = QTextEdit()
         self.txt_specs.setMinimumHeight(110)
         self.txt_specs.setStyleSheet(
@@ -139,6 +146,32 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         btns.rejected.connect(self.reject)
         v.addWidget(btns)
 
+    def _cargar_tipos_obra(self):
+        from core.catalogo_obras import listar_tipos_obra
+        conn = get_db()
+        try:
+            rows = listar_tipos_obra(conn)
+        finally:
+            conn.close()
+        self.cmb_tipo_obra.clear()
+        self.cmb_tipo_obra.addItem("— Sin clasificar —", None)
+        for row in rows:
+            self.cmb_tipo_obra.addItem(row["nombre"], row["id"])
+        self._cargar_especialidades_obra()
+
+    def _cargar_especialidades_obra(self, *_):
+        from core.catalogo_obras import listar_especialidades
+        tipo_id = self.cmb_tipo_obra.currentData()
+        conn = get_db()
+        try:
+            rows = listar_especialidades(conn, tipo_id) if tipo_id else []
+        finally:
+            conn.close()
+        self.cmb_especialidad.clear()
+        self.cmb_especialidad.addItem("— Sin especialidad —", None)
+        for row in rows:
+            self.cmb_especialidad.addItem(row["nombre"], row["id"])
+
     def _cargar(self):
         c = self.cu
         self.inp_desc.setText(c.get('descripcion', '') or '')
@@ -147,6 +180,12 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         self.inp_rend.setText((f"{rend:.4f}".rstrip('0').rstrip('.')) or '1')
         self.inp_costo.setText(f"{float(c.get('costo_unitario') or 0):.2f}")
         self.inp_grupo.setText(c.get('grupo', '') or '')
+        tipo_id = c.get('tipo_obra_id')
+        idx = self.cmb_tipo_obra.findData(tipo_id)
+        self.cmb_tipo_obra.setCurrentIndex(idx if idx >= 0 else 0)
+        self._cargar_especialidades_obra()
+        esp_idx = self.cmb_especialidad.findData(c.get('especialidad_id'))
+        self.cmb_especialidad.setCurrentIndex(esp_idx if esp_idx >= 0 else 0)
         self.txt_specs.setPlainText(c.get('especificaciones', '') or '')
 
     def _aceptar(self):
@@ -159,6 +198,8 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         rend = parse_num(self.inp_rend.text()) or 1.0
         costo = parse_num(self.inp_costo.text())
         grupo = self.inp_grupo.text().strip()
+        tipo_obra_id = self.cmb_tipo_obra.currentData()
+        especialidad_id = self.cmb_especialidad.currentData()
         specs = self.txt_specs.toPlainText().strip()
 
         conn = get_db()
@@ -166,16 +207,18 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
             if self.es_edicion:
                 conn.execute(
                     "UPDATE biblioteca_cu SET descripcion=?, unidad=?, rendimiento=?, "
-                    "costo_unitario=?, grupo=?, especificaciones=? WHERE id=?",
-                    (desc, unidad, rend, costo, grupo, specs, self.cu['id'])
+                    "costo_unitario=?, grupo=?, especificaciones=?, tipo_obra_id=?, "
+                    "especialidad_id=? WHERE id=?",
+                    (desc, unidad, rend, costo, grupo, specs, tipo_obra_id,
+                     especialidad_id, self.cu['id'])
                 )
                 self.cu_id = self.cu['id']
             else:
                 cur = conn.execute(
                     "INSERT INTO biblioteca_cu "
-                    "(descripcion, unidad, rendimiento, costo_unitario, grupo, especificaciones, usos) "
-                    "VALUES (?,?,?,?,?,?,0)",
-                    (desc, unidad, rend, costo, grupo, specs)
+                    "(descripcion, unidad, rendimiento, costo_unitario, grupo, especificaciones, "
+                    "tipo_obra_id, especialidad_id, usos) VALUES (?,?,?,?,?,?,?,?,0)",
+                    (desc, unidad, rend, costo, grupo, specs, tipo_obra_id, especialidad_id)
                 )
                 self.cu_id = cur.lastrowid
             conn.commit()
