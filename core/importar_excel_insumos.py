@@ -666,7 +666,7 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
             ex = None
             if ins.codigo:
                 ex = conn.execute(
-                    "SELECT id, precio, indice_inei FROM recursos WHERE codigo=?",
+                    "SELECT id, precio, indice_inei, fuente_precio, fecha_precio FROM recursos WHERE codigo=?",
                     (ins.codigo,)).fetchone()
             if ex:
                 precio = ins.precio
@@ -692,16 +692,43 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                 if ins.fecha_precio:
                     conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=?",
                                  (ins.fecha_precio, ex['id']))
+                fuente_final = ins.fuente or ex['fuente_precio'] or (
+                    "Importación Excel (fuente no indicada)" if precio > 0 else "")
+                fecha_final = ins.fecha_precio or (
+                    date.today().isoformat() if precio != (ex['precio'] or 0) else
+                    ex['fecha_precio'] or "")
+                if (precio != (ex['precio'] or 0)
+                        or (ins.fuente and ins.fuente != (ex['fuente_precio'] or ""))
+                        or (ins.fecha_precio and ins.fecha_precio != (ex['fecha_precio'] or ""))):
+                    if fuente_final:
+                        conn.execute("UPDATE recursos SET fuente_precio=? WHERE id=?",
+                                     (fuente_final, ex['id']))
+                    if fecha_final:
+                        conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=?",
+                                     (fecha_final, ex['id']))
+                    from core.precios_historial import registrar_precio
+                    registrar_precio(
+                        conn, ex['id'], precio=precio, fuente=fuente_final,
+                        fecha=fecha_final, origen="Importación Excel",
+                        precio_anterior=float(ex['precio'] or 0))
                 res['actualizados'] += 1
             else:
                 inei = _inei_para(ins)
                 cod = ins.codigo or (_siguiente_codigo_inei(conn, inei)
                                      if inei else _siguiente_codigo_recurso_ec(conn, ins.tipo))
-                conn.execute(
+                fuente_final = ins.fuente or (
+                    "Importación Excel (fuente no indicada)" if ins.precio > 0 else "")
+                fecha_final = ins.fecha_precio or date.today().isoformat()
+                cur = conn.execute(
                     "INSERT INTO recursos (codigo, descripcion, tipo, unidad, precio, "
                     "indice_inei, proveedor, fuente_precio, fecha_precio) VALUES (?,?,?,?,?,?,?,?,?)",
                     (cod, ins.descripcion, ins.tipo, ins.unidad, ins.precio, inei,
-                     ins.proveedor, ins.fuente, ins.fecha_precio or date.today().isoformat()))
+                     ins.proveedor, fuente_final, fecha_final))
+                if ins.precio > 0:
+                    from core.precios_historial import registrar_precio
+                    registrar_precio(
+                        conn, cur.lastrowid, precio=ins.precio, fuente=fuente_final,
+                        fecha=fecha_final, origen="Importación Excel")
                 res['nuevos'] += 1
         conn.commit()
     finally:
