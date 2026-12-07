@@ -90,6 +90,13 @@ def test_migracion_y_actualizacion_no_pisan_campos_especificos():
     ).fetchone()
     assert eq == (12.0, '400 litros', 'Marca de prueba')
 
+    # La tarifa horaria debe acompañar al precio común cuando la unidad es hora.
+    conn.execute("UPDATE recursos SET precio=5.0 WHERE codigo='EQ-1'")
+    eq = conn.execute(
+        "SELECT precio,tarifa_horaria,rendimiento,capacidad FROM catalogo_equipos"
+    ).fetchone()
+    assert eq == (5.0, 5.0, 12.0, '400 litros')
+
     conn.execute("UPDATE recursos SET precio=6.0 WHERE codigo='MO-1'")
     mo = conn.execute(
         "SELECT precio,salario_mensual,especialidad FROM catalogo_mano_obra"
