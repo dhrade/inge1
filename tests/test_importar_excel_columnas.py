@@ -336,3 +336,27 @@ def test_importa_fuente_y_fecha_de_vigencia():
     assert r['fuente_precio'] == 'Cotización 2026-12'
     assert r['fecha_precio'] == '2026-12-01'
     assert omitidos == []
+
+
+
+def test_recurso_sin_indice_ipco_recibe_codigo_ec_y_no_indice_ficticio():
+    ruta = _xlsx('sin_ipco.xlsx', [
+        ['Código', 'Tipo', 'Descripción', 'Unidad', 'Precio'],
+        ['', 'MAT', 'Material local no cubierto por IPCO', 'u', 4.25],
+    ])
+    op, ins, _ = _preparar(ruta)
+    assert ins[0].inei is None
+    res = imp.importar_insumos(ins)
+    assert res['nuevos'] == 1
+    conn = d.get_db()
+    try:
+        r = conn.execute(
+            "SELECT codigo, indice_inei, precio FROM recursos "
+            "WHERE descripcion=?",
+            ('Material local no cubierto por IPCO',)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert r['codigo'].startswith('EC-MAT-')
+    assert r['indice_inei'] == ''
+    assert r['precio'] == 4.25
