@@ -158,10 +158,10 @@ def asignar_clasificacion_rubro(conn, cu_id: int, tipo_obra_id: int | None,
         row = conn.execute("SELECT activo FROM tipos_obra WHERE id=?", (tipo_obra_id,)).fetchone()
         if not row or not row["activo"]:
             raise ValueError("El tipo de obra seleccionado no existe o está inactivo.")
-    conn.execute(
+    cur = conn.execute(
         "UPDATE biblioteca_cu SET tipo_obra_id=?,especialidad_id=? WHERE id=?",
         (tipo_obra_id, especialidad_id, cu_id),
     )
-    if conn.total_changes == 0:
+    if cur.rowcount == 0:
         raise ValueError("El rubro no existe.")
     conn.commit()
