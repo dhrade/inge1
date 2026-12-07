@@ -179,10 +179,14 @@ class IndicesDelProyectoDialog(QDialog):
                 gu=fmt(inc.get('gg_utilidad') or 0, moneda),
                 base=fmt(base, moneda))
             + (f"<br><span style='color:{ORANGE_DARK}'>"
-               + tr("{monto} ({pct:.1f}%) en insumos sin índice propio, "
-                    "contados en el de su tipo").format(
+               + tr("{monto} ({pct:.1f}%) en recursos sin índice asignado; "
+                    "no se incluyen en una fórmula válida").format(
                    monto=fmt(sin, moneda), pct=sin / base * 100)
                + "</span>" if sin and base else "")
+            + (f"<br><span style='color:{ORANGE_DARK}'>"
+               + tr("Hay recursos pendientes de asignación IPCO/INEC. "
+                    "El auto-cálculo está bloqueado hasta completar la asignación.")
+               + "</span>" if inc.get('sin_asignar') else "")
         )
         cab.setTextFormat(Qt.RichText)
         cab.setStyleSheet(f"color:{SLATE_700}; font-size:13px;")
