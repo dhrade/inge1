@@ -72,12 +72,11 @@ AREAS_INICIALES: list[tuple[str, str]] = [("01", "Nacional")]
 # cada tipo de insumo (47 mano de obra, 48 equipo, 39 materiales, 32 transporte
 # y servicios). Son solo un punto de partida con nombres neutros: renómbrelos,
 # cámbielos por los de su fuente o bórrelos.
-INDICES_INICIALES: list[tuple[str, str]] = [
-    ("47", "Mano de obra"),
-    ("48", "Maquinaria y equipo"),
-    ("39", "Materiales (general)"),
-    ("32", "Transporte y servicios"),
-]
+# No se precargan códigos genéricos por tipo de recurso. Los códigos
+# deben proceder del IPCO/INEC o de la referencia contractual calificada.
+# La instalación inicia sin índices para evitar que códigos heredados de Perú
+# se interpreten como índices ecuatorianos válidos.
+INDICES_INICIALES: list[tuple[str, str]] = []
 
 
 def series_disponibles() -> list[tuple[str, str]]:
