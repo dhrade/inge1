@@ -101,7 +101,7 @@ def migrar_catalogos_independientes(conn) -> dict[str, int]:
         # 1=1 evita la ambigüedad del parser SQLite entre WHERE y ON CONFLICT.
         conn.execute(
             f"INSERT INTO {tabla} (recurso_id,{columnas}) "
-            f"SELECT id,{columnas.replace('indice_ipco','indice_inei')} "
+            f"SELECT {('id,' + _valores.replace('NEW.', ''))} "
             f"FROM recursos WHERE tipo=? AND 1=1 "
             f"ON CONFLICT(recurso_id) DO UPDATE SET "
             + ", ".join(f"{col}=excluded.{col}" for col in updates.split(",")),
