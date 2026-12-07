@@ -401,3 +401,25 @@ def test_plantilla_permite_recursos_sin_codigo_ipco_ni_precio():
     assert r['codigo'].startswith('EC-MAT-')
     assert r['indice_inei'] == ''
     assert r['precio'] == 0
+
+
+
+def test_codigo_ipco_de_nueve_digitos_no_se_trunca():
+    ruta = _xlsx('ipco_nueve_digitos.xlsx', [
+        ['Código', 'Tipo', 'Descripción', 'Unidad', 'Precio', 'Índice IPCO/INEC'],
+        ['', 'MAT', 'Material con índice IPCO', 'kg', 2.35, '123456789'],
+    ])
+    op, ins, _ = _preparar(ruta)
+    assert ins[0].inei == '123456789'
+    res = imp.importar_insumos(ins)
+    assert res['nuevos'] == 1
+    conn = d.get_db()
+    try:
+        r = conn.execute(
+            "SELECT codigo, indice_inei FROM recursos WHERE descripcion=?",
+            ('Material con índice IPCO',)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert r['codigo'].startswith('EC-MAT-')
+    assert r['indice_inei'] == '123456789'
