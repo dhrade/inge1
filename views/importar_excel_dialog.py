@@ -185,10 +185,12 @@ class ImportarExcelDialog(QDialog):
             'unidad': tr("Unidad"), 'precio': tr("Precio *"),
             'tipo': tr("Tipo"), 'inei': tr("Índice INEC"),
             'proveedor': tr("Proveedor"),
+            'fuente': tr("Fuente del precio"),
+            'fecha_precio': tr("Fecha del precio"),
         }
         pos = {'codigo': (1, 0), 'descripcion': (1, 2), 'unidad': (1, 4),
                'precio': (2, 0), 'tipo': (2, 2), 'inei': (2, 4),
-               'proveedor': (3, 0)}
+               'proveedor': (3, 0), 'fuente': (3, 2), 'fecha_precio': (3, 4)}
         for campo in imp.CAMPOS:
             r, c = pos[campo]
             lab = self._lbl(etiquetas[campo], color=C.text_secondary, size=F_PX.label)
