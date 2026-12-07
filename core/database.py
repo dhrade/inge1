@@ -444,6 +444,19 @@ def init_db():
             unidad TEXT DEFAULT '',
             precio REAL DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS recursos_precios_historial (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            recurso_id INTEGER REFERENCES recursos(id) ON DELETE SET NULL,
+            codigo TEXT DEFAULT '',
+            descripcion TEXT DEFAULT '',
+            precio_anterior REAL,
+            precio REAL NOT NULL,
+            fuente_precio TEXT DEFAULT '',
+            fecha_precio TEXT DEFAULT '',
+            origen TEXT DEFAULT '',
+            registrado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+            observacion TEXT DEFAULT ''
+        );
         CREATE TABLE IF NOT EXISTS acu_items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             partida_id INTEGER NOT NULL REFERENCES partidas(id) ON DELETE CASCADE,
