@@ -224,6 +224,15 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         poner_completador_proveedores(self.inp_proveedor)
         form.addRow(tr("Proveedor:"), self.inp_proveedor)
 
+        # Procedencia y vigencia del precio: no confundir cotizaciones con IPCO.
+        self.inp_fuente = QLineEdit()
+        self.inp_fuente.setPlaceholderText(tr("IPCO/INEC, cotización, factura, proveedor…"))
+        form.addRow(tr("Fuente del precio:"), self.inp_fuente)
+
+        self.inp_fecha_precio = QLineEdit()
+        self.inp_fecha_precio.setPlaceholderText("AAAA-MM-DD")
+        form.addRow(tr("Fecha del precio:"), self.inp_fecha_precio)
+
         v.addLayout(form)
 
         # Mensaje de error
@@ -325,6 +334,8 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         precio = r.get('precio', 0) or 0
         self.inp_precio.setText(f"{float(precio):.2f}")
         self.inp_proveedor.setText(r.get('proveedor', '') or '')
+        self.inp_fuente.setText(r.get('fuente_precio', '') or '')
+        self.inp_fecha_precio.setText(r.get('fecha_precio', '') or '')
 
     def _aceptar(self):
         desc = self.inp_desc.text().strip()
@@ -347,6 +358,21 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         precio = parse_num(self.inp_precio.text())
         codigo = self.inp_codigo.text().strip()
         proveedor = self.inp_proveedor.text().strip()
+        fuente = self.inp_fuente.text().strip()
+        fecha_precio = self.inp_fecha_precio.text().strip()
+        if fecha_precio:
+            from datetime import datetime
+            try:
+                fecha_precio = datetime.strptime(fecha_precio, "%Y-%m-%d").date().isoformat()
+            except ValueError:
+                self.lbl_err.setText(tr("La fecha del precio debe tener formato AAAA-MM-DD."))
+                self.inp_fecha_precio.setFocus()
+                return
+        elif precio > 0:
+            from datetime import date
+            fecha_precio = date.today().isoformat()
+        if precio > 0 and not fuente:
+            fuente = "Ingreso manual"
 
         conn = get_db()
         if not codigo:
@@ -360,17 +386,18 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
             if self.es_edicion:
                 conn.execute(
                     "UPDATE recursos SET codigo=?, descripcion=?, tipo=?, unidad=?, "
-                    "precio=?, indice_inei=?, proveedor=? WHERE id=?",
-                    (codigo, desc, tipo, unidad, precio, inei, proveedor,
+                    "precio=?, indice_inei=?, proveedor=?, fuente_precio=?, fecha_precio=? WHERE id=?",
+                    (codigo, desc, tipo, unidad, precio, inei, proveedor, fuente,
+                     fecha_precio or (self.recurso.get('fecha_precio') or ''),
                      self.recurso['id'])
                 )
                 self.recurso_id = self.recurso['id']
             else:
                 cur = conn.execute(
                     "INSERT INTO recursos "
-                    "(codigo, descripcion, tipo, unidad, precio, indice_inei, proveedor) "
-                    "VALUES (?,?,?,?,?,?,?)",
-                    (codigo, desc, tipo, unidad, precio, inei, proveedor)
+                    "(codigo, descripcion, tipo, unidad, precio, indice_inei, proveedor, fuente_precio, fecha_precio) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    (codigo, desc, tipo, unidad, precio, inei, proveedor, fuente, fecha_precio)
                 )
                 self.recurso_id = cur.lastrowid
             conn.commit()
@@ -758,7 +785,11 @@ class RecursosView(CatalogoTablaMixin, QWidget):
             self.tbl.blockSignals(False)
             return
         conn = get_db()
-        conn.execute("UPDATE recursos SET precio=? WHERE id=?", (nuevo, rid))
+        conn.execute(
+            "UPDATE recursos SET precio=?, fecha_precio=date('now'), "
+            "fuente_precio=CASE WHEN TRIM(COALESCE(fuente_precio,''))='' "
+            "THEN 'Edición manual' ELSE fuente_precio END WHERE id=?",
+            (nuevo, rid))
         conn.commit()
         conn.close()
         self.tbl.blockSignals(True)
