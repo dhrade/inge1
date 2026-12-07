@@ -1312,6 +1312,10 @@ def init_db():
     from core.catalogos_independientes import migrar_catalogos_independientes
     migrar_catalogos_independientes(conn)
 
+    # Biblioteca de tipos de obra y especialidades: taxonomía editable y ampliable.
+    from core.catalogo_obras import migrar_catalogo_obras
+    migrar_catalogo_obras(conn)
+
     conn.close()
 
 
