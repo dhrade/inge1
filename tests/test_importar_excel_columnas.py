@@ -373,3 +373,31 @@ def test_recurso_sin_indice_ipco_recibe_codigo_ec_y_no_indice_ficticio():
     assert r['codigo'].startswith('EC-MAT-')
     assert r['indice_inei'] == ''
     assert r['precio'] == 4.25
+
+
+
+def test_plantilla_permite_recursos_sin_codigo_ipco_ni_precio():
+    ruta = _xlsx('recurso_sin_precio.xlsx', [
+        ['Código', 'Tipo', 'Descripción', 'Unidad', 'Precio',
+         'Índice IPCO/INEC', 'Proveedor', 'Fuente del precio', 'Fecha del precio'],
+        ['', 'MAT', 'Material por cotizar', 'm3', '', '', '', '', ''],
+    ])
+    op, ins, omitidos = _preparar(ruta)
+    assert op.omitir_sin_precio is False
+    assert len(ins) == 1
+    assert ins[0].precio == 0
+    assert ins[0].inei is None
+    assert omitidos == []
+    res = imp.importar_insumos(ins)
+    assert res['nuevos'] == 1
+    conn = d.get_db()
+    try:
+        r = conn.execute(
+            "SELECT codigo, indice_inei, precio FROM recursos WHERE descripcion=?",
+            ('Material por cotizar',)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert r['codigo'].startswith('EC-MAT-')
+    assert r['indice_inei'] == ''
+    assert r['precio'] == 0
