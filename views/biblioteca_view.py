@@ -723,7 +723,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         conn = get_db()
         r = conn.execute(
             "SELECT id, descripcion, unidad, rendimiento, costo_unitario, "
-            "       grupo, especificaciones FROM biblioteca_cu WHERE id=?",
+            "       grupo, especificaciones, tipo_obra_id, especialidad_id FROM biblioteca_cu WHERE id=?",
             (cu_id,)
         ).fetchone()
         conn.close()
@@ -737,17 +737,18 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         conn = get_db()
         r = conn.execute(
             "SELECT descripcion, unidad, rendimiento, costo_unitario, grupo, "
-            "       especificaciones FROM biblioteca_cu WHERE id=?", (cu_id,)
+            "       especificaciones, tipo_obra_id, especialidad_id FROM biblioteca_cu WHERE id=?", (cu_id,)
         ).fetchone()
         if not r:
             conn.close()
             return
         cur = conn.execute(
             "INSERT INTO biblioteca_cu "
-            "(descripcion, unidad, rendimiento, costo_unitario, grupo, especificaciones, usos) "
-            "VALUES (?,?,?,?,?,?,0)",
+            "(descripcion, unidad, rendimiento, costo_unitario, grupo, especificaciones, "
+            "tipo_obra_id, especialidad_id, usos) VALUES (?,?,?,?,?,?,?,?,0)",
             (r['descripcion'] + " (copia)", r['unidad'], r['rendimiento'],
-             r['costo_unitario'], r['grupo'], r['especificaciones'])
+             r['costo_unitario'], r['grupo'], r['especificaciones'],
+             r['tipo_obra_id'], r['especialidad_id'])
         )
         new_id = cur.lastrowid
         # Duplicar también los items ACU si los tiene
