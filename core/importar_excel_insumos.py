@@ -36,7 +36,7 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, field
 
-from core.config import INEI_DEFAULT, TIPOS_RECURSO
+from core.config import TIPOS_RECURSO
 from utils.formatting import parse_num, parse_num_opt
 from utils.i18n import N_, tr
 
@@ -641,16 +641,14 @@ def preparar_insumos(filas: list[list], op: Opciones):
 
 
 def _inei_para(ins: Insumo) -> str:
-    """El índice (código del catálogo) cuando el archivo no lo trae: el prefijo de un
-    código S10 de 7 dígitos (IU(2) + correlativo(5)), como hacía el
-    importador viejo; si el código es de otro sistema («4348», «MTOP-4348»,
-    «SA001»), el índice por defecto del tipo. Fuera del Perú no se usa, pero
-    la columna es obligatoria en la app."""
+    """Devuelve solo el índice IPCO/INEC explícitamente informado o codificado
+    en un identificador IPCO numérico de 7 dígitos. Nunca asigna un índice
+    ficticio por tipo a un recurso que no esté cubierto por el IPCO."""
     if ins.inei:
         return ins.inei
     if len(ins.codigo) == 7 and ins.codigo.isdigit():
         return ins.codigo[:2]
-    return INEI_DEFAULT.get(ins.tipo, '39')
+    return ''
 
 
 def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
@@ -658,7 +656,7 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
     crea. Un precio 0 del archivo NUNCA pisa un precio existente (una lista
     oficial pone 0 cuando ese mes no relevó el insumo). Un insumo existente
     conserva su índice INEC si el archivo no trae columna de índice."""
-    from core.database import get_db, _siguiente_codigo_inei
+    from core.database import get_db, _siguiente_codigo_inei, _siguiente_codigo_recurso_ec
     propia = conn is None
     if propia:
         conn = get_db()
@@ -697,7 +695,8 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                 res['actualizados'] += 1
             else:
                 inei = _inei_para(ins)
-                cod = ins.codigo or _siguiente_codigo_inei(conn, inei)
+                cod = ins.codigo or (_siguiente_codigo_inei(conn, inei)
+                                     if inei else _siguiente_codigo_recurso_ec(conn, ins.tipo))
                 conn.execute(
                     "INSERT INTO recursos (codigo, descripcion, tipo, unidad, precio, "
                     "indice_inei, proveedor, fuente_precio, fecha_precio) VALUES (?,?,?,?,?,?,?,?,?)",
