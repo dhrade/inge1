@@ -41,7 +41,7 @@ from utils.formatting import parse_num, parse_num_opt
 from utils.i18n import N_, tr
 
 # Campos de destino, en el orden en que se muestran.
-CAMPOS = ('codigo', 'descripcion', 'unidad', 'precio', 'tipo', 'inei', 'proveedor')
+CAMPOS = ('codigo', 'descripcion', 'unidad', 'precio', 'tipo', 'inei', 'proveedor', 'fuente', 'fecha_precio')
 OBLIGATORIOS = ('descripcion', 'precio')
 
 # Filas que se miran para encontrar la cabecera. Las listas oficiales llevan
@@ -89,12 +89,16 @@ SINONIMOS: dict[str, tuple[str, ...]] = {
     # Issue #60. «Marca» no: es otra cosa y suele venir junto al proveedor.
     'proveedor':   ('proveedor', 'proveedores', 'fornecedor', 'fornecedores',
                     'supplier', 'vendor', 'distribuidor', 'suministrador'),
+    'fuente':      ('fuente', 'fuente del precio', 'origen del precio', 'source',
+                    'fuente precio', 'origen'),
+    'fecha_precio': ('fecha del precio', 'fecha precio', 'vigencia', 'fecha vigencia',
+                     'fecha de vigencia', 'fecha', 'date'),
 }
 
 # Orden de asignación: primero lo obligatorio, y «tipo» antes que «inei»
 # para que «Índice» suelto no se lleve otra cosa.
 _ORDEN_ASIGNACION = ('descripcion', 'precio', 'unidad', 'codigo', 'tipo', 'inei',
-                     'proveedor')
+                     'proveedor', 'fuente', 'fecha_precio')
 
 _TIPOS_SINONIMOS = {
     'MO':  ('mo', 'mano de obra', 'mano obra', 'mao de obra', 'labor', 'personal'),
@@ -547,6 +551,8 @@ class Insumo:
     inei: str | None           # None = no vino del archivo (se deduce al guardar)
     original: str = ''         # «100 Kg a 26,222.59» cuando hubo conversión
     proveedor: str = ''        # '' = el archivo no lo trae (no se pisa)
+    fuente: str = ''          # procedencia declarada del precio
+    fecha_precio: str = ''    # fecha ISO de vigencia declarada
 
 
 def faltantes(op: Opciones) -> list[str]:
@@ -607,8 +613,30 @@ def preparar_insumos(filas: list[list], op: Opciones):
         inei_raw = _texto(_celda(f, cols.get('inei')))
         inei = (inei_raw.zfill(2)[:2] if inei_raw.isdigit() else None)
         proveedor = _texto(_celda(f, cols.get('proveedor')))
+        fuente = _texto(_celda(f, cols.get('fuente')))
+        fecha_raw = _celda(f, cols.get('fecha_precio'))
+        fecha_precio = ''
+        if fecha_raw:
+            if hasattr(fecha_raw, 'date'):
+                try:
+                    fecha_precio = fecha_raw.date().isoformat()
+                except Exception:
+                    fecha_precio = _texto(fecha_raw)
+            else:
+                fecha_txt = _texto(fecha_raw)
+                try:
+                    from datetime import datetime
+                    fecha_precio = datetime.fromisoformat(fecha_txt[:10]).date().isoformat()
+                except Exception:
+                    for fmt_fecha in ('%d/%m/%Y', '%d-%m-%Y', '%Y/%m/%d'):
+                        try:
+                            fecha_precio = datetime.strptime(fecha_txt, fmt_fecha).date().isoformat()
+                            break
+                        except Exception:
+                            pass
         insumos.append(Insumo(nfila, cod, tipo, desc, unidad,
-                              round(precio, 4), inei, original, proveedor))
+                              round(precio, 4), inei, original, proveedor,
+                              fuente, fecha_precio))
     return insumos, omitidos
 
 
@@ -649,9 +677,9 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                     res['precio_conservado'] += 1
                 inei = ins.inei or ex['indice_inei'] or _inei_para(ins)
                 if precio != (ex['precio'] or 0):
-                    # el precio cambió: su vigencia pasa a ser la de esta carga
+                    # La fecha declarada prevalece; si no vino, se registra la fecha de carga.
                     conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=?",
-                                 (date.today().isoformat(), ex['id']))
+                                 (ins.fecha_precio or date.today().isoformat(), ex['id']))
                 conn.execute(
                     "UPDATE recursos SET descripcion=?, tipo=?, unidad=?, precio=?, "
                     "indice_inei=? WHERE id=?",
@@ -660,17 +688,21 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                 if ins.proveedor:
                     conn.execute("UPDATE recursos SET proveedor=? WHERE id=?",
                                  (ins.proveedor, ex['id']))
+                if ins.fuente:
+                    conn.execute("UPDATE recursos SET fuente_precio=? WHERE id=?",
+                                 (ins.fuente, ex['id']))
+                if ins.fecha_precio:
+                    conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=?",
+                                 (ins.fecha_precio, ex['id']))
                 res['actualizados'] += 1
             else:
                 inei = _inei_para(ins)
                 cod = ins.codigo or _siguiente_codigo_inei(conn, inei)
                 conn.execute(
                     "INSERT INTO recursos (codigo, descripcion, tipo, unidad, precio, "
-                    "indice_inei, proveedor) VALUES (?,?,?,?,?,?,?)",
+                    "indice_inei, proveedor, fuente_precio, fecha_precio) VALUES (?,?,?,?,?,?,?,?,?)",
                     (cod, ins.descripcion, ins.tipo, ins.unidad, ins.precio, inei,
-                     ins.proveedor))
-                conn.execute("UPDATE recursos SET fecha_precio=? WHERE id=last_insert_rowid()",
-                             (date.today().isoformat(),))
+                     ins.proveedor, ins.fuente, ins.fecha_precio or date.today().isoformat()))
                 res['nuevos'] += 1
         conn.commit()
     finally:
