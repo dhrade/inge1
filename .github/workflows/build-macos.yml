@@ -21,6 +21,12 @@ on:
         type: boolean
         default: false
 
+# Mantener solo la compilación más reciente de esta rama: cada commit nuevo
+# sustituye la ejecución pendiente/anterior y evita una cola de DMG obsoletos.
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
