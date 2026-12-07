@@ -86,8 +86,8 @@ class DialogoIndice(QDialog):
         form.setSpacing(8)
 
         self.inp_codigo = QLineEdit(codigo)
-        self.inp_codigo.setPlaceholderText(tr("Dos dígitos, ej. 85"))
-        self.inp_codigo.setMaxLength(4)          # «47-1»
+        self.inp_codigo.setPlaceholderText(tr("Código IPCO de hasta 9 dígitos"))
+        self.inp_codigo.setMaxLength(11)         # 9 dígitos y formato legado NN-N
         self.inp_codigo.setEnabled(not self._edicion)
         form.addRow(tr("Código *:"), self.inp_codigo)
 
