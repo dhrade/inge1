@@ -803,8 +803,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         conn = get_db()
         conn.execute(
             "UPDATE recursos SET precio=?, fecha_precio=date('now'), "
-            "fuente_precio=CASE WHEN TRIM(COALESCE(fuente_precio,''))='' "
-            "THEN 'Edición manual' ELSE fuente_precio END WHERE id=?",
+            "fuente_precio='Edición manual' WHERE id=?",
             (nuevo, rid))
         from core.precios_historial import registrar_precio
         registrar_precio(
