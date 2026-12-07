@@ -88,7 +88,7 @@ class NormaFormulaDialog(QDialog):
     """Resumen de la norma que rige la fórmula polinómica de reajuste.
 
     No empaqueta ningún decreto: resume los artículos del Reglamento General de
-    la LOSNCP (arts. 267-284) que se consultaron y deja claro que el texto
+    la LOSNCP (arts. 380-391) que se consultaron y deja claro que el texto
     oficial vigente es el que manda. Los topes que usa la pantalla (componentes,
     incidencia mínima, fórmulas por obra) se editan en Configuración →
     Parámetros normativos.
@@ -108,14 +108,14 @@ class NormaFormulaDialog(QDialog):
         txt.setHtml(
             "<h3>" + tr("Reajuste de precios en contratos de obra (Ecuador)") + "</h3>"
             "<p>" + tr("Reglamento General de la Ley Orgánica del Sistema Nacional "
-                       "de Contratación Pública (LOSNCP), arts. 267 a 284.") + "</p>"
+                       "de Contratación Pública (LOSNCP), arts. 380 a 391.") + "</p>"
             "<ul>"
             "<li>" + tr("Aplica a contratos pagados por precios unitarios (art. 267).") + "</li>"
             "<li>" + tr("El reajuste se hace con fórmulas matemáticas que constan "
                         "en el contrato (art. 269).") + "</li>"
             "<li>" + tr("Las fórmulas llevan sus cuadrillas tipo, elaboradas con los "
                         "análisis de precios unitarios de la oferta adjudicada; los "
-                        "componentes principales no pasan de diez (art. 270).") + "</li>"
+                        "componentes principales no pasan de diez (art. 383).") + "</li>"
             "<li>" + tr("Se reajusta provisionalmente con los índices disponibles y se "
                         "liquida con los definitivos (arts. 271 y 273).") + "</li>"
             "<li>" + tr("Reajuste = Pr − Po: Pr es el valor reajustado de la planilla o "
@@ -1794,7 +1794,7 @@ class FormulaView(QWidget):
         """Validaciones de la fórmula polinómica:
           - suma de coeficientes = 1.000,
           - incidencia (coeficiente) mínima por monomio (configurable),
-          - máximo de componentes (configurable; art. 270 del Reglamento).
+          - máximo de componentes (configurable; art. 383 del Reglamento).
         Devuelve la lista de mensajes de incumplimiento (vacía = válida)."""
         monos = self._monomios
         n = len(monos)
