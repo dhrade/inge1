@@ -315,3 +315,24 @@ if __name__ == "__main__":
         pass
     print("TODO OK" if not fallos else f"FALLOS: {fallos}")
     sys.exit(1 if fallos else 0)
+
+
+
+def test_importa_fuente_y_fecha_de_vigencia():
+    ruta = _xlsx('procedencia_ec.xlsx', [
+        ['Código', 'Tipo', 'Descripción', 'Unidad', 'Precio',
+         'Índice IPCO/INEC', 'Proveedor', 'Fuente del precio', 'Fecha del precio'],
+        ['EC-MAT-01', 'MAT', 'Cemento de prueba', 'saco', 8.75,
+         '15', 'Proveedor local', 'Cotización 2026-12', '2026-12-01'],
+    ])
+    op, ins, omitidos = _preparar(ruta)
+    assert op.columnas['fuente'] == 7
+    assert op.columnas['fecha_precio'] == 8
+    assert ins[0].fuente == 'Cotización 2026-12'
+    assert ins[0].fecha_precio == '2026-12-01'
+    res = imp.importar_insumos(ins)
+    assert res['nuevos'] == 1
+    r = _recurso('EC-MAT-01')
+    assert r['fuente_precio'] == 'Cotización 2026-12'
+    assert r['fecha_precio'] == '2026-12-01'
+    assert omitidos == []
