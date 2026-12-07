@@ -109,7 +109,7 @@ _DEFECTO = [
     ('horas_mes', '2000-01-01', 240.0, A_CONFIRMAR,
      'Convención: 30 días × 8 h', 'Ajustar a la jornada del proyecto.'),
     ('formula_max_componentes', '2000-01-01', 10.0, OFICIAL,
-     'Reglamento General de la LOSNCP, art. 270: los componentes principales '
+     'Reglamento General de la LOSNCP, art. 383: los componentes principales '
      '«no excederá de diez»', 'Contrastar con el texto vigente del Reglamento.'),
     ('formula_min_incidencia', '2000-01-01', 5.0, A_CONFIRMAR,
      'Valor de partida de la herramienta (heredado); no se halló un mínimo '
