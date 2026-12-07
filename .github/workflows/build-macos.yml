@@ -52,14 +52,23 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      # pyodbc (importador de PowerCost, solo al usarlo) enlaza con unixODBC.
-      - name: unixODBC
-        run: brew install unixodbc
-
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Pruebas de la adaptación Ecuador
+        run: |
+          python -m pip install pytest
+          python -m pytest -q \
+            tests/test_perfil_ecuador.py \
+            tests/test_apu_ec.py \
+            tests/test_formula_ec.py \
+            tests/test_normativa_ec.py \
+            tests/test_indices_catalogo_ec.py \
+            tests/test_cuadrillas_ec.py \
+            tests/test_cuadrillas_fsr.py \
+            tests/test_verificar_macos_minimo.py
 
       # Modelo de búsqueda semántica (opcional). Sin la variable de repositorio
       # RAG_MODEL_URL el binario sale sin él y usa la búsqueda difusa.
