@@ -166,8 +166,8 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         form.addRow(tr("Índice IPCO/INEC (opcional):"), self.cmb_inei)
 
         self.inp_inei_libre = QLineEdit()
-        self.inp_inei_libre.setPlaceholderText(tr("Código de 2 dígitos, ej: 15"))
-        self.inp_inei_libre.setMaxLength(4)   # «47-1»
+        self.inp_inei_libre.setPlaceholderText(tr("Código IPCO de 9 dígitos"))
+        self.inp_inei_libre.setMaxLength(9)
         self.inp_inei_libre.setVisible(False)
         self.inp_inei_libre.textChanged.connect(self._auto_codigo)
         form.addRow("", self.inp_inei_libre)
@@ -381,11 +381,12 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
 
         inei = self._inei_actual()
         from core.indices_inei import codigo_iu, es_codigo_iu
-        if inei and not es_codigo_iu(inei):
-            self.lbl_err.setText(tr("El código IPCO/INEC debe ser válido; si el recurso no tiene índice, deje este campo vacío."))
+        es_ipco = bool(inei and inei.isdigit() and len(inei) == 9)
+        if inei and not es_codigo_iu(inei) and not es_ipco:
+            self.lbl_err.setText(tr("El código IPCO debe tener 9 dígitos; si el recurso no tiene índice, deje este campo vacío."))
             self.cmb_inei.setFocus()
             return
-        inei = codigo_iu(inei) if inei else ''
+        inei = (codigo_iu(inei) if es_codigo_iu(inei) else inei) if inei else ''
 
         tipo = self.cmb_tipo.currentData()
         unidad = self.inp_unidad.text().strip()
