@@ -32,7 +32,7 @@ from core.database import get_db
 # con su guion en las tablas. Los lectores lo descartaban (no es `isdigit`) o,
 # peor, lo recortaban a «47» y su valor pisaba el de la mano de obra común.
 # UNA sola regla para todos los que leen o validan un código: esta.
-_RE_CODIGO = re.compile(r'^\s*(\d{1,2})(?:\.0+)?(?:\s*-\s*(\d)(?!\d))?')
+_RE_CODIGO = re.compile(r'^\s*(\d{1,9})(?:\.0+)?(?:\s*-\s*(\d)(?!\d))?')
 
 
 def codigo_iu(valor) -> str:
@@ -43,14 +43,17 @@ def codigo_iu(valor) -> str:
     m = _RE_CODIGO.match(t)
     if not m:
         return t
-    base = f"{int(m.group(1)):02d}"
+    digitos = m.group(1)
+    # Se conserva la convención de dos dígitos para códigos heredados, pero
+    # los códigos IPCO de 9 dígitos se guardan íntegros y con ceros iniciales.
+    base = f"{int(digitos):02d}" if len(digitos) <= 2 else digitos
     return f"{base}-{m.group(2)}" if m.group(2) else base
 
 
 def es_codigo_iu(valor) -> bool:
-    """¿Es un código completo y nada más? ('07', '47-1'; no '01 - Aceite')."""
+    """Código completo: hasta 9 dígitos IPCO o formato legado NN-N."""
     t = str(valor if valor is not None else '').strip()
-    return bool(re.fullmatch(r'\d{1,2}(?:\s*-\s*\d)?', t))
+    return bool(re.fullmatch(r'\d{1,9}(?:\s*-\s*\d)?', t))
 
 
 # ── Serie única y catálogo editable ──────────────────────────────────────────
@@ -68,10 +71,6 @@ SERIE_1992 = SERIE_2025 = SERIE_EC
 # ciudades, «Nacional»…).
 AREAS_INICIALES: list[tuple[str, str]] = [("01", "Nacional")]
 
-# Cuatro índices genéricos con los códigos que `config.INEI_DEFAULT` asigna a
-# cada tipo de insumo (47 mano de obra, 48 equipo, 39 materiales, 32 transporte
-# y servicios). Son solo un punto de partida con nombres neutros: renómbrelos,
-# cámbielos por los de su fuente o bórrelos.
 # No se precargan códigos genéricos por tipo de recurso. Los códigos
 # deben proceder del IPCO/INEC o de la referencia contractual calificada.
 # La instalación inicia sin índices para evitar que códigos heredados de Perú
@@ -162,7 +161,7 @@ def _norm_codigo(codigo) -> str:
     """Normaliza a la forma canónica del INEC: dos dígitos, '7' → '07'."""
     s = str(codigo or '').strip()
     if not es_codigo_iu(s):
-        raise ValueError("El código debe ser numérico (01 a 99, o como 47-1).")
+        raise ValueError("Ingresa un código IPCO de hasta 9 dígitos o un código legado válido.")
     return codigo_iu(s)
 
 
