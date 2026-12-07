@@ -348,8 +348,9 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
             if self.cmb_tipo.itemData(i) == r.get('tipo'):
                 self.cmb_tipo.setCurrentIndex(i)
                 break
-        ind = (r.get('indice_inei') or
-               (r.get('codigo', '')[:2] if r.get('codigo') and len(r.get('codigo')) >= 2 else ''))
+        # El código interno EC-MAT-… no es un índice. Solo se carga el
+        # índice que esté guardado explícitamente en el recurso.
+        ind = r.get('indice_inei') or ''
         encontrado = False
         for i in range(self.cmb_inei.count()):
             if self.cmb_inei.itemData(i) == ind:
