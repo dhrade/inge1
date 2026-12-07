@@ -85,7 +85,7 @@ SINONIMOS: dict[str, tuple[str, ...]] = {
     'codigo':      ('codigo', 'cod', 'code', 'nro', 'n', 'no', 'num', 'numero',
                     'item', 'clave', 'ref', 'referencia', 'id'),
     'tipo':        ('tipo', 'clase', 'type', 'naturaleza'),
-    'inei':        ('indice inei', 'indice inec', 'inei', 'inec', 'indice unificado', 'indice', 'iu'),
+    'inei':        ('indice inei', 'indice inec', 'indice ipco', 'ipco', 'inei', 'inec', 'indice unificado', 'indice', 'iu'),
     # Issue #60. «Marca» no: es otra cosa y suele venir junto al proveedor.
     'proveedor':   ('proveedor', 'proveedores', 'fornecedor', 'fornecedores',
                     'supplier', 'vendor', 'distribuidor', 'suministrador'),
