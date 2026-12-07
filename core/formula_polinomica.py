@@ -475,7 +475,7 @@ def desglose_de_iu(proyecto_id: int, codigo: str,
         {'ok', 'codigo', 'monto', 'insumos': [{descripcion, unidad, tipo,
          cantidad, monto, partidas: [{item, descripcion, cantidad, monto}]}]}
     """
-    from core.database import get_insumos_para_partidas
+    from core.database import get_insumos_para_partidas, get_config
     from core.config import INEI_DEFAULT
 
     codigo = str(codigo or '').strip()
@@ -498,8 +498,9 @@ def desglose_de_iu(proyecto_id: int, codigo: str,
     for ins in insumos:
         cod = indices.get(ins['recurso_id'], '')
         if not cod or cod == '00':
-            # Mismo supuesto que la fórmula: sin índice propio cae en el de su
-            # tipo, y hay que poder verlo acá para saber qué se está asumiendo.
+            # En Ecuador un recurso sin índice no pertenece a un IU supuesto.
+            if (get_config('pais', 'EC') or 'EC') == 'EC':
+                continue
             cod = INEI_DEFAULT.get(ins.get('tipo') or 'MAT', '39')
             asignado = False
         else:
@@ -551,9 +552,10 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
     de las incidencias ES el costo directo del presupuesto, sin deriva. El
     overhead con unidad «porcentaje» ya viene resuelto sobre su base.
 
-    Un insumo sin índice asignado cae en el de su tipo (`INEI_DEFAULT`), que es
-    la convención que la app ya usa al dar de alta un recurso; se contabiliza
-    aparte para poder avisar cuánto costo está apoyado en ese supuesto.
+    En Ecuador no se asigna un índice genérico por tipo: cada componente
+    debe tener el índice IPCO/INEC que corresponda al contrato. Si falta,
+    queda identificado como pendiente y se bloquea el auto-cálculo para evitar
+    una fórmula contractual construida con supuestos no autorizados.
 
     Retorna::
 
@@ -565,6 +567,7 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
     # Los códigos de índice de los insumos pertenecen a una SERIE: el 22 es
     # «Cemento Portland Tipo II» en la base 1992 y no existe en la de 2025. La
     # que manda es la del presupuesto base, así que los nombres se buscan ahí.
+    from core.database import get_config
     from core.indices_inei import asegurar_seed, serie_de
     if serie is None:
         per = cargar_periodos(proyecto_id)
@@ -598,11 +601,16 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
         cod = indices.get(ins['recurso_id'], '')
         asignado = bool(cod) and cod != '00'
         if not asignado:
-            cod = INEI_DEFAULT.get(tipo, '39')
             sin_indice += monto
             sin_asignar.append({'recurso_id': ins['recurso_id'],
                                 'descripcion': ins.get('descripcion') or '',
-                                'supuesto': cod, 'monto': monto})
+                                'tipo': tipo, 'monto': monto})
+            # Ecuador: no inventar ni inferir un índice a partir del tipo.
+            # Se conserva el detalle pendiente, pero no se incorpora a ningún
+            # IU ni se permite calcular la fórmula con una base incompleta.
+            if (get_config('pais', 'EC') or 'EC') == 'EC':
+                continue
+            cod = INEI_DEFAULT.get(tipo, '39')
         a = acum.setdefault(cod, {
             'codigo': cod, 'monto': 0.0, 'n_insumos': 0,
             'por_tipo': {}, 'monto_asignado': 0.0,
@@ -614,6 +622,26 @@ def incidencias_por_iu(proyecto_id: int, serie: str | None = None,
             a['monto_asignado'] += monto
 
     cd = sum(a['monto'] for a in acum.values())
+    if sin_asignar and (get_config('pais', 'EC') or 'EC') == 'EC':
+        ejemplos = '; '.join(
+            f"{x['descripcion']} ({x['tipo']})"
+            for x in sin_asignar[:5]
+        )
+        restantes = len(sin_asignar) - 5
+        sufijo = f" y {restantes} más" if restantes > 0 else ""
+        return {
+            'ok': False,
+            'msg': (
+                f"Hay {len(sin_asignar)} recurso(s) sin índice IPCO/INEC "
+                f"asignado. No se generó la fórmula para evitar índices "
+                f"supuestos. Asigna el índice que corresponda según la "
+                f"fórmula contractual o registra la referencia calificada "
+                f"por el INEC. Pendientes: {ejemplos}{sufijo}."
+            ),
+            'cd': cd + sin_indice, 'base': 0.0, 'ius': [],
+            'serie': serie, 'sin_asignar': sin_asignar,
+            'monto_sin_indice': sin_indice,
+        }
     if cd <= 0:
         return {'ok': False, 'msg': "El proyecto no tiene costos en el ACU.",
                 'cd': 0.0, 'base': 0.0, 'ius': [], 'monto_sin_indice': 0.0}
@@ -720,7 +748,10 @@ def calcular_por_iu(proyecto_id: int, max_monomios: int | None = None,
     inc = incidencias_por_iu(proyecto_id, serie, formula_id)
     if not inc['ok']:
         return {'ok': False, 'msg': inc['msg'], 'monomios': [],
-                'cd': 0.0, 'base': 0.0, 'ius': []}
+                'cd': inc.get('cd', 0.0), 'base': inc.get('base', 0.0),
+                'ius': inc.get('ius', []),
+                'sin_asignar': inc.get('sin_asignar', []),
+                'monto_sin_indice': inc.get('monto_sin_indice', 0.0)}
 
     base = inc['base']
     ius = list(inc['ius'])
