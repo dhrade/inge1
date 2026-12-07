@@ -385,14 +385,24 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
 
         try:
             if self.es_edicion:
+                precio_anterior = float(self.recurso.get('precio') or 0)
+                fuente_anterior = self.recurso.get('fuente_precio') or ''
+                fecha_anterior = self.recurso.get('fecha_precio') or ''
                 conn.execute(
                     "UPDATE recursos SET codigo=?, descripcion=?, tipo=?, unidad=?, "
                     "precio=?, indice_inei=?, proveedor=?, fuente_precio=?, fecha_precio=? WHERE id=?",
                     (codigo, desc, tipo, unidad, precio, inei, proveedor, fuente,
-                     fecha_precio or (self.recurso.get('fecha_precio') or ''),
-                     self.recurso['id'])
+                     fecha_precio or fecha_anterior, self.recurso['id'])
                 )
                 self.recurso_id = self.recurso['id']
+                if (precio != precio_anterior or fuente != fuente_anterior
+                        or (fecha_precio and fecha_precio != fecha_anterior)):
+                    from core.precios_historial import registrar_precio
+                    registrar_precio(
+                        conn, self.recurso_id, precio=precio,
+                        fuente=fuente or fuente_anterior,
+                        fecha=fecha_precio or fecha_anterior,
+                        origen="Edición manual", precio_anterior=precio_anterior)
             else:
                 cur = conn.execute(
                     "INSERT INTO recursos "
@@ -401,6 +411,11 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
                     (codigo, desc, tipo, unidad, precio, inei, proveedor, fuente, fecha_precio)
                 )
                 self.recurso_id = cur.lastrowid
+                if precio > 0:
+                    from core.precios_historial import registrar_precio
+                    registrar_precio(
+                        conn, self.recurso_id, precio=precio, fuente=fuente,
+                        fecha=fecha_precio, origen="Alta manual")
             conn.commit()
         finally:
             conn.close()
@@ -791,6 +806,11 @@ class RecursosView(CatalogoTablaMixin, QWidget):
             "fuente_precio=CASE WHEN TRIM(COALESCE(fuente_precio,''))='' "
             "THEN 'Edición manual' ELSE fuente_precio END WHERE id=?",
             (nuevo, rid))
+        from core.precios_historial import registrar_precio
+        registrar_precio(
+            conn, rid, precio=nuevo, fuente="Edición manual",
+            fecha=__import__('datetime').date.today().isoformat(),
+            origen="Edición manual", precio_anterior=anterior)
         conn.commit()
         conn.close()
         self.tbl.blockSignals(True)
