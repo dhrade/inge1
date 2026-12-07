@@ -105,3 +105,21 @@ texto completo y [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) para los
 componentes de terceros.
 
 © 2026 Marco Sumari
+
+
+## Catálogos de recursos de Ecuador
+
+La base de datos mantiene catálogos específicos por familia: `catalogo_materiales`,
+`catalogo_mano_obra`, `catalogo_equipos` y `catalogo_servicios`. Cada tabla
+conserva sus campos propios y comparte el identificador del recurso para que los
+APU y presupuestos existentes mantengan sus relaciones. La tabla `recursos`
+permanece temporalmente como registro de compatibilidad para las funciones
+heredadas; los cambios realizados desde la aplicación se sincronizan a las tablas
+específicas mediante triggers SQLite. La migración es automática, idempotente y
+no elimina ni modifica los IDs históricos.
+
+Los precios pueden quedar pendientes (cero o vacío según el flujo de importación)
+y completarse posteriormente. El código IPCO es opcional porque el INEC no publica
+un índice para todos los recursos. Las tablas específicas permiten ampliar datos
+propios de cada familia, como cargo y salario de mano de obra o tarifa horaria,
+rendimiento y capacidad de equipos.
