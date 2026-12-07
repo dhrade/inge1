@@ -45,6 +45,18 @@ def _preparar():
         d.DB_PATH = _tmpdb
         cfg.DB_PATH = _tmpdb
         d.init_db()
+        # Estas pruebas ejercitan el agrupamiento, no una asignación IPCO real.
+        # Completar explícitamente los recursos vacíos con un índice sintético
+        # evita que el test confunda el algoritmo con la validación de datos.
+        import core.indices_inei as I
+        I.asegurar_codigos(['010101001'], nombres={'010101001': 'Índice de prueba'})
+        conn = d.get_db()
+        conn.execute(
+            "UPDATE recursos SET indice_inei='010101001' "
+            "WHERE indice_inei IS NULL OR TRIM(indice_inei) IN ('', '00')"
+        )
+        conn.commit()
+        conn.close()
     import core.formula_polinomica as F
     conn = d.get_db()
     pid = conn.execute(
@@ -93,11 +105,12 @@ def test_las_incidencias_estan_ordenadas_de_mayor_a_menor():
 
 
 def test_los_insumos_sin_indice_se_reportan_aparte():
-    """Caen en el índice de su tipo, pero se dice cuánto costo es un supuesto."""
+    """Con asignación explícita, no debe quedar costo clasificado como supuesto."""
     F, pid = _preparar()
     inc = F.incidencias_por_iu(pid)
-    assert inc['monto_sin_indice'] >= 0
-    assert inc['monto_sin_indice'] <= inc['cd']
+    assert inc['ok'], inc['msg']
+    assert inc['monto_sin_indice'] == 0
+    assert inc.get('sin_asignar') == []
 
 
 # ── El armado de los monomios ────────────────────────────────────────────────
@@ -1002,3 +1015,35 @@ if __name__ == "__main__":
     if _tmpdb and os.path.exists(_tmpdb):
         os.unlink(_tmpdb)
     sys.exit(1 if fallos else 0)
+
+
+
+def test_z_ecuador_bloquea_formula_si_un_recurso_queda_sin_indice():
+    """Un recurso sin asignación no se manda a un índice genérico por tipo."""
+    F, pid = _preparar()
+    conn = d.get_db()
+    row = conn.execute(
+        """SELECT r.id, r.indice_inei
+           FROM recursos r
+           JOIN acu_items ai ON ai.recurso_id=r.id
+           JOIN partidas p ON p.id=ai.partida_id
+           WHERE p.proyecto_id=? AND p.es_titulo=0
+           LIMIT 1""", (pid,)
+    ).fetchone()
+    assert row is not None, "el proyecto de prueba no tiene recursos"
+    anterior = row['indice_inei']
+    conn.execute("UPDATE recursos SET indice_inei=NULL WHERE id=?", (row['id'],))
+    conn.commit()
+    conn.close()
+    try:
+        inc = F.incidencias_por_iu(pid)
+        assert not inc['ok']
+        assert inc['sin_asignar']
+        assert row['id'] == inc['sin_asignar'][0]['recurso_id']
+        assert 'No se generó la fórmula' in inc['msg']
+    finally:
+        conn = d.get_db()
+        conn.execute("UPDATE recursos SET indice_inei=? WHERE id=?",
+                     (anterior, row['id']))
+        conn.commit()
+        conn.close()
