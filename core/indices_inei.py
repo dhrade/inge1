@@ -94,7 +94,7 @@ def diccionario_oficial() -> dict[str, str]:
     return {}
 
 
-SEED_VERSION = 1
+SEED_VERSION = 2
 
 
 def _seed_de(serie: str) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
@@ -130,6 +130,22 @@ def asegurar_seed(conn=None, serie: str | None = None) -> None:
             ya = int((row['valor'] if row else 0) or 0)
             if ya >= SEED_VERSION:
                 continue
+            # Migración de la semilla anterior: estos cuatro registros eran
+            # marcadores genéricos heredados, no índices IPCO. Se desactivan
+            # solo si conservan exactamente su nombre original; no se borran
+            # históricos ni valores y no se toca ningún índice personalizado.
+            if ya < 2 and s == SERIE_EC:
+                for codigo, nombre in (
+                    ('47', 'Mano de obra'),
+                    ('48', 'Maquinaria y equipo'),
+                    ('39', 'Materiales (general)'),
+                    ('32', 'Transporte y servicios'),
+                ):
+                    conn.execute(
+                        "UPDATE indices_inei SET activo=0 "
+                        "WHERE serie=? AND codigo=? AND nombre=?",
+                        (s, codigo, nombre)
+                    )
             indices, areas = _seed_de(s)
             for codigo, nombre in indices:
                 conn.execute(
