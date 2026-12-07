@@ -277,6 +277,7 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         # No se asigna un índice por defecto: muchos recursos locales no están
         # cubiertos por IPCO. El usuario lo selecciona solo si corresponde.
         self.cmb_inei.setCurrentIndex(0)
+        self._auto_codigo()
 
     def _on_inei_change(self):
         es_otro = self.cmb_inei.currentData() == 'OTRO'
