@@ -1022,7 +1022,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         guia.append(["Índice IPCO/INEC: opcional. Registre solo un código oficial que haya verificado; no invente códigos."])
         guia.append(["Proveedor y Fuente del precio: indique proveedor, cotización, factura, lista pública, IPCO/INEC u otra procedencia."])
         guia.append(["Fecha del precio: fecha de vigencia o cotización en formato AAAA-MM-DD."])
-        guia.append(["Código: conserve el código existente para actualizar ese recurso; use uno nuevo para crear otro."])
+        guia.append(["Código: conserve el código existente para actualizar; use uno nuevo para crear. Si no tiene índice IPCO ni código propio, puede dejarlo vacío y la app asignará un código interno EC-MO/EC-MAT/EC-EQ/EC-SC."])
         guia.append(["Al importar, revise la vista previa. Las filas sin precio se omiten y un precio vacío o cero no debe reemplazar uno existente."])
         guia.column_dimensions["A"].width = 125
         for row in guia.iter_rows():
