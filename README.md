@@ -35,7 +35,7 @@ funcionan si el usuario configura su propio proveedor (Configuración → Asiste
 - **Ida y vuelta con Microsoft Project**: exporta el cronograma como XML, edítalo en Project y el botón **«Desde Project»** trae las duraciones y predecesoras que cambiaron, mostrando los cambios antes de aplicarlos. Cada partida viaja con su identificador, así que las dependencias se traducen a la numeración correcta.
 - **Control de Obra**: requerimientos, almacén/kárdex, cuaderno de obra, valorizaciones con reajuste por fórmula polinómica y curva S real (programado vs reprogramado vs real).
 - **Hoja de Metrados** con soporte de **acero** (diámetros peruanos, NTP 341.031 / ASTM A615).
-- **Fórmula polinómica** (D.S. 011-79-VC) por **índices unificados del INEI**, con las dos bases vigentes (Julio 1992 y Diciembre 2025 = 100, R.J. 016-2026-INEI), el Diccionario de Elementos de la Construcción y el histórico de índices actualizado cada mes desde el propio repositorio.
+- **Fórmula polinómica de Ecuador** conforme a la LOSNCP y su Reglamento vigente (arts. 380-391), basada en las fórmulas y cuadrillas tipo del contrato, con índices IPCO/INEC o referencias calificadas para los componentes que no tengan índice publicado.
 - **13 reportes** consistentes en **PDF · Excel · ODS · Word · ODT**, con formato configurable: logo y razón social, márgenes, tamaño del texto, encabezado y pie, y **esquemas de colores para los títulos** de fábrica o propios.
 - **Importadores nativos**: archivos `.prs`, bases `.sqlite`, copias de seguridad `.bak`/`.bkf`/`.S2K` (vía IngeConverter), ficheros `.bc3` (FIEBDC-3: presupuestos y bases de precios), Excel, IFC y `.db` nativo.
 - **Asistente IA (Tuxia)** con la clave del propio usuario —Groq, Gemini y OpenRouter tienen plan gratuito; Ollama corre sin internet— y **«Sugerir partidas»** con búsqueda semántica local (RAG). Sin clave, el asistente sigue respondiendo con análisis locales del proyecto.
@@ -78,7 +78,7 @@ python3 main.py
 
 **Todo.** No hay versión de pago, ni funciones bloqueadas, ni período de prueba,
 ni registro: proyectos, presupuestos, ACU, cronograma Gantt con ruta crítica y
-sincronización con MS Project, metrados, fórmula polinómica con índices INEI al
+sincronización con MS Project, metrados, fórmula polinómica con índices IPCO/INEC al
 día, Control de Obra completo, los 13 reportes en todos sus formatos (PDF ·
 Excel · ODS · Word · ODT · MS Project) con formato y colores configurables, los
 importadores de `.prs`, `.sqlite`, `.bak`, `.bc3`, Excel, IFC y `.db`, y el asistente IA
