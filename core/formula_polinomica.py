@@ -477,6 +477,7 @@ def desglose_de_iu(proyecto_id: int, codigo: str,
     """
     from core.database import get_insumos_para_partidas, get_config
     from core.config import INEI_DEFAULT
+    from core.indices_inei import SERIE_ACTUAL
 
     codigo = str(codigo or '').strip()
     subs = _subs_de_formula(proyecto_id, formula_id)
