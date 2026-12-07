@@ -80,7 +80,7 @@ def test_desactivar_no_borra_tipos_especialidades_ni_rubros_historicos():
     cambiar_estado_tipo_obra(conn, tipo, False)
     assert conn.execute("SELECT COUNT(*) FROM tipos_obra WHERE id=?", (tipo,)).fetchone()[0] == 1
     assert conn.execute("SELECT activo FROM tipos_obra WHERE id=?", (tipo,)).fetchone()[0] == 0
-    assert conn.execute("SELECT tipo_obra_id,especialidad_id FROM biblioteca_cu WHERE id=1").fetchone() == (tipo, esp)
+    assert tuple(conn.execute("SELECT tipo_obra_id,especialidad_id FROM biblioteca_cu WHERE id=1").fetchone()) == (tipo, esp)
     with pytest.raises(ValueError):
         crear_especialidad(conn, tipo, "Nueva especialidad")
     conn.close()
