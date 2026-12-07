@@ -20,7 +20,7 @@ TABLAS = {
     "EQ": ("catalogo_equipos",
            "codigo,descripcion,unidad,precio,indice_ipco,proveedor,fuente_precio,fecha_precio,tarifa_horaria",
            "NEW.codigo,NEW.descripcion,NEW.unidad,NEW.precio,COALESCE(NEW.indice_inei,''),COALESCE(NEW.proveedor,''),COALESCE(NEW.fuente_precio,''),COALESCE(NEW.fecha_precio,''),CASE WHEN LOWER(NEW.unidad) IN ('h','hora','hh','hm') THEN NEW.precio END",
-           "codigo,descripcion,unidad,precio,indice_ipco,proveedor,fuente_precio,fecha_precio"),
+           "codigo,descripcion,unidad,precio,indice_ipco,proveedor,fuente_precio,fecha_precio,tarifa_horaria"),
     "SC": ("catalogo_servicios",
            "codigo,descripcion,unidad,precio,proveedor,fuente_precio,fecha_precio,especialidad",
            "NEW.codigo,NEW.descripcion,NEW.unidad,NEW.precio,COALESCE(NEW.proveedor,''),COALESCE(NEW.fuente_precio,''),COALESCE(NEW.fecha_precio,''),NEW.descripcion",
