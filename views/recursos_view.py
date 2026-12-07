@@ -420,6 +420,8 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         menu_exp = _QMenu(self.btn_export)
         a_xlsx_e = menu_exp.addAction(icon("xlsx"), tr("A Excel (.xlsx) — vista filtrada"))
         a_xlsx_e.triggered.connect(self._exportar_excel)
+        a_tpl = menu_exp.addAction(icon("xlsx"), tr("Descargar plantilla Excel para completar"))
+        a_tpl.triggered.connect(self._plantilla_excel)
         a_json_e = menu_exp.addAction(icon("rep-presupuesto"), tr("A JSON (.json) — catálogo completo"))
         a_json_e.triggered.connect(self._exportar_json)
         self.btn_export.setMenu(menu_exp)
@@ -914,6 +916,76 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         self.cargar()
 
     # -- import / export Excel -------------------------------------------------
+    def _plantilla_excel(self):
+        """Genera una plantilla vacía para completar precios de cualquier recurso."""
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
+        from openpyxl.worksheet.datavalidation import DataValidation
+
+        ruta, _ = QFileDialog.getSaveFileName(
+            self, tr("Guardar plantilla del catálogo"), "Plantilla_catalogo_Ecuador.xlsx",
+            "Excel (*.xlsx)")
+        if not ruta:
+            return
+        if not ruta.lower().endswith(".xlsx"):
+            ruta += ".xlsx"
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Catalogo"
+        headers = ["Código", "Tipo", "Descripción", "Unidad", "Precio",
+                   "Índice IPCO/INEC", "Proveedor", "Fuente del precio", "Fecha del precio"]
+        ws.append(headers)
+        head_fill = PatternFill("solid", fgColor="34495E")
+        head_font = Font(bold=True, color="FFFFFF")
+        thin = Side(style="thin", color="D9E1E8")
+        bd = Border(left=thin, right=thin, top=thin, bottom=thin)
+        for cell in ws[1]:
+            cell.fill = head_fill
+            cell.font = head_font
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            cell.border = bd
+        ws.row_dimensions[1].height = 32
+        widths = [16, 12, 48, 14, 16, 20, 26, 28, 18]
+        for col, width in enumerate(widths, 1):
+            ws.column_dimensions[chr(64 + col)].width = width
+        for row in range(2, 202):
+            for col in range(1, len(headers) + 1):
+                ws.cell(row=row, column=col).border = bd
+            ws.cell(row=row, column=5).number_format = '#,##0.0000'
+            ws.cell(row=row, column=9).number_format = 'yyyy-mm-dd'
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = "A1:I201"
+        tipos = DataValidation(type="list", formula1='"MO,MAT,EQ,SC"', allow_blank=True)
+        tipos.error = "Use MO, MAT, EQ o SC."
+        tipos.errorTitle = "Tipo no válido"
+        ws.add_data_validation(tipos)
+        tipos.add("B2:B201")
+
+        guia = wb.create_sheet("Instrucciones")
+        guia.append(["PLANTILLA DEL CATÁLOGO DE RECURSOS — ECUADOR"])
+        guia.append(["Complete una fila por recurso. Puede mezclar mano de obra, materiales, equipos y servicios."])
+        guia.append(["Tipo: MO = mano de obra; MAT = materiales; EQ = equipos/maquinaria; SC = subcontrato/servicio."])
+        guia.append(["Precio: ingrese el precio unitario en USD. Déjelo vacío si no tiene un precio confirmado; no escriba 0 como sustituto."])
+        guia.append(["Unidad: use la unidad de compra/cotización (kg, m3, u, h, jornal, etc.)."])
+        guia.append(["Índice IPCO/INEC: opcional. Registre solo un código oficial que haya verificado; no invente códigos."])
+        guia.append(["Proveedor y Fuente del precio: indique proveedor, cotización, factura, lista pública, IPCO/INEC u otra procedencia."])
+        guia.append(["Fecha del precio: fecha de vigencia o cotización en formato AAAA-MM-DD."])
+        guia.append(["Código: conserve el código existente para actualizar ese recurso; use uno nuevo para crear otro."])
+        guia.append(["Al importar, revise la vista previa. Las filas sin precio se omiten y un precio vacío o cero no debe reemplazar uno existente."])
+        guia.column_dimensions["A"].width = 125
+        for row in guia.iter_rows():
+            guia.row_dimensions[row[0].row].height = 28
+            row[0].alignment = Alignment(wrap_text=True, vertical="center")
+        guia["A1"].font = Font(bold=True, size=14, color="34495E")
+        try:
+            wb.save(ruta)
+        except Exception as e:
+            QMessageBox.critical(self, tr("Error"), tr("No se pudo guardar la plantilla: {e}").format(e=e))
+            return
+        QMessageBox.information(self, tr("Plantilla creada"),
+                                tr("Plantilla Excel guardada en:\\n{ruta}").format(ruta=ruta))
+
     def _exportar_excel(self):
         try:
             from openpyxl import Workbook
@@ -963,12 +1035,9 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         center = Alignment(horizontal="center", vertical="center")
         right = Alignment(horizontal="right", vertical="center")
 
-        headers = ["Código", "Tipo", "Descripción", "Unidad", "Precio", "Índice INEC"]
-        # La columna Proveedor va solo si alguno tiene (issue #60); el
-        # importador de Excel la reconoce por su título.
-        con_prov = any((r['proveedor'] or '').strip() for r in rows)
-        if con_prov:
-            headers.append("Proveedor")
+        headers = ["Código", "Tipo", "Descripción", "Unidad", "Precio", "Índice IPCO/INEC", "Proveedor", "Fuente del precio", "Fecha del precio"]
+        # Se exporta siempre la procedencia del precio para que el Excel
+        # sirva también como plantilla de actualización y trazabilidad.
         for c, h in enumerate(headers, 1):
             cell = ws.cell(row=1, column=c, value=h)
             cell.fill = head_fill
@@ -992,10 +1061,11 @@ class RecursosView(CatalogoTablaMixin, QWidget):
             icell = ws.cell(row=i, column=6, value=r['indice_inei'] or '')
             icell.alignment = center
             icell.border = bd
-            if con_prov:
-                ws.cell(row=i, column=7, value=(r['proveedor'] or '').strip()).border = bd
+            ws.cell(row=i, column=7, value=(r['proveedor'] or '').strip()).border = bd
+            ws.cell(row=i, column=8, value=(r['fuente_precio'] or '').strip()).border = bd
+            ws.cell(row=i, column=9, value=(r['fecha_precio'] or '').strip()).border = bd
 
-        widths = [12, 8, 60, 10, 14, 12] + ([28] if con_prov else [])
+        widths = [12, 8, 60, 10, 14, 18, 28, 28, 18]
         for i, w in enumerate(widths, 1):
             ws.column_dimensions[chr(64 + i)].width = w
         ws.freeze_panes = "A2"
