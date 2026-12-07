@@ -66,3 +66,12 @@ def test_exportar_e_importar_json_conserva_los_valores(bd, tmp_path):
     assert I.obtener_matriz(codigo) == {}
     assert I.importar_json(ruta)['ok']
     assert I.obtener_matriz(codigo)[2026][5] == 123.4
+
+
+
+def test_admite_codigo_ipco_de_nueve_digitos_y_conserva_el_legado():
+    assert I.es_codigo_iu('010101001')
+    assert I.codigo_iu('010101001') == '010101001'
+    assert I.es_codigo_iu('47-1')
+    assert I.codigo_iu('7') == '07'
+    assert not I.es_codigo_iu('0101010010')
