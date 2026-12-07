@@ -1308,6 +1308,10 @@ def init_db():
     except Exception:
         conn.rollback()
 
+    # Catálogos Ecuador independientes (mantiene compatibilidad con APU legacy).
+    from core.catalogos_independientes import migrar_catalogos_independientes
+    migrar_catalogos_independientes(conn)
+
     conn.close()
 
 
