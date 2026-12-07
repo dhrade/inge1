@@ -158,12 +158,12 @@ class RecursoFormDialog(UnidadSuperindiceMixin, QDialog):
         # Índice INEI
         self.cmb_inei = QComboBox()
         self.cmb_inei.setEditable(True)
-        self.cmb_inei.addItem(tr("— Seleccione índice INEC —"), "")
+        self.cmb_inei.addItem(tr("— Sin índice IPCO —"), "")
         for cod, desc in catalogo_inei():
             self.cmb_inei.addItem(f"{cod} — {desc}", cod)
-        self.cmb_inei.addItem(tr("Otro (ingresar manualmente)"), "OTRO")
+        self.cmb_inei.addItem(tr("Otro índice (ingresar manualmente)"), "OTRO")
         self.cmb_inei.currentIndexChanged.connect(self._on_inei_change)
-        form.addRow(tr("Índice INEC *:"), self.cmb_inei)
+        form.addRow(tr("Índice IPCO/INEC (opcional):"), self.cmb_inei)
 
         self.inp_inei_libre = QLineEdit()
         self.inp_inei_libre.setPlaceholderText(tr("Código de 2 dígitos, ej: 15"))
@@ -519,7 +519,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         fl.addWidget(self.cmb_tipo)
 
         self.cmb_inei = QComboBox()
-        self.cmb_inei.addItem(tr("Todos los índices INEC"), "")
+        self.cmb_inei.addItem(tr("Todos los índices IPCO/INEC"), "")
         for cod, desc in catalogo_inei():
             self.cmb_inei.addItem(f"{cod} — {desc}", cod)
         self.cmb_inei.currentIndexChanged.connect(self.cargar)
@@ -553,7 +553,7 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         # ── Tabla ──
         self.tbl = QTableWidget(0, 8)
         self.tbl.setHorizontalHeaderLabels(
-            [tr("Código"), tr("Tipo"), tr("Descripción"), tr("Unidad"), tr("Precio"), "INEC", tr("Usos"),
+            [tr("Código"), tr("Tipo"), tr("Descripción"), tr("Unidad"), tr("Precio"), "IPCO/INEC", tr("Usos"),
              tr("Proveedor")]
         )
         self.tbl.verticalHeader().setVisible(False)
