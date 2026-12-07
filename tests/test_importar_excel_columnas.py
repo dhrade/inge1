@@ -335,6 +335,19 @@ def test_importa_fuente_y_fecha_de_vigencia():
     r = _recurso('EC-MAT-01')
     assert r['fuente_precio'] == 'Cotización 2026-12'
     assert r['fecha_precio'] == '2026-12-01'
+    conn = d.get_db()
+    try:
+        hist = conn.execute(
+            "SELECT precio, fuente_precio, fecha_precio, origen "
+            "FROM recursos_precios_historial WHERE codigo=?",
+            ('EC-MAT-01',)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert hist['precio'] == 8.75
+    assert hist['fuente_precio'] == 'Cotización 2026-12'
+    assert hist['fecha_precio'] == '2026-12-01'
+    assert hist['origen'] == 'Importación Excel'
     assert omitidos == []
 
 
