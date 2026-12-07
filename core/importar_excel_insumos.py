@@ -641,14 +641,12 @@ def preparar_insumos(filas: list[list], op: Opciones):
 
 
 def _inei_para(ins: Insumo) -> str:
-    """Devuelve solo el índice IPCO/INEC explícitamente informado o codificado
-    en un identificador IPCO numérico de 7 dígitos. Nunca asigna un índice
-    ficticio por tipo a un recurso que no esté cubierto por el IPCO."""
-    if ins.inei:
-        return ins.inei
-    if len(ins.codigo) == 7 and ins.codigo.isdigit():
-        return ins.codigo[:2]
-    return ''
+    """Devuelve únicamente el índice IPCO/INEC que el usuario informó.
+
+    No deduce índices a partir de códigos internos ni asigna índices
+    predeterminados por tipo de recurso.
+    """
+    return str(ins.inei or '').strip()
 
 
 def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
