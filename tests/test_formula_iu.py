@@ -53,8 +53,7 @@ def _preparar():
         I.asegurar_codigos(['010101001'], nombres={'010101001': 'Índice de prueba'})
         conn = d.get_db()
         conn.execute(
-            "UPDATE recursos SET indice_inei='010101001' "
-            "WHERE indice_inei IS NULL OR TRIM(indice_inei) IN ('', '00')"
+            "UPDATE recursos SET indice_inei='010101001'"
         )
         conn.commit()
         conn.close()
