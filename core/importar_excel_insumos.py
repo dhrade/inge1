@@ -616,7 +616,9 @@ def preparar_insumos(filas: list[list], op: Opciones):
         if cod and op.prefijo:
             cod = op.prefijo + cod
         inei_raw = _texto(_celda(f, cols.get('inei')))
-        inei = (inei_raw.zfill(2)[:2] if inei_raw.isdigit() else None)
+        # IPCO usa códigos de clasificación de 9 dígitos; conservar el código
+        # completo, sin truncarlo a los dos dígitos del catálogo heredado.
+        inei = inei_raw if inei_raw.isdigit() else None
         proveedor = _texto(_celda(f, cols.get('proveedor')))
         fuente = _texto(_celda(f, cols.get('fuente')))
         fecha_raw = _celda(f, cols.get('fecha_precio'))
@@ -717,8 +719,10 @@ def importar_insumos(insumos: list[Insumo], conn=None) -> dict:
                 res['actualizados'] += 1
             else:
                 inei = _inei_para(ins)
-                cod = ins.codigo or (_siguiente_codigo_inei(conn, inei)
-                                     if inei else _siguiente_codigo_recurso_ec(conn, ins.tipo))
+                cod = ins.codigo or (
+                    _siguiente_codigo_inei(conn, inei)
+                    if inei and len(inei) <= 4
+                    else _siguiente_codigo_recurso_ec(conn, ins.tipo))
                 fuente_final = ins.fuente or (
                     "Importación Excel (fuente no indicada)" if ins.precio > 0 else "")
                 fecha_final = ins.fecha_precio or date.today().isoformat()
