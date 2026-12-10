@@ -95,3 +95,47 @@ def listar_rubros_cpc(conn, cpc_id):
     return [dict(r) for r in conn.execute("""SELECT b.id,b.descripcion,b.unidad,v.observacion
         FROM biblioteca_cu_cpc v JOIN biblioteca_cu b ON b.id=v.cu_id
         WHERE v.cpc_id=? ORDER BY b.descripcion COLLATE NOCASE""",(cpc_id,))]
+
+def leer_archivo_catalogo_cpc(ruta):
+    """Lee CSV o Excel y devuelve filas normalizadas sin escribir en SQLite.
+    Encabezados aceptados: codigo/cpc/codigo_cpc y descripcion/denominacion.
+    """
+    from pathlib import Path
+    import csv
+    import unicodedata
+    path=Path(ruta)
+    if path.suffix.lower() in (".xlsx",".xlsm"):
+        from openpyxl import load_workbook
+        wb=load_workbook(path,read_only=True,data_only=True)
+        try:
+            ws=wb.active
+            values=ws.iter_rows(values_only=True)
+            headers=next(values,None)
+            raw=[dict(zip(headers,row)) for row in values if any(v is not None for v in row)]
+        finally:
+            wb.close()
+    elif path.suffix.lower()==".csv":
+        with path.open("r",encoding="utf-8-sig",newline="") as f:
+            sample=f.read(4096); f.seek(0)
+            try: dialect=csv.Sniffer().sniff(sample,delimiters=";,\\t")
+            except csv.Error: dialect=csv.excel
+            raw=list(csv.DictReader(f,dialect=dialect))
+    else:
+        raise ValueError("El catálogo debe estar en formato .csv, .xlsx o .xlsm.")
+    def norm(value):
+        s=unicodedata.normalize("NFKD",str(value or "").strip().lower())
+        return "".join(c for c in s if not unicodedata.combining(c)).replace(" ","_")
+    filas=[]
+    for n,row in enumerate(raw,start=2):
+        d={norm(k):v for k,v in row.items() if k is not None}
+        codigo=d.get("codigo") or d.get("cpc") or d.get("codigo_cpc") or d.get("codigo_producto")
+        descripcion=d.get("descripcion") or d.get("denominacion") or d.get("nombre")
+        if codigo in (None,"") and descripcion in (None,""): continue
+        if codigo in (None,"") or descripcion in (None,""):
+            raise ValueError(f"Fila {n}: se requiere código y descripción CPC.")
+        filas.append({"codigo":str(codigo).strip().removesuffix(".0"),
+            "descripcion":str(descripcion).strip(),
+            "nivel":str(d.get("nivel") or d.get("nivel_jerarquico") or "").strip(),
+            "codigo_padre":str(d.get("codigo_padre") or d.get("padre") or "").strip()})
+    if not filas: raise ValueError("No se encontraron filas CPC válidas. Revisa los encabezados del archivo.")
+    return filas
