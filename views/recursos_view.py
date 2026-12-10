@@ -516,6 +516,15 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         self.btn_precios_ref.clicked.connect(self._precios_referencia_seleccionada)
         top.addWidget(self.btn_precios_ref)
 
+        self.btn_importar_ref = self._mk_btn(tr("Importar precios / APU Excel…"), on_dark=True)
+        self.btn_importar_ref.setToolTip(tr("Importar referencias externas mediante la plantilla de tres hojas"))
+        self.btn_importar_ref.clicked.connect(self._importar_referencias_excel)
+        top.addWidget(self.btn_importar_ref)
+
+        self.btn_plantilla_ref = self._mk_btn(tr("Plantilla precios / APU"), on_dark=True)
+        self.btn_plantilla_ref.clicked.connect(self._crear_plantilla_referencias_excel)
+        top.addWidget(self.btn_plantilla_ref)
+
         # ── Tarjetas KPI ──
         self.kpi_total = self._mk_kpi(tr("Insumos"), "0", SLATE_500)
         self.kpi_mo = self._mk_kpi(tr("Mano de Obra"), "0", TIPO_TEXTO['MO'])
@@ -900,6 +909,84 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         dlg = PreciosReferenciaDialog(self, int(recurso_id))
         dlg.exec()
         self.cargar()
+
+    def _crear_plantilla_referencias_excel(self):
+        ruta, _ = QFileDialog.getSaveFileName(
+            self, tr("Guardar plantilla de precios y APU referenciales"),
+            "Plantilla_Precios_APU_Referenciales.xlsx", "Excel (*.xlsx)"
+        )
+        if not ruta:
+            return
+        if not ruta.lower().endswith(".xlsx"):
+            ruta += ".xlsx"
+        try:
+            from core.importar_referencias_excel import crear_plantilla_excel
+            crear_plantilla_excel(ruta)
+        except Exception as exc:
+            QMessageBox.critical(self, tr("Plantilla"), str(exc))
+            return
+        QMessageBox.information(
+            self, tr("Plantilla creada"),
+            tr("Se creó la plantilla de tres hojas:\\nPRECIOS, APU y APU_DETALLE.\\n\\n"
+               "Complete los datos y luego use Importar precios / APU Excel.")
+        )
+
+    def _importar_referencias_excel(self):
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, tr("Importar precios y APU referenciales"), "",
+            "Excel (*.xlsx *.xlsm)"
+        )
+        if not ruta:
+            return
+        try:
+            from core.importar_referencias_excel import analizar_excel, importar_analisis
+            analisis = analizar_excel(ruta)
+        except Exception as exc:
+            QMessageBox.critical(self, tr("No se pudo leer el Excel"), str(exc))
+            return
+        resumen = analisis["resumen"]
+        detalle = (
+            f"Precios válidos: {resumen['precios']}\\n"
+            f"APU referenciales: {resumen['apus']}\\n"
+            f"Componentes APU: {resumen['detalles']}\\n"
+            f"Filas con errores: {resumen['errores']}"
+        )
+        errores = analisis["errores"][:12]
+        if errores:
+            detalle += "\\n\\nObservaciones:\\n" + "\\n".join(errores)
+            if len(analisis["errores"]) > len(errores):
+                detalle += f"\\n… y {len(analisis['errores']) - len(errores)} errores más."
+        if not (resumen["precios"] or resumen["apus"]):
+            QMessageBox.warning(self, tr("Sin filas válidas"), detalle)
+            return
+        respuesta = QMessageBox.question(
+            self, tr("Confirmar importación"),
+            detalle + "\\n\\nSe guardarán únicamente las filas válidas como "
+            "referencias externas. No se modificarán precios activos, catálogos "
+            "ni APU de la biblioteca. ¿Continuar?",
+            QMessageBox.Yes | QMessageBox.No,
+        )
+        if respuesta != QMessageBox.Yes:
+            return
+        conn = get_db()
+        try:
+            resultado = importar_analisis(conn, analisis)
+            conn.commit()
+        except Exception as exc:
+            conn.rollback()
+            QMessageBox.critical(self, tr("Importación cancelada"), str(exc))
+            return
+        finally:
+            conn.close()
+        self.cargar()
+        QMessageBox.information(
+            self, tr("Importación completa"),
+            f"Se guardaron {resultado['precios']} precios, {resultado['apus']} APU "
+            f"y {resultado['detalles']} componentes.\\n"
+            f"Filas rechazadas: {resultado['errores']}.\\n\\n"
+            "Los registros importados quedan en referencias, separados de los "
+            "catálogos y presupuestos activos."
+        )
 
     def _nuevo(self):
         dlg = RecursoFormDialog(self)
