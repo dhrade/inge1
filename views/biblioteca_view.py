@@ -255,6 +255,11 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self.btn_tipos_obra.clicked.connect(self._gestionar_tipos_obra)
         top.addWidget(self.btn_tipos_obra)
 
+        self.btn_cpc = self._mk_btn("CPC SERCOP", icon_name="biblioteca", on_dark=True)
+        self.btn_cpc.setToolTip("Administrar el catálogo CPC y asociar códigos opcionales a los rubros")
+        self.btn_cpc.clicked.connect(self._gestionar_cpc)
+        top.addWidget(self.btn_cpc)
+
         # Import / Export JSON (Diccionario de Elementos)
         from PySide6.QtWidgets import QMenu as _QMenu
         self.btn_import = self._mk_btn(tr("Importar ▾"), icon_name="importar", on_dark=True)
@@ -384,6 +389,12 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         """Abre el gestor de la taxonomía ampliable de construcción."""
         from views.catalogo_obras_dialog import CatalogoObrasDialog
         dialog = CatalogoObrasDialog(self)
+        dialog.exec()
+
+    def _gestionar_cpc(self):
+        """Administra códigos CPC y su asociación no obligatoria a rubros."""
+        from views.catalogo_cpc_dialog import CatalogoCPCDialog
+        dialog = CatalogoCPCDialog(self)
         dialog.exec()
 
     def _build_panel_detalle(self) -> QFrame:
