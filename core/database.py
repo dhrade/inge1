@@ -1312,6 +1312,10 @@ def init_db():
     from core.catalogos_independientes import migrar_catalogos_independientes
     migrar_catalogos_independientes(conn)
 
+    # Fuentes y precios de referencia (no alteran el precio activo del catálogo).
+    from core.fuentes_precios import migrar_fuentes_precios
+    migrar_fuentes_precios(conn)
+
     # Biblioteca de tipos de obra y especialidades: taxonomía editable y ampliable.
     from core.catalogo_obras import migrar_catalogo_obras
     migrar_catalogo_obras(conn)
