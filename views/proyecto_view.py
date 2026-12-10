@@ -2682,6 +2682,7 @@ class ProyectoView(QWidget):
         _tbtn(f"{_tr('Metrados')} ▾", None, menu=self._build_metrados_menu())
         _tbtn(f"{_tr('Cronogramas')} ▾", None, menu=self._build_cronograma_menu())
         _tbtn(f"{_tr('Control de Obra')} ▾", None, menu=self._build_control_obra_menu())
+        _tbtn(_tr("Contratación"), self._abrir_contratacion)
         _tbtn(_tr("Fórmula Polinómica"), self._ir_formula)
         _tbtn(f"{_tr('Pie')} ▾", None, menu=self._build_pie_menu())
         _tbtn("BIM ▾", None, sep_after=True, menu=self._build_bim_menu())
@@ -2705,6 +2706,17 @@ class ProyectoView(QWidget):
         _tbtn("?",       None, menu=self._build_ayuda_menu())
 
         return bar
+
+    def _abrir_contratacion(self):
+        """Abre el expediente de contratación pública o privada del proyecto."""
+        try:
+            from views.contratacion_dialog import ContratacionDialog
+            nombre = (self._proy or {}).get("nombre", "")
+            dlg = ContratacionDialog(self.pid, nombre, self)
+            dlg.exec()
+        except Exception as exc:
+            QMessageBox.critical(self, "Contratación",
+                                 f"No se pudo abrir el expediente:\\n{exc}")
 
     # ══════════════════════════════════════════════════════════════════════════
     # Panel izquierdo: PRESUPUESTO
