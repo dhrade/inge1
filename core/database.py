@@ -1328,6 +1328,10 @@ def init_db():
     from core.catalogo_cpc import migrar_catalogo_cpc
     migrar_catalogo_cpc(conn)
 
+    # Expedientes públicos/privados: requisitos configurables por pliego.
+    from core.expedientes_contratacion import migrar_expedientes_contratacion
+    migrar_expedientes_contratacion(conn)
+
     conn.close()
 
 
