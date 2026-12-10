@@ -50,11 +50,11 @@ def test_no_permite_asociar_codigo_inexistente_o_rubro_inexistente():
 
 def test_lee_catalogo_csv_con_encabezados_en_espanol(tmp_path):
     archivo=tmp_path/"cpc.csv"
-    archivo.write_text("codigo;descripcion;nivel;codigo_padre\\n1234;Obras de construcción;4;12\\n",encoding="utf-8")
+    archivo.write_text("codigo;descripcion;nivel;codigo_padre\n1234;Obras de construcción;4;12\n",encoding="utf-8")
     filas=leer_archivo_catalogo_cpc(str(archivo))
     assert filas==[{"codigo":"1234","descripcion":"Obras de construcción","nivel":"4","codigo_padre":"12"}]
 
 def test_importacion_rechaza_archivo_sin_columnas_cpc(tmp_path):
     archivo=tmp_path/"incorrecto.csv"
-    archivo.write_text("producto;detalle\\n1;algo\\n",encoding="utf-8")
+    archivo.write_text("producto;detalle\n1;algo\n",encoding="utf-8")
     with pytest.raises(ValueError): leer_archivo_catalogo_cpc(str(archivo))
