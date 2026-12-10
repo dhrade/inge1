@@ -193,9 +193,14 @@ def importar_requisitos_csv(conn: sqlite3.Connection, expediente_id: int, ruta: 
     conn.execute("SAVEPOINT importar_checklist")
     try:
         for fila in filas:
-            datos = dict(fila)
-            nombre = datos.pop("requisito")
-            agregar_requisito(conn, expediente_id, nombre, **datos)
+            conn.execute("""INSERT INTO requisitos_contratacion
+              (expediente_id,fase,requisito,detalle,estado,exigido_en_pliego,fuente,
+               archivo_referencia,fecha_limite,observaciones,orden)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+              (int(expediente_id), fila["fase"], fila["requisito"], fila["detalle"],
+               "pendiente", int(fila["exigido_en_pliego"]), fila["fuente"],
+               fila["archivo_referencia"], fila["fecha_limite"], fila["observaciones"],
+               int(fila["orden"])))
         conn.execute("RELEASE SAVEPOINT importar_checklist")
     except Exception:
         conn.execute("ROLLBACK TO SAVEPOINT importar_checklist")
