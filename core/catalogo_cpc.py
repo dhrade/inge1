@@ -48,19 +48,43 @@ def guardar_codigo_cpc(conn, codigo, descripcion, nivel="", codigo_padre="",
     return conn.execute("SELECT id FROM catalogo_cpc WHERE codigo=?",(codigo,)).fetchone()[0]
 
 def importar_catalogo_cpc(conn, filas, *, version_catalogo="", fuente=""):
-    """Importa filas ya normalizadas; requiere codigo y descripcion.
+    """Importa filas normalizadas en una transacción atómica.
+
     No elimina códigos ausentes en el archivo para conservar referencias previas.
     """
-    insertados=0
+    normalizadas=[]
+    vistos=set()
     for fila in filas:
         if not isinstance(fila,dict):
             raise ValueError("Cada fila CPC debe ser un diccionario.")
-        guardar_codigo_cpc(conn,fila.get("codigo"),fila.get("descripcion"),
-            fila.get("nivel",""),fila.get("codigo_padre",""),
-            fila.get("version_catalogo") or version_catalogo,
-            fila.get("fuente") or fuente)
-        insertados+=1
-    return insertados
+        codigo=(fila.get("codigo") or "").strip()
+        descripcion=(fila.get("descripcion") or "").strip()
+        if not codigo or not descripcion:
+            raise ValueError("Cada fila CPC debe incluir código y descripción.")
+        if codigo in vistos:
+            raise ValueError(f"El archivo contiene el código CPC duplicado: {codigo}")
+        vistos.add(codigo)
+        normalizadas.append((codigo,descripcion,(fila.get("nivel") or "").strip(),
+            (fila.get("codigo_padre") or "").strip(),
+            (fila.get("version_catalogo") or version_catalogo or "").strip(),
+            (fila.get("fuente") or fuente or "").strip()))
+    if not normalizadas:
+        return 0
+    conn.execute("SAVEPOINT importar_catalogo_cpc")
+    try:
+        conn.executemany("""INSERT INTO catalogo_cpc
+            (codigo,descripcion,nivel,codigo_padre,version_catalogo,fuente,activo,actualizado_en)
+            VALUES(?,?,?,?,?,?,1,CURRENT_TIMESTAMP)
+            ON CONFLICT(codigo) DO UPDATE SET descripcion=excluded.descripcion,
+            nivel=excluded.nivel,codigo_padre=excluded.codigo_padre,
+            version_catalogo=excluded.version_catalogo,fuente=excluded.fuente,
+            activo=1,actualizado_en=CURRENT_TIMESTAMP""",normalizadas)
+        conn.execute("RELEASE SAVEPOINT importar_catalogo_cpc")
+    except Exception:
+        conn.execute("ROLLBACK TO SAVEPOINT importar_catalogo_cpc")
+        conn.execute("RELEASE SAVEPOINT importar_catalogo_cpc")
+        raise
+    return len(normalizadas)
 
 def listar_codigos_cpc(conn, buscar="", incluir_inactivos=False):
     sql="SELECT * FROM catalogo_cpc WHERE 1=1"
