@@ -52,8 +52,8 @@ def test_un_proyecto_puede_tener_expedientes_publicos_y_privados(conn):
 def test_importar_exportar_checklist_csv(tmp_path, conn):
     ruta = tmp_path / "checklist.csv"
     ruta.write_text(
-        "fase,requisito,detalle,exigido_en_pliego,fuente\\n"
-        "oferta,Metodología,Describir método,Sí,Pliego sección 4\\n",
+        "fase,requisito,detalle,exigido_en_pliego,fuente\n"
+        "oferta,Metodología,Describir método,Sí,Pliego sección 4\n",
         encoding="utf-8-sig")
     eid = crear_expediente(conn, 1, "publica")
     assert importar_requisitos_csv(conn, eid, str(ruta)) == 1
@@ -67,7 +67,7 @@ def test_importar_exportar_checklist_csv(tmp_path, conn):
 
 def test_csv_invalido_no_importa_filas(tmp_path, conn):
     ruta = tmp_path / "invalido.csv"
-    ruta.write_text("fase,detalle\\noferta,Sin nombre\\n", encoding="utf-8")
+    ruta.write_text("fase,detalle\noferta,Sin nombre\n", encoding="utf-8")
     eid = crear_expediente(conn, 1)
     with pytest.raises(ValueError):
         importar_requisitos_csv(conn, eid, str(ruta))
