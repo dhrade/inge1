@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Expedientes de contratación pública y privada (Ecuador).
+
+No codifica umbrales ni requisitos legales fijos: cada expediente conserva
+la versión del pliego/norma y la lista verificable aplicable a ese proceso.
+"""
+from __future__ import annotations
+import sqlite3
+
+ESTADOS = ("pendiente", "en_proceso", "cumplido", "no_aplica")
+NATURALEZAS = ("publica", "privada")
+APLICABILIDAD = ("por_verificar", "si", "no")
+
+
+def migrar_expedientes_contratacion(conn: sqlite3.Connection) -> None:
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS expedientes_contratacion (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      proyecto_id INTEGER NOT NULL REFERENCES proyectos(id) ON DELETE CASCADE,
+      naturaleza TEXT NOT NULL DEFAULT 'privada'
+        CHECK(naturaleza IN ('publica','privada')),
+      procedimiento TEXT DEFAULT '',
+      objeto TEXT DEFAULT '',
+      cpc_objeto TEXT DEFAULT '',
+      presupuesto_referencial REAL,
+      plazo_dias INTEGER,
+      fase TEXT DEFAULT '',
+      version_pliego TEXT DEFAULT '',
+      version_normativa TEXT DEFAULT '',
+      fuente_pliego TEXT DEFAULT '',
+      vae_aplica TEXT NOT NULL DEFAULT 'por_verificar'
+        CHECK(vae_aplica IN ('por_verificar','si','no')),
+      vae_porcentaje REAL,
+      desagregacion_aplica TEXT NOT NULL DEFAULT 'por_verificar'
+        CHECK(desagregacion_aplica IN ('por_verificar','si','no')),
+      participacion_ecuatoriana REAL,
+      observaciones TEXT DEFAULT '',
+      creado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+      actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_expedientes_proyecto
+      ON expedientes_contratacion(proyecto_id);
+    CREATE TABLE IF NOT EXISTS requisitos_contratacion (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      expediente_id INTEGER NOT NULL REFERENCES expedientes_contratacion(id) ON DELETE CASCADE,
+      fase TEXT DEFAULT '',
+      requisito TEXT NOT NULL,
+      detalle TEXT DEFAULT '',
+      estado TEXT NOT NULL DEFAULT 'pendiente'
+        CHECK(estado IN ('pendiente','en_proceso','cumplido','no_aplica')),
+      exigido_en_pliego INTEGER NOT NULL DEFAULT 0,
+      fuente TEXT DEFAULT '',
+      archivo_referencia TEXT DEFAULT '',
+      fecha_limite TEXT DEFAULT '',
+      observaciones TEXT DEFAULT '',
+      orden INTEGER DEFAULT 0,
+      creado_en TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_requisitos_expediente
+      ON requisitos_contratacion(expediente_id, orden, id);
+    """)
+
+
+def crear_expediente(conn, proyecto_id: int, naturaleza: str = "privada") -> int:
+    if naturaleza not in NATURALEZAS:
+        raise ValueError("Naturaleza debe ser publica o privada")
+    cur = conn.execute(
+      "INSERT INTO expedientes_contratacion(proyecto_id,naturaleza) VALUES (?,?)",
+      (int(proyecto_id), naturaleza))
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def listar_expedientes(conn, proyecto_id: int) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+      "SELECT * FROM expedientes_contratacion WHERE proyecto_id=? ORDER BY id DESC",
+      (int(proyecto_id),)).fetchall()]
+
+
+def guardar_expediente(conn, expediente_id: int, datos: dict) -> None:
+    campos = ("naturaleza","procedimiento","objeto","cpc_objeto",
+      "presupuesto_referencial","plazo_dias","fase","version_pliego",
+      "version_normativa","fuente_pliego","vae_aplica","vae_porcentaje",
+      "desagregacion_aplica","participacion_ecuatoriana","observaciones")
+    permitidos = {k: datos[k] for k in campos if k in datos}
+    if "naturaleza" in permitidos and permitidos["naturaleza"] not in NATURALEZAS:
+        raise ValueError("Naturaleza inválida")
+    for k in ("vae_aplica","desagregacion_aplica"):
+        if k in permitidos and permitidos[k] not in APLICABILIDAD:
+            raise ValueError("Aplicabilidad inválida")
+    if not permitidos:
+        return
+    asignacion = ", ".join(f"{k}=?" for k in permitidos)
+    conn.execute(f"UPDATE expedientes_contratacion SET {asignacion}, actualizado_en=CURRENT_TIMESTAMP WHERE id=?",
+                 (*permitidos.values(), int(expediente_id)))
+    conn.commit()
+
+
+def agregar_requisito(conn, expediente_id: int, requisito: str, **datos) -> int:
+    nombre = (requisito or "").strip()
+    if not nombre:
+        raise ValueError("El requisito no puede estar vacío")
+    estado = datos.get("estado", "pendiente")
+    if estado not in ESTADOS:
+        raise ValueError("Estado inválido")
+    cur = conn.execute("""INSERT INTO requisitos_contratacion
+      (expediente_id,fase,requisito,detalle,estado,exigido_en_pliego,fuente,
+       archivo_referencia,fecha_limite,observaciones,orden)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+      (int(expediente_id), datos.get("fase",""), nombre, datos.get("detalle",""),
+       estado, int(bool(datos.get("exigido_en_pliego",False))), datos.get("fuente",""),
+       datos.get("archivo_referencia",""), datos.get("fecha_limite",""),
+       datos.get("observaciones",""), int(datos.get("orden",0))))
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def listar_requisitos(conn, expediente_id: int) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+      "SELECT * FROM requisitos_contratacion WHERE expediente_id=? ORDER BY orden,id",
+      (int(expediente_id),)).fetchall()]
+
+
+def actualizar_requisito(conn, requisito_id: int, **datos) -> None:
+    campos = ("fase","requisito","detalle","estado","exigido_en_pliego","fuente",
+              "archivo_referencia","fecha_limite","observaciones","orden")
+    valores = {k:v for k,v in datos.items() if k in campos}
+    if "estado" in valores and valores["estado"] not in ESTADOS:
+        raise ValueError("Estado inválido")
+    if "requisito" in valores and not str(valores["requisito"]).strip():
+        raise ValueError("El requisito no puede estar vacío")
+    if not valores:
+        return
+    sql = ", ".join(f"{k}=?" for k in valores)
+    conn.execute(f"UPDATE requisitos_contratacion SET {sql} WHERE id=?",
+                 (*valores.values(), int(requisito_id)))
+    conn.commit()
+
+
+def eliminar_requisito(conn, requisito_id: int) -> None:
+    conn.execute("DELETE FROM requisitos_contratacion WHERE id=?", (int(requisito_id),))
+    conn.commit()
