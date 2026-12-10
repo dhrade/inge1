@@ -2,11 +2,11 @@
 """Gestor básico de expediente de contratación por proyecto."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,
     QComboBox,QLineEdit,QDoubleSpinBox,QSpinBox,QPlainTextEdit,QPushButton,
-    QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QInputDialog,QCheckBox)
+    QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QInputDialog,QCheckBox,QFileDialog)
 from PySide6.QtCore import Qt
 from core.expedientes_contratacion import (
     crear_expediente,listar_expedientes,guardar_expediente,
-    agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito)
+    agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,\n    importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv)
 
 
 class ContratacionDialog(QDialog):
@@ -53,7 +53,11 @@ class ContratacionDialog(QDialog):
         edit=QPushButton("Editar requisito"); edit.clicked.connect(self._editar)
         status=QPushButton("Cambiar estado"); status.clicked.connect(self._estado)
         delete=QPushButton("Eliminar requisito"); delete.clicked.connect(self._eliminar)
-        actions.addWidget(add); actions.addWidget(edit); actions.addWidget(status); actions.addWidget(delete); actions.addStretch(1)
+        importar=QPushButton("Importar checklist CSV"); importar.clicked.connect(self._importar_csv)
+        exportar=QPushButton("Exportar checklist CSV"); exportar.clicked.connect(self._exportar_csv)
+        plantilla=QPushButton("Crear plantilla CSV"); plantilla.clicked.connect(self._plantilla_csv)
+        actions.addWidget(add); actions.addWidget(edit); actions.addWidget(status); actions.addWidget(delete)
+        actions.addWidget(importar); actions.addWidget(exportar); actions.addWidget(plantilla); actions.addStretch(1)
         root.addLayout(actions)
         self.tabla=QTableWidget(0,7)
         self.tabla.setHorizontalHeaderLabels(["Fase","Requisito / documento","Estado","Exigido en pliego","Fuente","Archivo / referencia","Observaciones"])
@@ -133,6 +137,41 @@ class ContratacionDialog(QDialog):
             self._refrescar_expedientes(eid)
             QMessageBox.information(self,"Contratación","Expediente guardado.")
         except (ValueError,TypeError) as ex: QMessageBox.warning(self,"Dato inválido",str(ex))
+
+    def _importar_csv(self):
+        eid=self.cmb_exp.currentData()
+        if not eid: return
+        ruta,_=QFileDialog.getOpenFileName(self,"Importar checklist","",
+            "Archivos CSV (*.csv);;Todos los archivos (*)")
+        if not ruta: return
+        try:
+            with self._conn() as c: total=importar_requisitos_csv(c,eid,ruta)
+            self._cargar()
+            QMessageBox.information(self,"Importación",f"Se importaron {total} requisitos. Los existentes se conservaron.")
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo importar",str(exc))
+
+    def _exportar_csv(self):
+        eid=self.cmb_exp.currentData()
+        if not eid: return
+        ruta,_=QFileDialog.getSaveFileName(self,"Exportar checklist","checklist_contratacion.csv",
+            "Archivos CSV (*.csv)")
+        if not ruta: return
+        try:
+            with self._conn() as c: total=exportar_requisitos_csv(c,eid,ruta)
+            QMessageBox.information(self,"Exportación",f"Se exportaron {total} requisitos.")
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo exportar",str(exc))
+
+    def _plantilla_csv(self):
+        ruta,_=QFileDialog.getSaveFileName(self,"Crear plantilla editable",
+            "plantilla_requisitos_contratacion.csv","Archivos CSV (*.csv)")
+        if not ruta: return
+        try:
+            crear_plantilla_requisitos_csv(ruta)
+            QMessageBox.information(self,"Plantilla","Plantilla CSV creada. Complétala con los requisitos del pliego aplicable.")
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo crear la plantilla",str(exc))
 
     def _agregar(self):
         eid=self.cmb_exp.currentData()
