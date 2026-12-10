@@ -27,3 +27,15 @@ La migración crea `expedientes_contratacion` y `requisitos_contratacion`, con b
 La ventana permite importar y exportar requisitos mediante CSV compatible con Excel, con codificación UTF-8 con BOM. También genera una plantilla vacía. Columnas: fase, requisito, detalle, exigido_en_pliego, fuente, archivo_referencia, fecha_limite, observaciones y orden.
 
 La importación agrega filas sin borrar las existentes y valida el archivo antes de guardar. Si una fila falla, la operación completa se revierte. La plantilla se entrega vacía deliberadamente: los requisitos deben copiarse del pliego y documentos aplicables, no se asumen como formularios oficiales de SERCOP.
+
+## Referencias normativas verificadas (consulta: 2026-12-09)
+
+- Reglamento General a la LOSNCP, Decreto Ejecutivo 193, publicado el 28-10-2025 y reformado por última vez el 30-07-2026: https://portal.compraspublicas.gob.ec/sercop/wp-content/uploads/2026/08/REGLAMENTO-DE-LA-LEY-ORGANICA-SISTEMA-NACIONAL-CONTRATACION-PUBLICA.pdf
+- Art. 22: información relevante que puede incluir, entre otros, estudios de desagregación tecnológica cuando sean requeridos, estudios/diseños, especificaciones, certificaciones, pliegos, cronograma, actas e informes.
+- Art. 71 del texto reformado: para licitación de obras con presupuesto referencial igual o superior a USD 1.000.000, la entidad aprueba el estudio de desagregación tecnológica; el porcentaje resultante es una condición contractual. En fase precontractual el oferente se compromete a cumplirlo; no es puntaje adicional ni parámetro de verificación precontractual.
+- Art. 80 y disposición transitoria primera incorporada por Decreto Ejecutivo 461 (30-07-2026): el SERCOP debe actualizar modelos obligatorios; hasta que publique los modelos de transición, se siguen usando los modelos publicados en el Portal según la necesidad.
+- Portal SERCOP, sección de modelos: https://portal.compraspublicas.gob.ec/sercop/cat_normativas/nuevos_pliegos
+- Modelos de licitación de obras que el portal actualmente muestra como vigentes, con fecha de emisión 21-11-2023: https://portal.compraspublicas.gob.ec/sercop/cat_normativas/licitacion
+- Anexos vigentes de la normativa secundaria: https://portal.compraspublicas.gob.ec/sercop/anexos/
+
+**Tratamiento en Presupuesto Ec:** la versión normativa y el valor de referencia deben quedar registrados por expediente. El programa no determina por sí solo si se alcanza un umbral ni sustituye el análisis jurídico/técnico del procedimiento. VAE, producción nacional y desagregación tecnológica son conceptos/campos distintos; no deben mezclarse ni calcularse unos a partir de otros.
