@@ -511,6 +511,11 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         self.btn_unidades.clicked.connect(self._gestor_unidades)
         top.addWidget(self.btn_unidades)
 
+        self.btn_precios_ref = self._mk_btn(tr("Precios referenciales…"), on_dark=True)
+        self.btn_precios_ref.setToolTip(tr("Consultar y registrar referencias por ciudad y fuente sin cambiar el precio activo"))
+        self.btn_precios_ref.clicked.connect(self._precios_referencia_seleccionada)
+        top.addWidget(self.btn_precios_ref)
+
         # ── Tarjetas KPI ──
         self.kpi_total = self._mk_kpi(tr("Insumos"), "0", SLATE_500)
         self.kpi_mo = self._mk_kpi(tr("Mano de Obra"), "0", TIPO_TEXTO['MO'])
@@ -881,6 +886,21 @@ class RecursosView(CatalogoTablaMixin, QWidget):
             self._editar_id(rid)
 
     # -- CRUD ------------------------------------------------------------------
+    def _precios_referencia_seleccionada(self):
+        fila = self.tbl.currentRow()
+        item = self.tbl.item(fila, 0) if fila >= 0 else None
+        recurso_id = item.data(Qt.UserRole) if item else None
+        if not recurso_id:
+            QMessageBox.information(
+                self, tr("Precios referenciales"),
+                tr("Seleccione primero un insumo de la tabla.")
+            )
+            return
+        from views.precios_referencia_dialog import PreciosReferenciaDialog
+        dlg = PreciosReferenciaDialog(self, int(recurso_id))
+        dlg.exec()
+        self.cargar()
+
     def _nuevo(self):
         dlg = RecursoFormDialog(self)
         if dlg.exec() == QDialog.Accepted:
