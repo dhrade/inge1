@@ -1316,6 +1316,10 @@ def init_db():
     from core.fuentes_precios import migrar_fuentes_precios
     migrar_fuentes_precios(conn)
 
+    # APU externos se conservan como referencias, sin entrar en la biblioteca activa.
+    from core.importar_referencias_excel import migrar_referencias_apu
+    migrar_referencias_apu(conn)
+
     # Biblioteca de tipos de obra y especialidades: taxonomía editable y ampliable.
     from core.catalogo_obras import migrar_catalogo_obras
     migrar_catalogo_obras(conn)
