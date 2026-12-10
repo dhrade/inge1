@@ -1324,6 +1324,10 @@ def init_db():
     from core.catalogo_obras import migrar_catalogo_obras
     migrar_catalogo_obras(conn)
 
+    # Catálogo CPC SERCOP: relación opcional y múltiple con los rubros.
+    from core.catalogo_cpc import migrar_catalogo_cpc
+    migrar_catalogo_cpc(conn)
+
     conn.close()
 
 
