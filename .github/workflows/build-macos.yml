@@ -80,6 +80,7 @@ jobs:
             tests/test_importar_referencias_excel.py \
             tests/test_catalogo_obras.py \
             tests/test_catalogo_cpc.py \
+            tests/test_expedientes_contratacion.py \
             tests/test_verificar_macos_minimo.py
 
       # Modelo de búsqueda semántica (opcional). Sin la variable de repositorio
