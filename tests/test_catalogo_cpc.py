@@ -4,7 +4,7 @@ import pytest
 from core.catalogo_cpc import (
     migrar_catalogo_cpc, guardar_codigo_cpc, asociar_rubro_cpc,
     quitar_rubro_cpc, listar_cpc_de_rubro, listar_codigos_cpc,
-    importar_catalogo_cpc,
+    importar_catalogo_cpc, leer_archivo_catalogo_cpc,
 )
 
 def db():
@@ -47,3 +47,14 @@ def test_no_permite_asociar_codigo_inexistente_o_rubro_inexistente():
     a=guardar_codigo_cpc(c,"COD-A","Descripción")
     with pytest.raises(ValueError): asociar_rubro_cpc(c,999,a)
     with pytest.raises(ValueError): asociar_rubro_cpc(c,1,999)
+
+def test_lee_catalogo_csv_con_encabezados_en_espanol(tmp_path):
+    archivo=tmp_path/"cpc.csv"
+    archivo.write_text("codigo;descripcion;nivel;codigo_padre\\n1234;Obras de construcción;4;12\\n",encoding="utf-8")
+    filas=leer_archivo_catalogo_cpc(str(archivo))
+    assert filas==[{"codigo":"1234","descripcion":"Obras de construcción","nivel":"4","codigo_padre":"12"}]
+
+def test_importacion_rechaza_archivo_sin_columnas_cpc(tmp_path):
+    archivo=tmp_path/"incorrecto.csv"
+    archivo.write_text("producto;detalle\\n1;algo\\n",encoding="utf-8")
+    with pytest.raises(ValueError): leer_archivo_catalogo_cpc(str(archivo))
