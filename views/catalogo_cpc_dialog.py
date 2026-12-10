@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabe
 
 from core.database import get_db
 from core.catalogo_cpc import (migrar_catalogo_cpc,listar_codigos_cpc,
-    guardar_codigo_cpc,asociar_rubro_cpc,quitar_rubro_cpc,listar_cpc_de_rubro,\n    importar_catalogo_cpc,leer_archivo_catalogo_cpc)
+    guardar_codigo_cpc,asociar_rubro_cpc,quitar_rubro_cpc,listar_cpc_de_rubro,
+    importar_catalogo_cpc,leer_archivo_catalogo_cpc)
 
 class CatalogoCPCDialog(QDialog):
     def __init__(self,parent=None):
