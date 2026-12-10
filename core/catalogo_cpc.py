@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Catálogo CPC del SERCOP y asociación opcional con rubros de la biblioteca.
+
+No se precargan códigos inventados ni se fuerza una clasificación CPC a cada
+rubro. El catálogo se alimenta desde archivos oficiales o registros del usuario.
+"""
+from __future__ import annotations
+
+def migrar_catalogo_cpc(conn):
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS catalogo_cpc (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        codigo TEXT NOT NULL UNIQUE,
+        descripcion TEXT NOT NULL,
+        nivel TEXT DEFAULT '',
+        codigo_padre TEXT DEFAULT '',
+        version_catalogo TEXT DEFAULT '',
+        fuente TEXT DEFAULT '',
+        activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0,1)),
+        actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_cpc_descripcion ON catalogo_cpc(descripcion);
+    CREATE TABLE IF NOT EXISTS biblioteca_cu_cpc (
+        cu_id INTEGER NOT NULL REFERENCES biblioteca_cu(id) ON DELETE CASCADE,
+        cpc_id INTEGER NOT NULL REFERENCES catalogo_cpc(id) ON DELETE RESTRICT,
+        observacion TEXT DEFAULT '',
+        PRIMARY KEY(cu_id,cpc_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_cu_cpc_cpc ON biblioteca_cu_cpc(cpc_id);
+    """)
+
+def guardar_codigo_cpc(conn, codigo, descripcion, nivel="", codigo_padre="",
+                       version_catalogo="", fuente=""):
+    codigo=(codigo or "").strip()
+    descripcion=(descripcion or "").strip()
+    if not codigo or not descripcion:
+        raise ValueError("El código y la descripción CPC son obligatorios.")
+    conn.execute("""INSERT INTO catalogo_cpc
+        (codigo,descripcion,nivel,codigo_padre,version_catalogo,fuente,activo,actualizado_en)
+        VALUES(?,?,?,?,?,?,1,CURRENT_TIMESTAMP)
+        ON CONFLICT(codigo) DO UPDATE SET descripcion=excluded.descripcion,
+        nivel=excluded.nivel,codigo_padre=excluded.codigo_padre,
+        version_catalogo=excluded.version_catalogo,fuente=excluded.fuente,
+        activo=1,actualizado_en=CURRENT_TIMESTAMP""",
+        (codigo,descripcion,(nivel or "").strip(),(codigo_padre or "").strip(),
+         (version_catalogo or "").strip(),(fuente or "").strip()))
+    conn.commit()
+    return conn.execute("SELECT id FROM catalogo_cpc WHERE codigo=?",(codigo,)).fetchone()[0]
+
+def importar_catalogo_cpc(conn, filas, *, version_catalogo="", fuente=""):
+    """Importa filas ya normalizadas; requiere codigo y descripcion.
+    No elimina códigos ausentes en el archivo para conservar referencias previas.
+    """
+    insertados=0
+    for fila in filas:
+        if not isinstance(fila,dict):
+            raise ValueError("Cada fila CPC debe ser un diccionario.")
+        guardar_codigo_cpc(conn,fila.get("codigo"),fila.get("descripcion"),
+            fila.get("nivel",""),fila.get("codigo_padre",""),
+            fila.get("version_catalogo") or version_catalogo,
+            fila.get("fuente") or fuente)
+        insertados+=1
+    return insertados
+
+def listar_codigos_cpc(conn, buscar="", incluir_inactivos=False):
+    sql="SELECT * FROM catalogo_cpc WHERE 1=1"
+    args=[]
+    if not incluir_inactivos: sql+=" AND activo=1"
+    if buscar:
+        sql+=" AND (codigo LIKE ? OR descripcion LIKE ?)"
+        args.extend([f"%{buscar.strip()}%",f"%{buscar.strip()}%"])
+    sql+=" ORDER BY codigo"
+    return [dict(r) for r in conn.execute(sql,args)]
+
+def asociar_rubro_cpc(conn, cu_id, cpc_id, observacion=""):
+    cu=conn.execute("SELECT 1 FROM biblioteca_cu WHERE id=?",(cu_id,)).fetchone()
+    cpc=conn.execute("SELECT activo FROM catalogo_cpc WHERE id=?",(cpc_id,)).fetchone()
+    if not cu: raise ValueError("El rubro de la biblioteca no existe.")
+    if not cpc or not cpc["activo"]: raise ValueError("El código CPC no existe o está inactivo.")
+    conn.execute("""INSERT INTO biblioteca_cu_cpc(cu_id,cpc_id,observacion)
+        VALUES(?,?,?) ON CONFLICT(cu_id,cpc_id) DO UPDATE SET observacion=excluded.observacion""",
+        (cu_id,cpc_id,(observacion or "").strip()))
+    conn.commit()
+
+def quitar_rubro_cpc(conn, cu_id, cpc_id):
+    conn.execute("DELETE FROM biblioteca_cu_cpc WHERE cu_id=? AND cpc_id=?",(cu_id,cpc_id))
+    conn.commit()
+
+def listar_cpc_de_rubro(conn, cu_id):
+    return [dict(r) for r in conn.execute("""SELECT c.*,v.observacion
+        FROM biblioteca_cu_cpc v JOIN catalogo_cpc c ON c.id=v.cpc_id
+        WHERE v.cu_id=? ORDER BY c.codigo""",(cu_id,))]
+
+def listar_rubros_cpc(conn, cpc_id):
+    return [dict(r) for r in conn.execute("""SELECT b.id,b.descripcion,b.unidad,v.observacion
+        FROM biblioteca_cu_cpc v JOIN biblioteca_cu b ON b.id=v.cu_id
+        WHERE v.cpc_id=? ORDER BY b.descripcion COLLATE NOCASE""",(cpc_id,))]
