@@ -525,6 +525,10 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         self.btn_plantilla_ref.clicked.connect(self._crear_plantilla_referencias_excel)
         top.addWidget(self.btn_plantilla_ref)
 
+        self.btn_apus_ref = self._mk_btn(tr("Consultar APU referenciales…"), on_dark=True)
+        self.btn_apus_ref.clicked.connect(self._consultar_apus_referenciales)
+        top.addWidget(self.btn_apus_ref)
+
         # ── Tarjetas KPI ──
         self.kpi_total = self._mk_kpi(tr("Insumos"), "0", SLATE_500)
         self.kpi_mo = self._mk_kpi(tr("Mano de Obra"), "0", TIPO_TEXTO['MO'])
@@ -909,6 +913,10 @@ class RecursosView(CatalogoTablaMixin, QWidget):
         dlg = PreciosReferenciaDialog(self, int(recurso_id))
         dlg.exec()
         self.cargar()
+
+    def _consultar_apus_referenciales(self):
+        from views.apus_referencia_dialog import APUReferencialesDialog
+        APUReferencialesDialog(self).exec()
 
     def _crear_plantilla_referencias_excel(self):
         ruta, _ = QFileDialog.getSaveFileName(
