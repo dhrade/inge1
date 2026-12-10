@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Gestor básico de expediente de contratación por proyecto."""
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,
+    QComboBox,QLineEdit,QDoubleSpinBox,QSpinBox,QPlainTextEdit,QPushButton,
+    QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QInputDialog,QCheckBox)
+from PySide6.QtCore import Qt
+from core.expedientes_contratacion import (
+    crear_expediente,listar_expedientes,guardar_expediente,
+    agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito)
+
+
+class ContratacionDialog(QDialog):
+    def __init__(self, proyecto_id, nombre_proyecto="", parent=None):
+        super().__init__(parent)
+        self.proyecto_id=int(proyecto_id)
+        self.setWindowTitle("Expediente de contratación · Ecuador")
+        self.resize(1050,690)
+        root=QVBoxLayout(self)
+        root.addWidget(QLabel(f"<b>Proyecto:</b> {nombre_proyecto or self.proyecto_id}"))
+        top=QHBoxLayout()
+        self.cmb_exp=QComboBox()
+        self.cmb_exp.currentIndexChanged.connect(self._cargar)
+        top.addWidget(QLabel("Expediente:"))
+        top.addWidget(self.cmb_exp,1)
+        self.btn_nuevo=QPushButton("Nuevo expediente")
+        self.btn_nuevo.clicked.connect(self._nuevo)
+        top.addWidget(self.btn_nuevo)
+        root.addLayout(top)
+        form=QFormLayout()
+        self.naturaleza=QComboBox(); self.naturaleza.addItem("Obra privada","privada"); self.naturaleza.addItem("Obra pública","publica")
+        self.procedimiento=QLineEdit(); self.objeto=QLineEdit(); self.cpc=QLineEdit()
+        self.presupuesto=QLineEdit(); self.plazo=QLineEdit(); self.fase=QLineEdit()
+        self.pliego=QLineEdit(); self.norma=QLineEdit(); self.fuente=QLineEdit()
+        self.vae=QComboBox(); self.vae.addItem("Por verificar","por_verificar"); self.vae.addItem("Sí","si"); self.vae.addItem("No","no")
+        self.vae_pct=QLineEdit()
+        self.desag=QComboBox(); self.desag.addItem("Por verificar","por_verificar"); self.desag.addItem("Sí","si"); self.desag.addItem("No","no")
+        self.part_ec=QLineEdit()
+        self.obs=QPlainTextEdit(); self.obs.setMaximumHeight(58)
+        form.addRow("Naturaleza",self.naturaleza); form.addRow("Procedimiento",self.procedimiento)
+        form.addRow("Objeto de contratación",self.objeto); form.addRow("CPC del objeto (opcional)",self.cpc)
+        form.addRow("Presupuesto referencial",self.presupuesto); form.addRow("Plazo (días)",self.plazo)
+        form.addRow("Fase",self.fase); form.addRow("Versión del pliego",self.pliego)
+        form.addRow("Versión normativa consultada",self.norma); form.addRow("Fuente / URL del pliego",self.fuente)
+        form.addRow("VAE aplicable",self.vae); form.addRow("VAE (%) — si corresponde",self.vae_pct)
+        form.addRow("Desagregación tecnológica",self.desag); form.addRow("Participación ecuatoriana (%)",self.part_ec)
+        form.addRow("Observaciones",self.obs)
+        root.addLayout(form)
+        save=QPushButton("Guardar datos del expediente"); save.clicked.connect(self._guardar)
+        root.addWidget(save)
+        root.addWidget(QLabel("<b>Requisitos y documentos</b> — lista editable; verifica cada punto contra el pliego vigente. No se cargan requisitos como obligatorios automáticamente."))
+        actions=QHBoxLayout()
+        add=QPushButton("Agregar requisito"); add.clicked.connect(self._agregar)
+        status=QPushButton("Cambiar estado"); status.clicked.connect(self._estado)
+        delete=QPushButton("Eliminar requisito"); delete.clicked.connect(self._eliminar)
+        actions.addWidget(add); actions.addWidget(status); actions.addWidget(delete); actions.addStretch(1)
+        root.addLayout(actions)
+        self.tabla=QTableWidget(0,7)
+        self.tabla.setHorizontalHeaderLabels(["Fase","Requisito / documento","Estado","Exigido en pliego","Fuente","Archivo / referencia","Observaciones"])
+        self.tabla.horizontalHeader().setSectionResizeMode(1,QHeaderView.Stretch)
+        self.tabla.horizontalHeader().setSectionResizeMode(6,QHeaderView.Stretch)
+        self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
+        self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
+        root.addWidget(self.tabla,1)
+        close=QPushButton("Cerrar"); close.clicked.connect(self.accept)
+        root.addWidget(close)
+        self._expedientes=[]
+        self._requisitos=[]
+        self._refrescar_expedientes()
+
+    def _conn(self):
+        from core.database import get_db
+        return get_db()
+
+    def _refrescar_expedientes(self, seleccionar=None):
+        with self._conn() as c:
+            self._expedientes=listar_expedientes(c,self.proyecto_id)
+        self.cmb_exp.blockSignals(True); self.cmb_exp.clear()
+        for e in self._expedientes:
+            self.cmb_exp.addItem(f"#{e['id']} · {e['naturaleza']} · {e['objeto'] or 'Sin objeto'}",e['id'])
+        idx=next((i for i,e in enumerate(self._expedientes) if e['id']==seleccionar),0)
+        if self._expedientes: self.cmb_exp.setCurrentIndex(idx)
+        self.cmb_exp.blockSignals(False)
+        self._cargar()
+
+    def _nuevo(self):
+        naturaleza=self.naturaleza.currentData() or "privada"
+        with self._conn() as c: eid=crear_expediente(c,self.proyecto_id,naturaleza)
+        self._refrescar_expedientes(eid)
+
+    def _cargar(self):
+        eid=self.cmb_exp.currentData()
+        if not eid:
+            self.tabla.setRowCount(0); return
+        e=next((x for x in self._expedientes if x['id']==eid),None)
+        if not e: return
+        def setc(w,v):
+            i=w.findData(v); w.setCurrentIndex(max(0,i))
+        setc(self.naturaleza,e['naturaleza'])
+        self.procedimiento.setText(e['procedimiento'] or '')
+        self.objeto.setText(e['objeto'] or ''); self.cpc.setText(e['cpc_objeto'] or '')
+        self.presupuesto.setText('' if e['presupuesto_referencial'] is None else str(e['presupuesto_referencial']))
+        self.plazo.setText('' if e['plazo_dias'] is None else str(e['plazo_dias']))
+        self.fase.setText(e['fase'] or ''); self.pliego.setText(e['version_pliego'] or '')
+        self.norma.setText(e['version_normativa'] or ''); self.fuente.setText(e['fuente_pliego'] or '')
+        setc(self.vae,e['vae_aplica']); self.vae_pct.setText('' if e['vae_porcentaje'] is None else str(e['vae_porcentaje']))
+        setc(self.desag,e['desagregacion_aplica']); self.part_ec.setText('' if e['participacion_ecuatoriana'] is None else str(e['participacion_ecuatoriana']))
+        self.obs.setPlainText(e['observaciones'] or '')
+        with self._conn() as c: self._requisitos=listar_requisitos(c,eid)
+        self.tabla.setRowCount(len(self._requisitos))
+        for row,r in enumerate(self._requisitos):
+            vals=[r['fase'],r['requisito'],r['estado'],"Sí" if r['exigido_en_pliego'] else "No",r['fuente'],r['archivo_referencia'],r['observaciones']]
+            for col,val in enumerate(vals):
+                item=QTableWidgetItem(str(val or '')); item.setData(Qt.UserRole,r['id'])
+                self.tabla.setItem(row,col,item)
+
+    def _guardar(self):
+        eid=self.cmb_exp.currentData()
+        if not eid: return
+        def num(txt,cast):
+            t=txt.strip()
+            return cast(t) if t else None
+        try:
+            data={"naturaleza":self.naturaleza.currentData(),"procedimiento":self.procedimiento.text().strip(),
+              "objeto":self.objeto.text().strip(),"cpc_objeto":self.cpc.text().strip(),
+              "presupuesto_referencial":num(self.presupuesto.text(),float),"plazo_dias":num(self.plazo.text(),int),
+              "fase":self.fase.text().strip(),"version_pliego":self.pliego.text().strip(),
+              "version_normativa":self.norma.text().strip(),"fuente_pliego":self.fuente.text().strip(),
+              "vae_aplica":self.vae.currentData(),"vae_porcentaje":num(self.vae_pct.text(),float),
+              "desagregacion_aplica":self.desag.currentData(),"participacion_ecuatoriana":num(self.part_ec.text(),float),
+              "observaciones":self.obs.toPlainText()}
+            with self._conn() as c: guardar_expediente(c,eid,data)
+            self._refrescar_expedientes(eid)
+            QMessageBox.information(self,"Contratación","Expediente guardado.")
+        except (ValueError,TypeError) as ex: QMessageBox.warning(self,"Dato inválido",str(ex))
+
+    def _agregar(self):
+        eid=self.cmb_exp.currentData()
+        if not eid: return
+        nombre,ok=QInputDialog.getText(self,"Nuevo requisito","Nombre del requisito o documento:")
+        if not ok or not nombre.strip(): return
+        fase,ok=QInputDialog.getText(self,"Fase","Fase (preparatoria, oferta, ejecución, cierre…):")
+        if not ok: return
+        with self._conn() as c: agregar_requisito(c,eid,nombre,fase=fase)
+        self._cargar()
+
+    def _estado(self):
+        row=self.tabla.currentRow()
+        if row<0 or row>=len(self._requisitos): return
+        opciones=["pendiente","en_proceso","cumplido","no_aplica"]
+        estado,ok=QInputDialog.getItem(self,"Estado","Selecciona:",opciones,opciones.index(self._requisitos[row]['estado']),False)
+        if not ok: return
+        with self._conn() as c: actualizar_requisito(c,self._requisitos[row]['id'],estado=estado)
+        self._cargar()
+
+    def _eliminar(self):
+        row=self.tabla.currentRow()
+        if row<0 or row>=len(self._requisitos): return
+        r=self._requisitos[row]
+        if QMessageBox.question(self,"Eliminar",f"¿Eliminar «{r['requisito']}»?")!=QMessageBox.Yes: return
+        with self._conn() as c: eliminar_requisito(c,r['id'])
+        self._cargar()
