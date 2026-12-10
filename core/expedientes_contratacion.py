@@ -6,6 +6,7 @@ la versión del pliego/norma y la lista verificable aplicable a ese proceso.
 """
 from __future__ import annotations
 import sqlite3
+import csv
 
 ESTADOS = ("pendiente", "en_proceso", "cumplido", "no_aplica")
 NATURALEZAS = ("publica", "privada")
@@ -140,3 +141,83 @@ def actualizar_requisito(conn, requisito_id: int, **datos) -> None:
 def eliminar_requisito(conn, requisito_id: int) -> None:
     conn.execute("DELETE FROM requisitos_contratacion WHERE id=?", (int(requisito_id),))
     conn.commit()
+
+
+COLUMNAS_REQUISITOS_CSV = (
+    "fase", "requisito", "detalle", "exigido_en_pliego", "fuente",
+    "archivo_referencia", "fecha_limite", "observaciones", "orden"
+)
+
+
+def leer_requisitos_csv(ruta: str) -> list[dict]:
+    """Lee checklist CSV UTF-8/UTF-8-BOM sin modificar la base de datos."""
+    with open(ruta, "r", encoding="utf-8-sig", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if not lector.fieldnames:
+            raise ValueError("El CSV no contiene encabezados")
+        faltantes = {"requisito"} - {str(x).strip().lower() for x in lector.fieldnames}
+        if faltantes:
+            raise ValueError("Falta la columna obligatoria: requisito")
+        filas = []
+        for numero, fila in enumerate(lector, start=2):
+            normal = {(k or "").strip().lower(): (v or "").strip()
+                      for k, v in fila.items() if k is not None}
+            nombre = normal.get("requisito", "")
+            if not nombre:
+                continue
+            marca = normal.get("exigido_en_pliego", "").lower()
+            if marca not in ("", "0", "no", "false", "1", "si", "sí", "true"):
+                raise ValueError(f"Valor inválido en exigido_en_pliego, fila {numero}")
+            orden_txt = normal.get("orden", "")
+            try:
+                orden = int(orden_txt) if orden_txt else numero
+            except ValueError as exc:
+                raise ValueError(f"Orden inválido en fila {numero}") from exc
+            filas.append({
+                "fase": normal.get("fase", ""),
+                "requisito": nombre,
+                "detalle": normal.get("detalle", ""),
+                "exigido_en_pliego": marca in ("1", "si", "sí", "true"),
+                "fuente": normal.get("fuente", ""),
+                "archivo_referencia": normal.get("archivo_referencia", ""),
+                "fecha_limite": normal.get("fecha_limite", ""),
+                "observaciones": normal.get("observaciones", ""),
+                "orden": orden,
+            })
+    return filas
+
+
+def importar_requisitos_csv(conn: sqlite3.Connection, expediente_id: int, ruta: str) -> int:
+    """Importa un checklist validado en una única transacción; no reemplaza filas existentes."""
+    filas = leer_requisitos_csv(ruta)
+    conn.execute("SAVEPOINT importar_checklist")
+    try:
+        for fila in filas:
+            datos = dict(fila)
+            nombre = datos.pop("requisito")
+            agregar_requisito(conn, expediente_id, nombre, **datos)
+        conn.execute("RELEASE SAVEPOINT importar_checklist")
+    except Exception:
+        conn.execute("ROLLBACK TO SAVEPOINT importar_checklist")
+        conn.execute("RELEASE SAVEPOINT importar_checklist")
+        raise
+    conn.commit()
+    return len(filas)
+
+
+def exportar_requisitos_csv(conn: sqlite3.Connection, expediente_id: int, ruta: str) -> int:
+    """Exporta los requisitos de un expediente en formato compatible con Excel."""
+    filas = listar_requisitos(conn, expediente_id)
+    with open(ruta, "w", encoding="utf-8-sig", newline="") as archivo:
+        escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_REQUISITOS_CSV,
+                                  extrasaction="ignore")
+        escritor.writeheader()
+        escritor.writerows(filas)
+    return len(filas)
+
+
+def crear_plantilla_requisitos_csv(ruta: str) -> None:
+    """Genera una plantilla vacía; no presume requisitos oficiales."""
+    with open(ruta, "w", encoding="utf-8-sig", newline="") as archivo:
+        escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_REQUISITOS_CSV)
+        escritor.writeheader()
