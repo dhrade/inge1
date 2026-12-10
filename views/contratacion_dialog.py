@@ -50,9 +50,10 @@ class ContratacionDialog(QDialog):
         root.addWidget(QLabel("<b>Requisitos y documentos</b> — lista editable; verifica cada punto contra el pliego vigente. No se cargan requisitos como obligatorios automáticamente."))
         actions=QHBoxLayout()
         add=QPushButton("Agregar requisito"); add.clicked.connect(self._agregar)
+        edit=QPushButton("Editar requisito"); edit.clicked.connect(self._editar)
         status=QPushButton("Cambiar estado"); status.clicked.connect(self._estado)
         delete=QPushButton("Eliminar requisito"); delete.clicked.connect(self._eliminar)
-        actions.addWidget(add); actions.addWidget(status); actions.addWidget(delete); actions.addStretch(1)
+        actions.addWidget(add); actions.addWidget(edit); actions.addWidget(status); actions.addWidget(delete); actions.addStretch(1)
         root.addLayout(actions)
         self.tabla=QTableWidget(0,7)
         self.tabla.setHorizontalHeaderLabels(["Fase","Requisito / documento","Estado","Exigido en pliego","Fuente","Archivo / referencia","Observaciones"])
@@ -141,6 +142,25 @@ class ContratacionDialog(QDialog):
         fase,ok=QInputDialog.getText(self,"Fase","Fase (preparatoria, oferta, ejecución, cierre…):")
         if not ok: return
         with self._conn() as c: agregar_requisito(c,eid,nombre,fase=fase)
+        self._cargar()
+
+    def _editar(self):
+        row=self.tabla.currentRow()
+        if row<0 or row>=len(self._requisitos): return
+        r=self._requisitos[row]
+        nombre,ok=QInputDialog.getText(self,"Editar requisito","Requisito:",text=r["requisito"])
+        if not ok or not nombre.strip(): return
+        fase,ok=QInputDialog.getText(self,"Editar requisito","Fase:",text=r["fase"] or "")
+        if not ok: return
+        fuente,ok=QInputDialog.getText(self,"Editar requisito","Fuente / cláusula del pliego:",text=r["fuente"] or "")
+        if not ok: return
+        archivo,ok=QInputDialog.getText(self,"Editar requisito","Archivo / referencia:",text=r["archivo_referencia"] or "")
+        if not ok: return
+        obs,ok=QInputDialog.getText(self,"Editar requisito","Observaciones:",text=r["observaciones"] or "")
+        if not ok: return
+        with self._conn() as c:
+            actualizar_requisito(c,r["id"],requisito=nombre.strip(),fase=fase,
+                fuente=fuente,archivo_referencia=archivo,observaciones=obs)
         self._cargar()
 
     def _estado(self):
