@@ -30,6 +30,7 @@ funcionan si el usuario configura su propio proveedor (Configuración → Asiste
 
 - **Presupuestos** con árbol jerárquico, sub-presupuestos, **ACU** (Análisis de Costos Unitarios) editable y precios por proyecto. Cada proyecto guarda sus propios precios; el botón **«Precios del catálogo»** muestra cuáles cambiaron en el catálogo y deja elegir cuáles traer, con vista previa.
 - **Catálogo de insumos** y **biblioteca de costos unitarios** reutilizables entre proyectos, con edición y duplicado de insumos sin salir del ACU.
+- **Precios referenciales por fuente y ubicación**: registra observaciones de INEC/IPCO, cámaras y gremios, publicaciones, proveedores y cotizaciones; conserva ciudad, provincia, fechas, IVA, unidad, especificación y documento de respaldo. Las referencias no sustituyen el precio activo hasta que el usuario las verifica y aplica. Los presupuestos existentes conservan sus propios precios.
 - **Biblioteca de construcción ampliable**: tipos de obra y especialidades configurables (edificaciones, vías y pavimentos, canalizaciones y redes, cerramientos, movimiento de tierras, obras civiles e infraestructura). Incluye especialidades iniciales como acabados y carpintería, mobiliario y equipamiento; el usuario puede crear nuevas categorías sin modificar el código.
 - **Cronograma**: **Gantt** interactivo con ruta crítica (CPM), exporta a MS Project (XML), colores por nivel, Valorizado, **Curva S** y Adquisiciones.
 - **Ida y vuelta con Microsoft Project**: exporta el cronograma como XML, edítalo en Project y el botón **«Desde Project»** trae las duraciones y predecesoras que cambiaron, mostrando los cambios antes de aplicarlos. Cada partida viaja con su identificador, así que las dependencias se traducen a la numeración correcta.
@@ -41,6 +42,19 @@ funcionan si el usuario configura su propio proveedor (Configuración → Asiste
 - **Asistente IA (Tuxia)** con la clave del propio usuario —Groq, Gemini y OpenRouter tienen plan gratuito; Ollama corre sin internet— y **«Sugerir partidas»** con búsqueda semántica local (RAG). Sin clave, el asistente sigue respondiendo con análisis locales del proyecto.
 
 Las novedades de cada versión están en [Releases](https://github.com/ingelibre/ingepresupuestos/releases); la 3.0.8, la 3.0.10, la 3.0.12 y la 3.0.14 (septiembre de 2026) salieron de las observaciones que envió un usuario, David Ramos López, la 3.0.16 de los reportes de los usuarios que llegaron desde Colombia y el resto de Latinoamérica, y la 3.0.18 (octubre de 2026) de los pedidos que llegaron desde España, Brasil, Uruguay y Chile.
+
+## Fuentes de precios de construcción
+
+El módulo de referencias distingue entre el precio activo del catálogo y las observaciones externas. Una misma partida de material, mano de obra, equipo o servicio puede tener varias referencias de distintas fuentes y ciudades. La comparación se limita al mismo recurso, unidad y moneda; no se promedian automáticamente precios de especificaciones diferentes.
+
+Tipos de fuentes que se pueden registrar:
+- Oficiales y estadísticas: INEC/IPCO y otras entidades públicas.
+- Gremiales: CAMICON y cámaras provinciales o cantonales de construcción.
+- Publicaciones técnicas y revistas especializadas.
+- Proveedores, cotizaciones, facturas y listas comerciales.
+- Estudios académicos y documentos institucionales.
+
+Cada registro conserva procedencia, fecha de consulta/publicación, vigencia, ciudad, provincia, IVA, especificación y referencia documental. Los registros nuevos quedan pendientes de verificación. Solo una referencia marcada como verificada puede aplicarse al catálogo; al hacerlo se registra el cambio en el historial existente. No se descargan ni copian automáticamente bases de datos sujetas a membresía, licencia o derechos de terceros: se debe contar con autorización y conservar el documento o referencia de origen.
 
 ## Instalación
 
