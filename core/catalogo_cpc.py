@@ -117,7 +117,7 @@ def leer_archivo_catalogo_cpc(ruta):
     elif path.suffix.lower()==".csv":
         with path.open("r",encoding="utf-8-sig",newline="") as f:
             sample=f.read(4096); f.seek(0)
-            try: dialect=csv.Sniffer().sniff(sample,delimiters=";,\\t")
+            try: dialect=csv.Sniffer().sniff(sample,delimiters=";,")
             except csv.Error: dialect=csv.excel
             raw=list(csv.DictReader(f,dialect=dialect))
     else:
