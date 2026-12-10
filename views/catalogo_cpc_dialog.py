@@ -2,11 +2,11 @@
 """Gestor de códigos CPC y asignación opcional a rubros de la biblioteca."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,
-    QLineEdit,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox,QInputDialog)
+    QLineEdit,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox,QInputDialog,QFileDialog)
 
 from core.database import get_db
 from core.catalogo_cpc import (migrar_catalogo_cpc,listar_codigos_cpc,
-    guardar_codigo_cpc,asociar_rubro_cpc,quitar_rubro_cpc,listar_cpc_de_rubro)
+    guardar_codigo_cpc,asociar_rubro_cpc,quitar_rubro_cpc,listar_cpc_de_rubro,\n    importar_catalogo_cpc,leer_archivo_catalogo_cpc)
 
 class CatalogoCPCDialog(QDialog):
     def __init__(self,parent=None):
@@ -70,6 +70,21 @@ class CatalogoCPCDialog(QDialog):
         for r in rows:
             it=QListWidgetItem(f'{r["codigo"]} · {r["descripcion"]}')
             it.setData(Qt.UserRole,r["id"]); self.lista_asignados.addItem(it)
+
+    def _importar_catalogo(self):
+        ruta,_=QFileDialog.getOpenFileName(self,"Importar catálogo CPC","","Catálogo CPC (*.csv *.xlsx *.xlsm)")
+        if not ruta: return
+        version,ok=QInputDialog.getText(self,"Versión del catálogo","Versión o fecha de publicación (opcional):")
+        if not ok: return
+        try:
+            filas=leer_archivo_catalogo_cpc(ruta)
+            c=get_db()
+            try: total=importar_catalogo_cpc(c,filas,version_catalogo=version,fuente=ruta.split("/")[-1])
+            finally: c.close()
+            QMessageBox.information(self,"Catálogo importado",f"Se procesaron {total} códigos CPC. Los códigos anteriores no incluidos en el archivo se conservaron.")
+            self._cargar_catalogo()
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo importar",str(exc))
 
     def _nuevo_codigo(self):
         codigo,ok=QInputDialog.getText(self,"Nuevo código CPC","Código CPC:")
