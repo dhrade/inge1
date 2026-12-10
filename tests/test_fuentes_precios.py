@@ -129,7 +129,8 @@ def test_valida_fechas_vigencia_y_unidad_antes_de_aplicar():
         registrar_referencia(conn, recurso_id=1, precio=5,
                              vigencia_desde="2026-12-10",
                              vigencia_hasta="2026-12-01")
-    rid = registrar_referencia(conn, recurso_id=1, precio=5, unidad="kg")
+    rid = registrar_referencia(conn, recurso_id=1, precio=5, unidad="kg",
+                               estado_validacion="validado")
     with pytest.raises(ValueError, match="unidad"):
         aplicar_referencia(conn, rid)
     conn.close()
