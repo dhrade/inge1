@@ -58,3 +58,12 @@ def test_importacion_rechaza_archivo_sin_columnas_cpc(tmp_path):
     archivo=tmp_path/"incorrecto.csv"
     archivo.write_text("producto;detalle\n1;algo\n",encoding="utf-8")
     with pytest.raises(ValueError): leer_archivo_catalogo_cpc(str(archivo))
+
+def test_importacion_rechaza_codigos_duplicados_sin_parcialidad():
+    conn=db()
+    with pytest.raises(ValueError):
+        importar_catalogo_cpc(conn,[
+            {"codigo":"DUP","descripcion":"Primera"},
+            {"codigo":"DUP","descripcion":"Segunda"},
+        ])
+    assert conn.execute("SELECT COUNT(*) FROM catalogo_cpc").fetchone()[0]==0
