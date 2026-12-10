@@ -93,7 +93,8 @@ def test_aplicar_referencia_es_explicito_y_deja_historial():
     f = guardar_fuente(conn, nombre="Cotización proveedor", tipo="proveedor")
     rid = registrar_referencia(conn, recurso_id=1, fuente_id=f, precio=9.75,
                                ciudad="Guayaquil", provincia="Guayas",
-                               fecha_consulta="2026-12-01", proveedor="Distribuidor X")
+                               fecha_consulta="2026-12-01", proveedor="Distribuidor X",
+                               estado_validacion="validado")
     assert conn.execute("SELECT precio FROM recursos WHERE id=1").fetchone()[0] == 8.50
     aplicar_referencia(conn, rid)
     recurso = conn.execute(
