@@ -110,6 +110,16 @@ def test_aplicar_referencia_es_explicito_y_deja_historial():
     conn.close()
 
 
+def test_no_permite_aplicar_referencia_pendiente_de_validacion():
+    conn = _db()
+    rid = registrar_referencia(conn, recurso_id=1, precio=9.20,
+                               estado_validacion="pendiente")
+    with pytest.raises(ValueError, match="Valide la fuente"):
+        aplicar_referencia(conn, rid)
+    assert conn.execute("SELECT precio FROM recursos WHERE id=1").fetchone()[0] == 8.50
+    conn.close()
+
+
 def test_valida_fechas_vigencia_y_unidad_antes_de_aplicar():
     conn = _db()
     with pytest.raises(ValueError):
