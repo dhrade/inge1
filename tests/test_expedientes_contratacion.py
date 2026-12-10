@@ -4,6 +4,8 @@ from core.expedientes_contratacion import (
     migrar_expedientes_contratacion, crear_expediente, listar_expedientes,
     guardar_expediente, agregar_requisito, listar_requisitos,
     actualizar_requisito, eliminar_requisito,
+    leer_requisitos_csv, importar_requisitos_csv, exportar_requisitos_csv,
+    crear_plantilla_requisitos_csv,
 )
 
 @pytest.fixture
@@ -45,3 +47,34 @@ def test_un_proyecto_puede_tener_expedientes_publicos_y_privados(conn):
     crear_expediente(conn,1,"publica")
     crear_expediente(conn,1,"privada")
     assert {x["naturaleza"] for x in listar_expedientes(conn,1)} == {"publica","privada"}
+
+
+def test_importar_exportar_checklist_csv(tmp_path, conn):
+    ruta = tmp_path / "checklist.csv"
+    ruta.write_text(
+        "fase,requisito,detalle,exigido_en_pliego,fuente\\n"
+        "oferta,Metodología,Describir método,Sí,Pliego sección 4\\n",
+        encoding="utf-8-sig")
+    eid = crear_expediente(conn, 1, "publica")
+    assert importar_requisitos_csv(conn, eid, str(ruta)) == 1
+    fila = listar_requisitos(conn, eid)[0]
+    assert fila["requisito"] == "Metodología"
+    assert fila["exigido_en_pliego"] == 1
+    salida = tmp_path / "salida.csv"
+    assert exportar_requisitos_csv(conn, eid, str(salida)) == 1
+    assert "Metodología" in salida.read_text(encoding="utf-8-sig")
+
+
+def test_csv_invalido_no_importa_filas(tmp_path, conn):
+    ruta = tmp_path / "invalido.csv"
+    ruta.write_text("fase,detalle\\noferta,Sin nombre\\n", encoding="utf-8")
+    eid = crear_expediente(conn, 1)
+    with pytest.raises(ValueError):
+        importar_requisitos_csv(conn, eid, str(ruta))
+    assert listar_requisitos(conn, eid) == []
+
+
+def test_crear_plantilla_csv(tmp_path):
+    ruta = tmp_path / "plantilla.csv"
+    crear_plantilla_requisitos_csv(str(ruta))
+    assert "requisito" in ruta.read_text(encoding="utf-8-sig").splitlines()[0]
