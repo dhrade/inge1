@@ -89,6 +89,17 @@ class PreciosReferenciaDialog(QDialog):
         form.addRow("Fecha de publicación:", self.inp_fecha_pub)
         self.inp_fecha_consulta = QLineEdit(date.today().isoformat())
         form.addRow("Fecha de consulta:", self.inp_fecha_consulta)
+        self.inp_vigencia_desde = QLineEdit()
+        self.inp_vigencia_desde.setPlaceholderText("AAAA-MM-DD (opcional)")
+        form.addRow("Vigencia desde:", self.inp_vigencia_desde)
+        self.inp_vigencia_hasta = QLineEdit()
+        self.inp_vigencia_hasta.setPlaceholderText("AAAA-MM-DD (opcional)")
+        form.addRow("Vigencia hasta:", self.inp_vigencia_hasta)
+
+        self.cmb_estado = QComboBox()
+        self.cmb_estado.addItem("Pendiente de verificación", "pendiente")
+        self.cmb_estado.addItem("Verificado por el usuario", "validado")
+        form.addRow("Verificación:", self.cmb_estado)
 
         self.cmb_iva = QComboBox()
         self.cmb_iva.addItem("No especificado", None)
@@ -188,12 +199,15 @@ class PreciosReferenciaDialog(QDialog):
                     ciudad=self.inp_ciudad.text(), provincia=ambito,
                     fecha_publicacion=self.inp_fecha_pub.text().strip(),
                     fecha_consulta=self.inp_fecha_consulta.text().strip(),
+                    vigencia_desde=self.inp_vigencia_desde.text().strip(),
+                    vigencia_hasta=self.inp_vigencia_hasta.text().strip(),
                     iva_incluido=self.cmb_iva.currentData(),
                     especificacion=self.inp_especificacion.text(),
                     proveedor=self.inp_proveedor.text(),
                     documento_ref=self.inp_documento.text(),
                     pagina_ref=self.inp_pagina.text(),
-                    estado_validacion="pendiente",
+                    estado_validacion=self.cmb_estado.currentData(),
+                    tipo_precio=self.cmb_tipo.currentData(),
                     notas="Registro manual desde el catálogo de recursos.",
                 )
                 conn.commit()
