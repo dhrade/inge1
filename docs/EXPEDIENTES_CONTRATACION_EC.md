@@ -21,3 +21,9 @@ Se almacenan por separado. La aplicabilidad puede quedar en **por verificar**, s
 ## Migración
 
 La migración crea `expedientes_contratacion` y `requisitos_contratacion`, con borrado en cascada al eliminar el proyecto o expediente. No modifica tablas ni datos de presupuestos existentes.
+
+## Intercambio de checklist
+
+La ventana permite importar y exportar requisitos mediante CSV compatible con Excel, con codificación UTF-8 con BOM. También genera una plantilla vacía. Columnas: fase, requisito, detalle, exigido_en_pliego, fuente, archivo_referencia, fecha_limite, observaciones y orden.
+
+La importación agrega filas sin borrar las existentes y valida el archivo antes de guardar. Si una fila falla, la operación completa se revierte. La plantilla se entrega vacía deliberadamente: los requisitos deben copiarse del pliego y documentos aplicables, no se asumen como formularios oficiales de SERCOP.
