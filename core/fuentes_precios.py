@@ -236,6 +236,8 @@ def aplicar_referencia(conn, referencia_id: int, *, origen: str = "Referencia ap
     ).fetchone()
     if not ref or ref["recurso_id"] is None:
         raise ValueError("La referencia no está vinculada a un recurso del catálogo.")
+    if ref["estado_validacion"] != "validado":
+        raise ValueError("Valide la fuente y el dato antes de aplicar esta referencia.")
     recurso = conn.execute(
         "SELECT codigo,descripcion,unidad,precio FROM recursos WHERE id=?",
         (ref["recurso_id"],)
