@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabe
 from PySide6.QtCore import Qt
 from core.expedientes_contratacion import (
     crear_expediente,listar_expedientes,guardar_expediente,
-    agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,\n    importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv)
+    agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,
+    importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv)
 
 
 class ContratacionDialog(QDialog):
