@@ -56,6 +56,17 @@ Tipos de fuentes que se pueden registrar:
 
 Cada registro conserva procedencia, fecha de consulta/publicación, vigencia, ciudad, provincia, IVA, especificación y referencia documental. Los registros nuevos quedan pendientes de verificación. Solo una referencia marcada como verificada puede aplicarse al catálogo; al hacerlo se registra el cambio en el historial existente. No se descargan ni copian automáticamente bases de datos sujetas a membresía, licencia o derechos de terceros: se debe contar con autorización y conservar el documento o referencia de origen.
 
+### Plantilla de importación de precios y APU
+
+Desde el catálogo de insumos se puede generar **Plantilla precios / APU**. El archivo contiene tres hojas:
+- `PRECIOS`: referencias de materiales, mano de obra, equipos y servicios, con fuente, ciudad, unidad, precio, fechas, IVA y documento.
+- `APU`: cabecera del análisis referencial, con código, descripción, unidad, rendimiento y procedencia.
+- `APU_DETALLE`: componentes, cantidades, cuadrilla y precio referencial de cada recurso.
+
+Después se utiliza **Importar precios / APU Excel**. La aplicación valida las filas y presenta un resumen antes de guardar. Las filas válidas se incorporan aunque existan otras filas con errores; estas últimas se informan para corregirlas. Los recursos se enlazan al catálogo solo cuando el código y el tipo identifican un único recurso; si no, se conserva la descripción y el código de origen sin forzar una asociación.
+
+Los APU externos se consultan en **Consultar APU referenciales** y se conservan en una biblioteca separada de la biblioteca de APU activa. No se importan a la producción automáticamente ni se recalculan con los precios actuales. Para utilizar un APU como base de trabajo, se requiere una etapa posterior de revisión y conversión explícita.
+
 ## Instalación
 
 Descárgalo desde **https://ingepresupuestos.com**:
