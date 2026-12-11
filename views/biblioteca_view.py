@@ -242,7 +242,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
     # ── construcción UI ─────────────────────────────────────────────────────
     def _build(self):
-        layout, top, pie = self._armar_marco_catalogo("biblioteca", tr("Biblioteca de APU"), "0 CU")
+        layout, top, pie = self._armar_marco_catalogo("biblioteca", tr("Biblioteca de APU"), "0 APU")
 
         self.btn_nuevo = self._mk_btn(tr("Nuevo APU"), primary=True, icon_name="add", on_dark=True)
         self.btn_nuevo.clicked.connect(self._nuevo)
@@ -862,10 +862,10 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
         # Preguntar modo
         msg = tr(
-            "¿Cómo manejar los CU que ya existen en tu biblioteca?\n\n"
-            "Un CU se considera existente si coincide en\n"
+            "¿Cómo manejar los APU que ya existen en tu biblioteca?\n\n"
+            "Un APU se considera existente si coincide en\n"
             "(descripción · unidad · grupo).\n\n"
-            "• Sí (Merge): reemplaza el CU + sus ACU items con los del JSON\n"
+            "• Sí (Merge): reemplaza el APU y sus componentes con los del JSON\n"
             "• No (Solo nuevos): ignora los existentes, solo agrega los nuevos"
         )
         res = _QMB.question(
@@ -891,7 +891,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         )
 
     def _importar_bc3(self):
-        """Base de precios BC3 (FIEBDC-3) → Biblioteca CU. Mismo importador
+        """Base de precios BC3 (FIEBDC-3) → Biblioteca APU. Mismo importador
         que «Importar → BC3 → Añadir a la Biblioteca» (`core.bc3_importer`).
         Va sin hilo: la base más grande probada (27 000 conceptos) tarda ~2 s."""
         from PySide6.QtWidgets import QFileDialog, QMessageBox as _QMB, QApplication
@@ -902,8 +902,8 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         if not path:
             return
         msg = (
-            "¿Cómo manejar los CU que ya existen en tu biblioteca?\n\n"
-            "Un CU se considera existente si coincide en\n"
+            "¿Cómo manejar los APU que ya existen en tu biblioteca?\n\n"
+            "Un APU se considera existente si coincide en\n"
             "(descripción · unidad · grupo). El grupo lleva el código de la "
             "base y el capítulo, así que solo coinciden los de una "
             "importación anterior de la MISMA base.\n\n"
@@ -939,12 +939,12 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
         # Preguntar modo (igual que JSON)
         msg = tr(
-            "¿Cómo manejar los CU que ya existen en tu biblioteca?\n\n"
-            "Un CU se considera existente si coincide en\n"
+            "¿Cómo manejar los APU que ya existen en tu biblioteca?\n\n"
+            "Un APU se considera existente si coincide en\n"
             "(descripción · unidad · grupo).\n\n"
-            "• Sí (Merge): reemplaza el CU + sus ACU items con los de Delphin.\n"
+            "• Sí (Merge): reemplaza el APU y sus componentes con los de Delphin.\n"
             "• No (Solo nuevos): ignora los existentes, solo agrega los nuevos.\n\n"
-            "La biblioteca de Delphin contiene los ACU plantilla del programa, "
+            "La biblioteca de Delphin contiene los APU plantilla del programa, "
             "no los del proyecto activo (esos se importan en 'Importar' → "
             "'Delphin Base de datos')."
         )
@@ -972,11 +972,11 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         QMessageBox.information(
             self, tr("Importación completa"),
             tr("Biblioteca APU importada desde Delphin.\n\n"
-               "  ACU origen:        {n_acs_origen}\n"
+               "  APU origen:        {n_acs_origen}\n"
                "  Creados:           {n_creados}\n"
                "  Actualizados:      {n_actualizados}\n"
                "  Ignorados:         {n_ignorados}\n\n"
-               "  Items ACU insertados:  {n_items}\n"
+               "  Componentes APU insertados: {n_items}\n"
                "  Recursos nuevos:       {n_recursos_creados}").format(
                 n_acs_origen=r['n_acs_origen'], n_creados=r['n_creados'],
                 n_actualizados=r['n_actualizados'], n_ignorados=r['n_ignorados'],
