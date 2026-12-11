@@ -22,7 +22,9 @@ Se almacenan por separado. La aplicabilidad puede quedar en **por verificar**, s
 
 La pestaña **Documentos** permite registrar archivos por fase (preparatoria, precontractual, suscripción, ejecución, cierre u otra definida por el usuario), tipo, nombre, estado, fecha y fuente. Se puede abrir el archivo, cambiar su estado y añadir nuevas versiones.
 
-Cada documento conserva una secuencia de versiones numeradas. Al añadir una versión se registra una nueva ruta y metadatos; la versión anterior no se sobrescribe. Los archivos permanecen en su ubicación original: la aplicación guarda la ruta, no los copia, mueve ni elimina. Si el archivo se mueve o deja de estar disponible, se debe registrar una versión con su nueva ubicación. Para trasladar el proyecto a otro equipo, se deberá conservar también la carpeta de documentos y actualizar las rutas según corresponda.
+Cada documento puede vincularse opcionalmente a un requisito del checklist del mismo expediente. La tabla documental muestra esa relación para facilitar la trazabilidad requisito-documento.
+
+Cada documento conserva una secuencia de versiones numeradas. Al añadir una versión, el archivo se copia a la carpeta de datos de la aplicación: `uploads/expedientes/<expediente>/<documento>/vN/`. La base registra rutas relativas a la carpeta de datos del usuario, lo que facilita restaurar respaldos o trasladar los datos a otro equipo. La versión anterior no se sobrescribe. Los archivos originales seleccionados por el usuario no se modifican ni eliminan. Los archivos copiados se incluyen dentro de la carpeta de datos que debe respaldarse junto con la base de datos.
 
 Estados documentales disponibles: borrador, en revisión, vigente, reemplazado y anulado. Estos estados son de control interno y no sustituyen la validación formal que corresponda a cada procedimiento.
 
