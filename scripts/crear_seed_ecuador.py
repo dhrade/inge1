@@ -74,9 +74,9 @@ def sembrar_catalogo(conn):
         cur=conn.execute("""INSERT INTO biblioteca_cu
           (descripcion,unidad,rendimiento,costo_unitario,grupo,especificaciones,usos)
           VALUES (?,?,?,0,?,?,0)""",(desc,unidad,rend,grupo,
-          `Código APU de origen: {codigo}. APU técnico referencial; validar rendimiento y composición en obra. `
-          `'Precios de materiales/equipos pendientes y costo-hora de mano de obra sin calcular `
-          `'hasta validar salario, jornada, IESS y beneficios. No usar como oferta.'`.replace('{codigo}',codigo)))
+          (f'Código APU de origen: {codigo}. APU técnico referencial; validar rendimiento y composición en obra. '
+           'Precios de materiales/equipos pendientes y costo-hora de mano de obra sin calcular '
+           'hasta validar salario, jornada, IESS y beneficios. No usar como oferta.')))
         for tipo,cod,cantidad,cuadrilla in items:
             cod=ALIAS.get(cod,cod) if tipo=='MO' else cod
             rid=recursos.get((tipo,cod))
