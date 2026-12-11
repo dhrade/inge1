@@ -18,9 +18,17 @@ Se almacenan por separado. La aplicabilidad puede quedar en **por verificar**, s
 - La lista debe contrastarse con el pliego, procedimiento, normativa y modelos vigentes de SERCOP aplicables a cada contratación.
 - La información de este expediente no modifica partidas, APU, precios, cronogramas ni presupuestos existentes.
 
+## Registro documental y versiones
+
+La pestaña **Documentos** permite registrar archivos por fase (preparatoria, precontractual, suscripción, ejecución, cierre u otra definida por el usuario), tipo, nombre, estado, fecha y fuente. Se puede abrir el archivo, cambiar su estado y añadir nuevas versiones.
+
+Cada documento conserva una secuencia de versiones numeradas. Al añadir una versión se registra una nueva ruta y metadatos; la versión anterior no se sobrescribe. Los archivos permanecen en su ubicación original: la aplicación guarda la ruta, no los copia, mueve ni elimina. Si el archivo se mueve o deja de estar disponible, se debe registrar una versión con su nueva ubicación. Para trasladar el proyecto a otro equipo, se deberá conservar también la carpeta de documentos y actualizar las rutas según corresponda.
+
+Estados documentales disponibles: borrador, en revisión, vigente, reemplazado y anulado. Estos estados son de control interno y no sustituyen la validación formal que corresponda a cada procedimiento.
+
 ## Migración
 
-La migración crea `expedientes_contratacion` y `requisitos_contratacion`, con borrado en cascada al eliminar el proyecto o expediente. No modifica tablas ni datos de presupuestos existentes.
+La migración crea `expedientes_contratacion`, `requisitos_contratacion`, `documentos_expediente` y `versiones_documento`, con borrado en cascada al eliminar el proyecto o expediente. Las versiones se conservan como historial mientras exista el expediente. No modifica tablas ni datos de presupuestos existentes.
 
 ## Intercambio de checklist
 
