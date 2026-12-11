@@ -59,6 +59,33 @@ def migrar_expedientes_contratacion(conn: sqlite3.Connection) -> None:
     );
     CREATE INDEX IF NOT EXISTS idx_requisitos_expediente
       ON requisitos_contratacion(expediente_id, orden, id);
+    CREATE TABLE IF NOT EXISTS documentos_expediente (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      expediente_id INTEGER NOT NULL REFERENCES expedientes_contratacion(id) ON DELETE CASCADE,
+      requisito_id INTEGER REFERENCES requisitos_contratacion(id) ON DELETE SET NULL,
+      fase TEXT NOT NULL DEFAULT '',
+      tipo TEXT NOT NULL DEFAULT '',
+      nombre TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'vigente'
+        CHECK(estado IN ('borrador','en_revision','vigente','reemplazado','anulado')),
+      creado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+      actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_documentos_expediente
+      ON documentos_expediente(expediente_id, fase, nombre);
+    CREATE TABLE IF NOT EXISTS versiones_documento (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      documento_id INTEGER NOT NULL REFERENCES documentos_expediente(id) ON DELETE CASCADE,
+      numero_version INTEGER NOT NULL,
+      archivo_ruta TEXT NOT NULL DEFAULT '',
+      fecha_documento TEXT DEFAULT '',
+      fuente TEXT DEFAULT '',
+      observaciones TEXT DEFAULT '',
+      creado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(documento_id, numero_version)
+    );
+    CREATE INDEX IF NOT EXISTS idx_versiones_documento
+      ON versiones_documento(documento_id, numero_version DESC);
     """)
 
 
@@ -226,3 +253,97 @@ def crear_plantilla_requisitos_csv(ruta: str) -> None:
     with open(ruta, "w", encoding="utf-8-sig", newline="") as archivo:
         escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS_REQUISITOS_CSV)
         escritor.writeheader()
+
+
+ESTADOS_DOCUMENTO = ("borrador", "en_revision", "vigente", "reemplazado", "anulado")
+
+
+def crear_documento(conn: sqlite3.Connection, expediente_id: int, nombre: str,
+                    archivo_ruta: str = "", fase: str = "", tipo: str = "",
+                    fecha_documento: str = "", fuente: str = "",
+                    observaciones: str = "", requisito_id: int | None = None) -> int:
+    """Registra un documento y su primera versión; el archivo permanece en su ubicación."""
+    titulo = (nombre or "").strip()
+    if not titulo:
+        raise ValueError("El nombre del documento no puede estar vacío")
+    cur = conn.execute(
+        """INSERT INTO documentos_expediente
+           (expediente_id,requisito_id,fase,tipo,nombre)
+           VALUES (?,?,?,?,?)""",
+        (int(expediente_id), requisito_id, fase or "", tipo or "", titulo))
+    documento_id = int(cur.lastrowid)
+    conn.execute(
+        """INSERT INTO versiones_documento
+           (documento_id,numero_version,archivo_ruta,fecha_documento,fuente,observaciones)
+           VALUES (?,1,?,?,?,?)""",
+        (documento_id, archivo_ruta or "", fecha_documento or "", fuente or "",
+         observaciones or ""))
+    conn.commit()
+    return documento_id
+
+
+def listar_documentos(conn: sqlite3.Connection, expediente_id: int) -> list[dict]:
+    """Lista documentos con su versión más reciente, sin ocultar el historial."""
+    filas = conn.execute(
+        """SELECT d.*, v.id AS version_id, v.numero_version, v.archivo_ruta,
+                  v.fecha_documento, v.fuente, v.observaciones AS nota_version
+           FROM documentos_expediente d
+           LEFT JOIN versiones_documento v ON v.id = (
+             SELECT v2.id FROM versiones_documento v2
+             WHERE v2.documento_id=d.id
+             ORDER BY v2.numero_version DESC LIMIT 1)
+           WHERE d.expediente_id=?
+           ORDER BY d.fase, d.nombre, d.id""",
+        (int(expediente_id),)).fetchall()
+    return [dict(r) for r in filas]
+
+
+def listar_versiones_documento(conn: sqlite3.Connection, documento_id: int) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+        """SELECT * FROM versiones_documento WHERE documento_id=?
+           ORDER BY numero_version DESC""", (int(documento_id),)).fetchall()]
+
+
+def registrar_version_documento(conn: sqlite3.Connection, documento_id: int,
+                                archivo_ruta: str, fecha_documento: str = "",
+                                fuente: str = "", observaciones: str = "") -> int:
+    """Añade una versión; nunca sobrescribe ni elimina la versión anterior."""
+    ruta = (archivo_ruta or "").strip()
+    if not ruta:
+        raise ValueError("Selecciona el archivo de la nueva versión")
+    fila = conn.execute(
+        "SELECT id FROM documentos_expediente WHERE id=?", (int(documento_id),)
+    ).fetchone()
+    if not fila:
+        raise ValueError("El documento no existe")
+    actual = conn.execute(
+        "SELECT COALESCE(MAX(numero_version),0) FROM versiones_documento WHERE documento_id=?",
+        (int(documento_id),)).fetchone()[0]
+    numero = int(actual) + 1
+    conn.execute(
+        """INSERT INTO versiones_documento
+           (documento_id,numero_version,archivo_ruta,fecha_documento,fuente,observaciones)
+           VALUES (?,?,?,?,?,?)""",
+        (int(documento_id), numero, ruta, fecha_documento or "", fuente or "",
+         observaciones or ""))
+    conn.execute(
+        "UPDATE documentos_expediente SET actualizado_en=CURRENT_TIMESTAMP WHERE id=?",
+        (int(documento_id),))
+    conn.commit()
+    return numero
+
+
+def actualizar_documento(conn: sqlite3.Connection, documento_id: int, **datos) -> None:
+    campos = ("fase", "tipo", "nombre", "estado", "requisito_id")
+    valores = {k: v for k, v in datos.items() if k in campos}
+    if "nombre" in valores and not str(valores["nombre"]).strip():
+        raise ValueError("El nombre del documento no puede estar vacío")
+    if "estado" in valores and valores["estado"] not in ESTADOS_DOCUMENTO:
+        raise ValueError("Estado documental inválido")
+    if not valores:
+        return
+    sql = ", ".join(f"{k}=?" for k in valores)
+    conn.execute(
+        f"UPDATE documentos_expediente SET {sql}, actualizado_en=CURRENT_TIMESTAMP WHERE id=?",
+        (*valores.values(), int(documento_id)))
+    conn.commit()
