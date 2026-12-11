@@ -27,6 +27,8 @@ ROOT = Path(SPECPATH).resolve()
 
 # Genera los formatos de icono nativos desde el SVG de marca antes del análisis.
 runpy.run_path(str(ROOT / 'scripts' / 'crear_iconos_producto.py'), run_name='__main__')
+# La base semilla contiene los catálogos y APU ecuatorianos para instalaciones nuevas.
+runpy.run_path(str(ROOT / 'scripts' / 'crear_seed_ecuador.py'), run_name='__main__')
 
 # ── Assets que se bundlean dentro del ejecutable ─────────────────────────────
 # Cada tupla = (origen_relativo_al_repo, destino_relativo_al_bundle).
