@@ -309,7 +309,17 @@ def almacenar_archivo_documento(expediente_id: int, documento_id: int,
     if destino.exists():
         raise FileExistsError("Ya existe un archivo con ese nombre en esta versión")
     shutil.copy2(origen, destino)
-    return str(destino)
+    from core.config import USER_DATA_DIR
+    return str(destino.relative_to(USER_DATA_DIR))
+
+
+def resolver_ruta_archivo_documento(archivo_ruta: str) -> Path:
+    """Resuelve rutas nuevas relativas a USER_DATA_DIR y conserva rutas absolutas antiguas."""
+    ruta = Path(archivo_ruta or "").expanduser()
+    if ruta.is_absolute():
+        return ruta
+    from core.config import USER_DATA_DIR
+    return USER_DATA_DIR / ruta
 
 
 def actualizar_ruta_version_documento(conn: sqlite3.Connection, documento_id: int,
