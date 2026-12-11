@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Gestor básico de expediente de contratación por proyecto."""
+import os
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,
-    QComboBox,QLineEdit,QDoubleSpinBox,QSpinBox,QPlainTextEdit,QPushButton,
-    QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QInputDialog,QCheckBox,QFileDialog)
-from PySide6.QtCore import Qt
+    QComboBox,QLineEdit,QPlainTextEdit,QPushButton,QTableWidget,QTableWidgetItem,
+    QHeaderView,QMessageBox,QInputDialog,QFileDialog,QTabWidget,QWidget)
+from PySide6.QtCore import Qt,QUrl
+from PySide6.QtGui import QDesktopServices
 from core.expedientes_contratacion import (
     crear_expediente,listar_expedientes,guardar_expediente,
     agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,
-    importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv)
+    importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv,
+    crear_documento,listar_documentos,listar_versiones_documento,
+    registrar_version_documento)
 
 
 class ContratacionDialog(QDialog):
@@ -48,7 +52,10 @@ class ContratacionDialog(QDialog):
         root.addLayout(form)
         save=QPushButton("Guardar datos del expediente"); save.clicked.connect(self._guardar)
         root.addWidget(save)
-        root.addWidget(QLabel("<b>Requisitos y documentos</b> — lista editable; verifica cada punto contra el pliego vigente. No se cargan requisitos como obligatorios automáticamente."))
+        tabs=QTabWidget()
+        tab_req=QWidget()
+        req_layout=QVBoxLayout(tab_req)
+        req_layout.addWidget(QLabel("<b>Checklist</b> — lista editable; verifica cada punto contra el pliego vigente. No se cargan requisitos como obligatorios automáticamente."))
         actions=QHBoxLayout()
         add=QPushButton("Agregar requisito"); add.clicked.connect(self._agregar)
         edit=QPushButton("Editar requisito"); edit.clicked.connect(self._editar)
@@ -59,14 +66,37 @@ class ContratacionDialog(QDialog):
         plantilla=QPushButton("Crear plantilla CSV"); plantilla.clicked.connect(self._plantilla_csv)
         actions.addWidget(add); actions.addWidget(edit); actions.addWidget(status); actions.addWidget(delete)
         actions.addWidget(importar); actions.addWidget(exportar); actions.addWidget(plantilla); actions.addStretch(1)
-        root.addLayout(actions)
+        req_layout.addLayout(actions)
         self.tabla=QTableWidget(0,7)
         self.tabla.setHorizontalHeaderLabels(["Fase","Requisito / documento","Estado","Exigido en pliego","Fuente","Archivo / referencia","Observaciones"])
         self.tabla.horizontalHeader().setSectionResizeMode(1,QHeaderView.Stretch)
         self.tabla.horizontalHeader().setSectionResizeMode(6,QHeaderView.Stretch)
         self.tabla.setSelectionBehavior(QTableWidget.SelectRows)
         self.tabla.setEditTriggers(QTableWidget.NoEditTriggers)
-        root.addWidget(self.tabla,1)
+        req_layout.addWidget(self.tabla,1)
+        tabs.addTab(tab_req,"Checklist")
+
+        tab_docs=QWidget()
+        docs_layout=QVBoxLayout(tab_docs)
+        docs_layout.addWidget(QLabel("Registro documental por fase. Se conserva el historial de versiones y se referencia el archivo en su ubicación original; no se copia ni se elimina del disco."))
+        docs_actions=QHBoxLayout()
+        btn_doc=QPushButton("Registrar documento"); btn_doc.clicked.connect(self._agregar_documento)
+        btn_version=QPushButton("Añadir versión"); btn_version.clicked.connect(self._nueva_version)
+        btn_hist=QPushButton("Ver historial"); btn_hist.clicked.connect(self._ver_historial)
+        btn_open=QPushButton("Abrir archivo"); btn_open.clicked.connect(self._abrir_documento)
+        docs_actions.addWidget(btn_doc); docs_actions.addWidget(btn_version)
+        docs_actions.addWidget(btn_hist); docs_actions.addWidget(btn_open); docs_actions.addStretch(1)
+        docs_layout.addLayout(docs_actions)
+        self.tabla_docs=QTableWidget(0,7)
+        self.tabla_docs.setHorizontalHeaderLabels(["Fase","Tipo","Documento","Versión","Estado","Fecha","Archivo"])
+        self.tabla_docs.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
+        self.tabla_docs.horizontalHeader().setSectionResizeMode(6,QHeaderView.Stretch)
+        self.tabla_docs.setSelectionBehavior(QTableWidget.SelectRows)
+        self.tabla_docs.setEditTriggers(QTableWidget.NoEditTriggers)
+        docs_layout.addWidget(self.tabla_docs,1)
+        tabs.addTab(tab_docs,"Documentos")
+        root.addWidget(tabs,1)
+        self._documentos=[]
         close=QPushButton("Cerrar"); close.clicked.connect(self.accept)
         root.addWidget(close)
         self._expedientes=[]
@@ -87,6 +117,7 @@ class ContratacionDialog(QDialog):
         if self._expedientes: self.cmb_exp.setCurrentIndex(idx)
         self.cmb_exp.blockSignals(False)
         self._cargar()
+        self._refrescar_documentos()
 
     def _nuevo(self):
         naturaleza=self.naturaleza.currentData() or "privada"
@@ -96,7 +127,9 @@ class ContratacionDialog(QDialog):
     def _cargar(self):
         eid=self.cmb_exp.currentData()
         if not eid:
-            self.tabla.setRowCount(0); return
+            self.tabla.setRowCount(0)
+            if hasattr(self, "tabla_docs"): self.tabla_docs.setRowCount(0)
+            return
         e=next((x for x in self._expedientes if x['id']==eid),None)
         if not e: return
         def setc(w,v):
@@ -219,3 +252,91 @@ class ContratacionDialog(QDialog):
         if QMessageBox.question(self,"Eliminar",f"¿Eliminar «{r['requisito']}»?")!=QMessageBox.Yes: return
         with self._conn() as c: eliminar_requisito(c,r['id'])
         self._cargar()
+
+
+    def _refrescar_documentos(self):
+        eid=self.cmb_exp.currentData()
+        if not eid:
+            self._documentos=[]; self.tabla_docs.setRowCount(0); return
+        with self._conn() as c:
+            self._documentos=listar_documentos(c,eid)
+        self.tabla_docs.setRowCount(len(self._documentos))
+        for row,d in enumerate(self._documentos):
+            vals=[d["fase"],d["tipo"],d["nombre"],
+                  f'v{d["numero_version"] or 0}',d["estado"],
+                  d["fecha_documento"],d["archivo_ruta"]]
+            for col,val in enumerate(vals):
+                item=QTableWidgetItem(str(val or ""))
+                item.setData(Qt.UserRole,d["id"])
+                self.tabla_docs.setItem(row,col,item)
+
+    def _documento_actual(self):
+        row=self.tabla_docs.currentRow()
+        if row<0 or row>=len(self._documentos):
+            QMessageBox.information(self,"Documentos","Selecciona primero un documento.")
+            return None
+        return self._documentos[row]
+
+    def _agregar_documento(self):
+        eid=self.cmb_exp.currentData()
+        if not eid: return
+        nombre,ok=QInputDialog.getText(self,"Registrar documento","Nombre del documento:")
+        if not ok or not nombre.strip(): return
+        fase,ok=QInputDialog.getText(self,"Fase documental","Fase (preparatoria, precontractual, suscripción, ejecución, cierre…):")
+        if not ok: return
+        tipo,ok=QInputDialog.getText(self,"Tipo de documento","Tipo / categoría:")
+        if not ok: return
+        ruta,_=QFileDialog.getOpenFileName(self,"Seleccionar archivo del documento","",
+            "Documentos (*.pdf *.doc *.docx *.xls *.xlsx *.odt *.ods *.jpg *.jpeg *.png);;Todos los archivos (*)")
+        if not ruta: return
+        fecha,ok=QInputDialog.getText(self,"Fecha del documento","Fecha (AAAA-MM-DD), si se conoce:")
+        if not ok: return
+        fuente,ok=QInputDialog.getText(self,"Fuente","Fuente, URL o referencia:")
+        if not ok: return
+        try:
+            with self._conn() as c:
+                crear_documento(c,eid,nombre,ruta,fase,tipo,fecha,fuente)
+            self._refrescar_documentos()
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo registrar",str(exc))
+
+    def _nueva_version(self):
+        d=self._documento_actual()
+        if not d: return
+        ruta,_=QFileDialog.getOpenFileName(self,"Seleccionar nueva versión","",
+            "Documentos (*);;Todos los archivos (*)")
+        if not ruta: return
+        fecha,ok=QInputDialog.getText(self,"Fecha de la versión","Fecha (AAAA-MM-DD), si se conoce:")
+        if not ok: return
+        fuente,ok=QInputDialog.getText(self,"Fuente","Fuente, URL o referencia:")
+        if not ok: return
+        nota,ok=QInputDialog.getText(self,"Observación","Nota de esta versión:")
+        if not ok: return
+        try:
+            with self._conn() as c:
+                numero=registrar_version_documento(c,d["id"],ruta,fecha,fuente,nota)
+            self._refrescar_documentos()
+            QMessageBox.information(self,"Versión registrada",f"Se registró la versión {numero}. La versión anterior se conservó.")
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo registrar la versión",str(exc))
+
+    def _ver_historial(self):
+        d=self._documento_actual()
+        if not d: return
+        with self._conn() as c:
+            versiones=listar_versiones_documento(c,d["id"])
+        lineas=[]
+        for v in versiones:
+            lineas.append(f'Versión {v["numero_version"]} | {v["fecha_documento"] or "sin fecha"}\\n'
+                          f'Archivo: {v["archivo_ruta"]}\\nFuente: {v["fuente"]}\\nNota: {v["observaciones"]}')
+        QMessageBox.information(self,"Historial de versiones","\\n\\n".join(lineas) or "Sin versiones.")
+
+    def _abrir_documento(self):
+        d=self._documento_actual()
+        if not d: return
+        ruta=d["archivo_ruta"] or ""
+        if not ruta or not os.path.isfile(ruta):
+            QMessageBox.warning(self,"Archivo no disponible",
+                "La ruta registrada no existe o el archivo fue movido. Registra una nueva versión con su ubicación actual.")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(ruta))
