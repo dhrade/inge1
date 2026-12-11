@@ -1299,7 +1299,7 @@ class MainWindow(QMainWindow):
                 if sys.platform == 'win32':
                     self.setWindowTitle(tr("Nuevo Proyecto") + "  —  Presupuesto Ec")
                 else:
-                    self.setWindowTitle("IngePresupuestos  -  " + tr("Nuevo Proyecto"))
+                    self.setWindowTitle("Presupuesto Ec  -  " + tr("Nuevo Proyecto"))
                 return
 
         from views.nuevo_proyecto_view import NuevoProyectoView
@@ -1400,7 +1400,7 @@ class MainWindow(QMainWindow):
     # ── Popover de Catálogos ────────────────────────────────────────────────
     def _mostrar_menu_catalogos(self):
         """Muestra un menú popover al lado del botón Catálogos del sidebar
-        con sus opciones: Insumos, Biblioteca CU, Títulos, Índices INEC."""
+        con sus opciones: Insumos, APU, Títulos e Índices INEC."""
         from PySide6.QtWidgets import QMenu
         from PySide6.QtCore import QPoint
         from PySide6.QtGui import QAction
@@ -1412,8 +1412,8 @@ class MainWindow(QMainWindow):
         a_ins.triggered.connect(self._ir_a_recursos)
         menu.addAction(a_ins)
 
-        a_bib = QAction(icon("biblioteca"), tr("Biblioteca de Costos Unitarios"), self)
-        a_bib.setStatusTip(tr("Partidas-tipo reutilizables entre proyectos"))
+        a_bib = QAction(icon("biblioteca"), tr("APU"), self)
+        a_bib.setStatusTip(tr("Análisis de Precios Unitarios reutilizables entre proyectos"))
         a_bib.triggered.connect(self._ir_a_biblioteca)
         menu.addAction(a_bib)
 

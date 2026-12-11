@@ -80,8 +80,9 @@ def get_product_icon_path() -> Path | None:
     producto para evitar paths hardcoded que dejan de funcionar al reorganizar.
     """
     candidates = (
-        "resources/icons/elementary/24/ingepresupuestos.png",
-        "resources/icons/elementary/24/ingepresupuestos.ico",
+        "resources/icons/presupuesto-ec.png",
+        "resources/icons/presupuesto-ec.svg",
+        "resources/icons/presupuesto-ec.ico",
         # Fallbacks legacy — paths antiguos que aparecen en código viejo
         "resources/icons/icon-256.png",
         "resources/icons/icon-64.png",
