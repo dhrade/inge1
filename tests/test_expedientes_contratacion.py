@@ -113,3 +113,23 @@ def test_documento_rechaza_nombre_vacio_y_version_sin_ruta(conn):
     did = crear_documento(conn, eid, "Acta", "/tmp/acta.pdf")
     with pytest.raises(ValueError):
         registrar_version_documento(conn, did, "  ")
+
+
+def test_migracion_documental_es_idempotente_y_cascada(conn):
+    from core.expedientes_contratacion import (
+        migrar_expedientes_contratacion, crear_documento,
+    )
+    migrar_expedientes_contratacion(conn)
+    eid = crear_expediente(conn, 1, "publica")
+    did = crear_documento(conn, eid, "Acta de inicio", "/tmp/acta.pdf")
+    assert conn.execute(
+        "SELECT COUNT(*) FROM versiones_documento WHERE documento_id=?", (did,)
+    ).fetchone()[0] == 1
+    conn.execute("DELETE FROM expedientes_contratacion WHERE id=?", (eid,))
+    conn.commit()
+    assert conn.execute(
+        "SELECT COUNT(*) FROM documentos_expediente WHERE id=?", (did,)
+    ).fetchone()[0] == 0
+    assert conn.execute(
+        "SELECT COUNT(*) FROM versiones_documento WHERE documento_id=?", (did,)
+    ).fetchone()[0] == 0
