@@ -7,6 +7,8 @@ la versión del pliego/norma y la lista verificable aplicable a ese proceso.
 from __future__ import annotations
 import sqlite3
 import csv
+import shutil
+from pathlib import Path
 
 ESTADOS = ("pendiente", "en_proceso", "cumplido", "no_aplica")
 NATURALEZAS = ("publica", "privada")
@@ -266,6 +268,12 @@ def crear_documento(conn: sqlite3.Connection, expediente_id: int, nombre: str,
     titulo = (nombre or "").strip()
     if not titulo:
         raise ValueError("El nombre del documento no puede estar vacío")
+    if requisito_id is not None:
+        vinculo = conn.execute(
+            "SELECT 1 FROM requisitos_contratacion WHERE id=? AND expediente_id=?",
+            (int(requisito_id), int(expediente_id))).fetchone()
+        if not vinculo:
+            raise ValueError("El requisito seleccionado no pertenece a este expediente")
     cur = conn.execute(
         """INSERT INTO documentos_expediente
            (expediente_id,requisito_id,fase,tipo,nombre)
@@ -281,6 +289,46 @@ def crear_documento(conn: sqlite3.Connection, expediente_id: int, nombre: str,
     conn.commit()
     return documento_id
 
+
+def almacenar_archivo_documento(expediente_id: int, documento_id: int,
+                               numero_version: int, ruta_origen: str) -> str:
+    """Copia el archivo a uploads/expedientes/<exp>/<doc>/vN y devuelve la ruta."""
+    origen = Path(ruta_origen).expanduser()
+    if not origen.is_file():
+        raise ValueError("El archivo seleccionado no existe o no es un archivo")
+    if int(numero_version) < 1:
+        raise ValueError("El número de versión debe ser positivo")
+    from core.config import UPLOADS_DIR
+    nombre = origen.name.strip()
+    if not nombre or nombre in (".", "..") or Path(nombre).name != nombre:
+        raise ValueError("Nombre de archivo no válido")
+    destino_dir = (UPLOADS_DIR / "expedientes" / str(int(expediente_id)) /
+                   str(int(documento_id)) / f"v{int(numero_version)}")
+    destino_dir.mkdir(parents=True, exist_ok=True)
+    destino = destino_dir / nombre
+    if destino.exists():
+        raise FileExistsError("Ya existe un archivo con ese nombre en esta versión")
+    shutil.copy2(origen, destino)
+    return str(destino)
+
+
+def actualizar_ruta_version_documento(conn: sqlite3.Connection, documento_id: int,
+                                      numero_version: int, archivo_ruta: str) -> None:
+    ruta = (archivo_ruta or "").strip()
+    if not ruta:
+        raise ValueError("La ruta del archivo no puede estar vacía")
+    cur = conn.execute(
+        "UPDATE versiones_documento SET archivo_ruta=? WHERE documento_id=? AND numero_version=?",
+        (ruta, int(documento_id), int(numero_version)))
+    if cur.rowcount != 1:
+        raise ValueError("No existe esa versión del documento")
+    conn.commit()
+
+
+def eliminar_documento(conn: sqlite3.Connection, documento_id: int) -> None:
+    """Elimina el registro documental y sus versiones, no los archivos físicos."""
+    conn.execute("DELETE FROM documentos_expediente WHERE id=?", (int(documento_id),))
+    conn.commit()
 
 def listar_documentos(conn: sqlite3.Connection, expediente_id: int) -> list[dict]:
     """Lista documentos con su versión más reciente, sin ocultar el historial."""
@@ -340,6 +388,16 @@ def actualizar_documento(conn: sqlite3.Connection, documento_id: int, **datos) -
         raise ValueError("El nombre del documento no puede estar vacío")
     if "estado" in valores and valores["estado"] not in ESTADOS_DOCUMENTO:
         raise ValueError("Estado documental inválido")
+    if valores.get("requisito_id") is not None:
+        actual = conn.execute(
+            "SELECT expediente_id FROM documentos_expediente WHERE id=?",
+            (int(documento_id),)).fetchone()
+        vinculo = conn.execute(
+            "SELECT 1 FROM requisitos_contratacion WHERE id=? AND expediente_id=?",
+            (int(valores["requisito_id"]), int(actual["expediente_id"]) if actual else -1)
+        ).fetchone()
+        if not vinculo:
+            raise ValueError("El requisito seleccionado no pertenece a este expediente")
     if not valores:
         return
     sql = ", ".join(f"{k}=?" for k in valores)
