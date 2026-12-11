@@ -309,8 +309,10 @@ def almacenar_archivo_documento(expediente_id: int, documento_id: int,
     if destino.exists():
         raise FileExistsError("Ya existe un archivo con ese nombre en esta versión")
     shutil.copy2(origen, destino)
-    from core.config import USER_DATA_DIR
-    return str(destino.relative_to(USER_DATA_DIR))
+    # UPLOADS_DIR vive dentro de USER_DATA_DIR en producción. Usar su
+    # directorio padre como raíz mantiene la ruta relativa portable y permite
+    # configurar UPLOADS_DIR de forma aislada en pruebas/instalaciones.
+    return str(destino.relative_to(UPLOADS_DIR.parent))
 
 
 def resolver_ruta_archivo_documento(archivo_ruta: str) -> Path:
