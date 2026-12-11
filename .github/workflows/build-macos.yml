@@ -82,6 +82,8 @@ jobs:
             tests/test_catalogo_cpc.py \
             tests/test_expedientes_contratacion.py \
             tests/test_backup_expedientes.py \
+            tests/test_seed_ecuador.py \
+            tests/test_icono_producto.py \
             tests/test_verificar_macos_minimo.py
 
       # Modelo de búsqueda semántica (opcional). Sin la variable de repositorio

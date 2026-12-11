@@ -15,7 +15,6 @@ formatos por plataforma automáticamente. Solo `console=False` y el icon
 son específicos del SO.
 """
 import re
-import runpy
 import sys
 from pathlib import Path
 
@@ -24,9 +23,6 @@ block_cipher = None
 # Repo root (donde está el .spec). Usamos Path absoluto para que funcione
 # cualquiera sea el CWD desde el que se invoque pyinstaller.
 ROOT = Path(SPECPATH).resolve()
-
-# Genera los formatos de icono nativos desde el SVG de marca antes del análisis.
-runpy.run_path(str(ROOT / 'scripts' / 'crear_iconos_producto.py'), run_name='__main__')
 
 # ── Assets que se bundlean dentro del ejecutable ─────────────────────────────
 # Cada tupla = (origen_relativo_al_repo, destino_relativo_al_bundle).
@@ -44,7 +40,6 @@ datas = [
     ('resources/icons/elementary/24/*.svg',  'resources/icons/elementary/24'),
     ('resources/icons/elementary/24/*.png',  'resources/icons/elementary/24'),
     ('resources/icons/elementary/24/*.ico',  'resources/icons/elementary/24'),
-    ('resources/icons/presupuesto-ec.png', 'resources/icons'),
     # Íconos raíz referenciados por el QSS global (check.svg, arrow_down.svg,
     # radio_slate_on.svg…): sin esto los indicadores de checkbox/combo/radio
     # salían como cuadraditos negros en el binario empaquetado.
@@ -269,11 +264,11 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 # .ico/.icns aparte. Por ahora, sin ícono específico para evitar fallos.
 icon = None
 if sys.platform == 'win32':
-    win_ico = ROOT / 'resources' / 'icons' / 'presupuesto-ec.ico'
+    win_ico = ROOT / 'resources' / 'icons' / 'elementary' / '24' / 'ingepresupuestos.ico'
     if win_ico.exists():
         icon = str(win_ico)
 elif sys.platform == 'darwin':
-    mac_icns = ROOT / 'resources' / 'icons' / 'presupuesto-ec.icns'
+    mac_icns = ROOT / 'resources' / 'icons' / 'elementary' / '24' / 'ingepresupuestos.icns'
     if mac_icns.exists():
         icon = str(mac_icns)
 

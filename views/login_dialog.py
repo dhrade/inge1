@@ -137,7 +137,7 @@ class LoginDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("Iniciar sesión") + " — ingePresupuestos")
+        self.setWindowTitle(tr("Iniciar sesión") + " — Presupuesto Ec")
         self.setFixedWidth(400)
         self.setModal(True)
         # Sin marco estándar de diálogo; bordes redondeados por stylesheet

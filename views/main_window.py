@@ -484,8 +484,8 @@ class MainWindow(QMainWindow):
         # archivo nunca existió → la ventana quedaba sin ícono. Ahora apunta
         # al ícono real del producto generado desde ingepresupuesto-icon.svg.
         for _ic_rel in (
-            "resources/icons/elementary/24/ingepresupuestos.png",
-            "resources/icons/elementary/24/ingepresupuestos.ico",
+            "resources/icons/presupuesto-ec.png",
+            "resources/icons/presupuesto-ec.svg",
             "resources/icons/icon-64.png",
         ):
             icon_path = BASE_DIR / _ic_rel
@@ -1314,7 +1314,7 @@ class MainWindow(QMainWindow):
         if sys.platform == 'win32':
             self.setWindowTitle(tr("Nuevo Proyecto") + "  —  Presupuesto Ec")
         else:
-            self.setWindowTitle("IngePresupuestos  -  " + tr("Nuevo Proyecto"))
+            self.setWindowTitle("Presupuesto Ec  -  " + tr("Nuevo Proyecto"))
 
     def _abrir_editar_proyecto(self, proyecto_id: int):
         """Abre NuevoProyectoView en modo edición para el proyecto dado."""

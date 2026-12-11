@@ -209,7 +209,7 @@ class AcercaView(QWidget):
             logo.setPixmap(pm)
         cv.addWidget(logo)
 
-        nombre = QLabel("IngePresupuestos")
+        nombre = QLabel("Presupuesto Ec")
         f = QFont(); f.setPointSize(18); f.setWeight(QFont.Bold)
         nombre.setFont(f)
         nombre.setAlignment(Qt.AlignCenter)
@@ -555,7 +555,7 @@ class AcercaView(QWidget):
         bv.addWidget(self._stack, 1)
 
         nota_contacto = QLabel(tr(
-            "Tu mensaje será enviado al equipo de IngePresupuestos.\n"
+            "Tu mensaje será enviado al equipo de Presupuesto Ec.\n"
             "Si no hay conexión a internet, se abrirá tu correo electrónico."
         ))
         nota_contacto.setWordWrap(True)
@@ -662,7 +662,7 @@ class AcercaView(QWidget):
         from PySide6.QtCore import QUrl
         import urllib.parse
         payload = getattr(self, '_last_payload', {})
-        subject = f"[IngePresupuestos] {payload.get('Tipo', 'Contacto')}"
+        subject = f"[Presupuesto Ec] {payload.get('Tipo', 'Contacto')}"
         body = (
             f"Nombre: {payload.get('Nombre', '')}\n"
             f"Correo: {payload.get('Email', '') or '(no indicado)'}\n"

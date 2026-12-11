@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Marco Sumari
 # This file is part of IngePresupuestos — https://ingepresupuestos.com
 # Software libre bajo la GNU GPL v3 o posterior. Ver el archivo LICENSE.
-"""biblioteca_view — Biblioteca de APU (≈ biblioteca.html de Flask).
+"""biblioteca_view — Biblioteca de Costos Unitarios (≈ biblioteca.html de Flask).
 
 Catálogo de CU reutilizables: cada entrada es una "plantilla" de partida con
 unidad, rendimiento, costo unitario, grupo, especificaciones y opcionalmente
@@ -10,7 +10,7 @@ sus ACU items (mano de obra, materiales, equipo) referenciando recursos del
 catálogo de insumos.
 
 Columnas:
-    Descripción · Unidad · Rendimiento · Costo APU · Grupo · ACU
+    Descripción · Unidad · Rendimiento · Costo Unit. · Grupo · ACU
 
 Panel inferior (splitter) muestra los recursos del CU seleccionado.
 """
@@ -59,7 +59,7 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         super().__init__(parent)
         self.cu = cu or {}
         self.es_edicion = bool(cu and cu.get('id'))
-        self.setWindowTitle(tr("Editar APU") if self.es_edicion else tr("Nuevo APU"))
+        self.setWindowTitle(tr("Editar costo unitario") if self.es_edicion else tr("Nuevo costo unitario"))
         self.setMinimumWidth(560)
         self._build()
         if self.es_edicion:
@@ -80,7 +80,7 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
         ico = QLabel()
         ico.setPixmap(icon("editar" if self.es_edicion else "add").pixmap(20, 20))
         hl.addWidget(ico)
-        ttl = QLabel(tr("Editar APU") if self.es_edicion else tr("Nuevo APU"))
+        ttl = QLabel(tr("Editar costo unitario") if self.es_edicion else tr("Nuevo costo unitario"))
         ttl.setStyleSheet(
             "color:white; font-weight:600; font-size:13px;"
             " background:transparent; border:none;"
@@ -140,7 +140,7 @@ class CUFormDialog(UnidadSuperindiceMixin, QDialog):
 
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         btns.button(QDialogButtonBox.Ok).setText(
-            tr("Guardar cambios") if self.es_edicion else tr("Crear APU")
+            tr("Guardar cambios") if self.es_edicion else tr("Crear CU")
         )
         btns.accepted.connect(self._aceptar)
         btns.rejected.connect(self.reject)
@@ -242,9 +242,9 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
     # ── construcción UI ─────────────────────────────────────────────────────
     def _build(self):
-        layout, top, pie = self._armar_marco_catalogo("biblioteca", tr("Biblioteca de APU"), "0 CU")
+        layout, top, pie = self._armar_marco_catalogo("biblioteca", tr("Biblioteca de Costos Unitarios"), "0 CU")
 
-        self.btn_nuevo = self._mk_btn(tr("Nuevo APU"), primary=True, icon_name="add", on_dark=True)
+        self.btn_nuevo = self._mk_btn(tr("Nuevo CU"), primary=True, icon_name="add", on_dark=True)
         self.btn_nuevo.clicked.connect(self._nuevo)
         top.addWidget(self.btn_nuevo)
 
@@ -263,7 +263,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         # Import / Export JSON (Diccionario de Elementos)
         from PySide6.QtWidgets import QMenu as _QMenu
         self.btn_import = self._mk_btn(tr("Importar ▾"), icon_name="importar", on_dark=True)
-        self.btn_import.setToolTip(tr("Importar biblioteca APU"))
+        self.btn_import.setToolTip(tr("Importar Biblioteca CU"))
         menu_imp = _QMenu(self.btn_import)
         a_json = menu_imp.addAction(icon("rep-presupuesto"),
                                      tr("Desde JSON (.json)"))
@@ -279,14 +279,14 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
         self.btn_export_json = self._mk_btn(tr("Exportar JSON"), icon_name="exportar", on_dark=True)
         self.btn_export_json.setToolTip(
-            tr("Exportar toda la biblioteca APU a archivo JSON")
+            tr("Exportar toda la Biblioteca CU a archivo JSON")
         )
         self.btn_export_json.clicked.connect(self._exportar_json)
         top.addWidget(self.btn_export_json)
         # ── KPIs ──
-        self.kpi_total = self._mk_kpi(tr("Total APU"), "0", SLATE_500)
+        self.kpi_total = self._mk_kpi(tr("Total CU"), "0", SLATE_500)
         self.kpi_grupos = self._mk_kpi(tr("Grupos"), "0", TIPO_TEXTO['MAT'])
-        self.kpi_con_acu = self._mk_kpi(tr("Con APU detallado"), "0", TIPO_TEXTO['MO'])
+        self.kpi_con_acu = self._mk_kpi(tr("Con ACU detallado"), "0", TIPO_TEXTO['MO'])
         # Sin «Más reutilizado (usos)» ni columna Usos (21-10-2026): el
         # contador `biblioteca_cu.usos` no lo incrementa nada y marcaba 0 en
         # los 8883 CU de una base real (ronda 7 de David Ramos).
@@ -310,7 +310,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         fl.addWidget(ico_search)
 
         self.inp_q = QLineEdit()
-        self.inp_q.setPlaceholderText(tr("Buscar APU por descripción…"))
+        self.inp_q.setPlaceholderText(tr("Buscar costo unitario por descripción…"))
         self.inp_q.setClearButtonEnabled(True)
         self._timer_q = QTimer(self)
         self._timer_q.setSingleShot(True)
@@ -325,8 +325,8 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
         self.cmb_acu = QComboBox()
         self.cmb_acu.addItem(tr("Todos"), "")
-        self.cmb_acu.addItem(tr("Con APU detallado"), "con_acu")
-        self.cmb_acu.addItem(tr("Sin APU detallado"), "sin_acu")
+        self.cmb_acu.addItem(tr("Con ACU detallado"), "con_acu")
+        self.cmb_acu.addItem(tr("Sin ACU detallado"), "sin_acu")
         self.cmb_acu.currentIndexChanged.connect(self.cargar)
         fl.addWidget(self.cmb_acu)
 
@@ -348,7 +348,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         # Tabla principal
         self.tbl = QTableWidget(0, 6)
         self.tbl.setHorizontalHeaderLabels(
-            [tr("Descripción"), tr("Unidad"), tr("Rendimiento"), tr("Costo APU"), tr("Grupo"), tr("APU")]
+            [tr("Descripción"), tr("Unidad"), tr("Rendimiento"), tr("Costo Unit."), tr("Grupo"), tr("ACU")]
         )
         self.tbl.verticalHeader().setVisible(False)
         self.tbl.setAlternatingRowColors(True)
@@ -360,7 +360,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self.tbl.customContextMenuRequested.connect(self._menu_contextual)
         self.tbl.cellDoubleClicked.connect(self._on_double_click)
         self.tbl.itemSelectionChanged.connect(self._on_seleccion)
-        self.tbl.setToolTip(tr("Doble clic: editar  ·  Clic derecho: menú  ·  Selecciona para ver el APU"))
+        self.tbl.setToolTip(tr("Doble clic: editar  ·  Clic derecho: menú  ·  Selecciona para ver ACU"))
 
         h = self.tbl.horizontalHeader()
         h.setSectionResizeMode(0, QHeaderView.Stretch)
@@ -420,7 +420,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         ico.setStyleSheet("background:transparent; border:none;")
         hl.addWidget(ico)
 
-        self.lbl_panel_titulo = QLabel(tr("Detalle APU"))
+        self.lbl_panel_titulo = QLabel(tr("Detalle ACU"))
         self.lbl_panel_titulo.setStyleSheet(
             f"color:{SLATE_700}; font-weight:600; font-size:12px;"
             f" background:transparent; border:none;"
@@ -437,7 +437,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self._stack_detalle = QStackedWidget()
 
         # Página 0 — empty (sin selección)
-        empty = QLabel(tr("Selecciona un APU en la tabla para ver su composición."))
+        empty = QLabel(tr("Selecciona un CU en la tabla para ver su ACU."))
         empty.setAlignment(Qt.AlignCenter)
         empty.setStyleSheet(f"color:{SLATE_300}; padding:24px; font-style:italic;")
         self._stack_detalle.addWidget(empty)
@@ -462,8 +462,8 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
 
         # Página 2 — sin ACU disponible
         no_acu = QLabel(tr(
-            "Este APU no tiene composición detallada en la biblioteca.\n"
-            "Solo guarda costo, rendimiento y especificaciones del APU."
+            "Este CU no tiene ACU detallado en la biblioteca.\n"
+            "Solo guarda costo unitario, rendimiento y especificaciones."
         ))
         no_acu.setAlignment(Qt.AlignCenter)
         no_acu.setWordWrap(True)
@@ -591,14 +591,14 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         n_filt = len(rows)
         n_total = kpis['total'] or 0
         if n_filt == n_total:
-            self.lbl_subt.setText(f"{n_total} APU")
+            self.lbl_subt.setText(f"{n_total} CU")
         else:
-            self.lbl_subt.setText(tr("{n_filt} de {n_total} APU").format(n_filt=n_filt, n_total=n_total))
+            self.lbl_subt.setText(tr("{n_filt} de {n_total} CU").format(n_filt=n_filt, n_total=n_total))
 
         # Resetear panel detalle
         self._cu_id_actual = None
         self._stack_detalle.setCurrentIndex(0)
-        self.lbl_panel_titulo.setText(tr("Detalle APU"))
+        self.lbl_panel_titulo.setText(tr("Detalle ACU"))
         self.lbl_panel_meta.setText("")
 
     def _refrescar_combo_grupos(self):
@@ -638,7 +638,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
     def _cargar_detalle(self, cu_id: int | None):
         if cu_id is None:
             self._stack_detalle.setCurrentIndex(0)
-            self.lbl_panel_titulo.setText(tr("Detalle APU"))
+            self.lbl_panel_titulo.setText(tr("Detalle ACU"))
             self.lbl_panel_meta.setText("")
             return
         conn = get_db()
@@ -666,7 +666,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         rend_txt = f"{rend:.4f}".rstrip('0').rstrip('.') or '1'
         self.lbl_panel_titulo.setText(cu['descripcion'])
         self.lbl_panel_meta.setText(
-            tr("  ·  {unidad}  ·  Rend.: {rend}  ·  APU: {cu}").format(
+            tr("  ·  {unidad}  ·  Rend.: {rend}  ·  CU: {cu}").format(
                 unidad=cu['unidad'] or '?', rend=rend_txt,
                 cu=fmt(cu['costo_unitario'] or 0, self._moneda))
         )
@@ -785,8 +785,8 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         if not ids:
             return
         n = len(ids)
-        msg = (tr("¿Eliminar {n} APU de la biblioteca?").format(n=n) if n > 1
-               else tr("¿Eliminar este APU de la biblioteca?"))
+        msg = (tr("¿Eliminar {n} CU de la biblioteca?").format(n=n) if n > 1
+               else tr("¿Eliminar este CU de la biblioteca?"))
         res = QMessageBox.question(
             self, tr("Confirmar eliminación"),
             msg + "\n" + tr("Esta acción no se puede deshacer."),
@@ -832,7 +832,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         fecha = _dt.now().strftime("%Y%m%d_%H%M")
         sugerido = f"biblioteca_cu_{fecha}.json"
         path, _ = QFileDialog.getSaveFileName(
-            self, tr("Exportar biblioteca APU a JSON"), sugerido, "JSON (*.json)"
+            self, tr("Exportar Biblioteca CU a JSON"), sugerido, "JSON (*.json)"
         )
         if not path:
             return
@@ -845,7 +845,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
             return
         QMessageBox.information(
             self, tr("Exportado"),
-            tr("{n} APU exportados a:\n{path}\n\n"
+            tr("{n} costos unitarios exportados a:\n{path}\n\n"
                "El archivo incluye los ACU items con su recurso "
                "identificado por código (no por id local), por lo que se "
                "puede importar en otra instalación.").format(n=n, path=path)
@@ -855,7 +855,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         from core.catalogos_json import importar_biblioteca_json
         from PySide6.QtWidgets import QFileDialog, QMessageBox as _QMB
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("Importar biblioteca APU desde JSON"), "", "JSON (*.json)"
+            self, tr("Importar Biblioteca CU desde JSON"), "", "JSON (*.json)"
         )
         if not path:
             return
@@ -887,7 +887,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self.cargar()
         QMessageBox.information(
             self, tr("Importación completa"),
-            f"{r['msg']}\n" + tr("Total APU en archivo: {n}").format(n=r['n_total'])
+            f"{r['msg']}\n" + tr("Total CU en archivo: {n}").format(n=r['n_total'])
         )
 
     def _importar_bc3(self):
@@ -931,7 +931,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
     def _importar_delphin_sqlite(self):
         from PySide6.QtWidgets import QFileDialog, QMessageBox as _QMB
         path, _ = QFileDialog.getOpenFileName(
-            self, tr("Importar biblioteca APU desde Delphin Express"),
+            self, tr("Importar Biblioteca CU desde Delphin Express"),
             "", tr("Bases de datos Delphin (*.sqlite *.db)")
         )
         if not path:
@@ -971,7 +971,7 @@ class BibliotecaView(CatalogoTablaMixin, QWidget):
         self.cargar()
         QMessageBox.information(
             self, tr("Importación completa"),
-            tr("Biblioteca APU importada desde Delphin.\n\n"
+            tr("Biblioteca importada desde Delphin.\n\n"
                "  ACU origen:        {n_acs_origen}\n"
                "  Creados:           {n_creados}\n"
                "  Actualizados:      {n_actualizados}\n"
