@@ -88,12 +88,17 @@ def sembrar_catalogo(conn):
             'equipos':len(EQUIPOS),'apus':len(APUS),'componentes_apu':sum(len(x[5]) for x in APUS)}
 
 def main():
+    old_db,old_cfg=d.DB_PATH,cfg.DB_PATH
     fd,tmp=tempfile.mkstemp(suffix='.db'); os.close(fd); os.remove(tmp)
-    d.DB_PATH=tmp; cfg.DB_PATH=tmp
-    d.init_db()
-    for k,v in PERFIL.items(): d.set_config(k,v)
-    conn=d.get_db(); resumen=sembrar_catalogo(conn); conn.commit()
-    conn.execute('VACUUM'); conn.close(); os.replace(tmp,DESTINO)
-    print('escrito',DESTINO,os.path.getsize(DESTINO),'bytes',resumen)
+    try:
+        d.DB_PATH=tmp; cfg.DB_PATH=tmp
+        d.init_db()
+        for k,v in PERFIL.items(): d.set_config(k,v)
+        conn=d.get_db(); resumen=sembrar_catalogo(conn); conn.commit()
+        conn.execute('VACUUM'); conn.close(); os.replace(tmp,DESTINO)
+        print('escrito',DESTINO,os.path.getsize(DESTINO),'bytes',resumen)
+    finally:
+        d.DB_PATH=old_db; cfg.DB_PATH=old_cfg
+        if os.path.exists(tmp): os.remove(tmp)
 
 if __name__=='__main__': main()
