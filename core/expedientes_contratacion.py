@@ -320,8 +320,10 @@ def resolver_ruta_archivo_documento(archivo_ruta: str) -> Path:
     ruta = Path(archivo_ruta or "").expanduser()
     if ruta.is_absolute():
         return ruta
-    from core.config import USER_DATA_DIR
-    return USER_DATA_DIR / ruta
+    # Las rutas nuevas se guardan relativas a UPLOADS_DIR.parent
+    # (normalmente USER_DATA_DIR), que también es la raíz portable al resolver.
+    from core.config import UPLOADS_DIR
+    return UPLOADS_DIR.parent / ruta
 
 
 def actualizar_ruta_version_documento(conn: sqlite3.Connection, documento_id: int,
