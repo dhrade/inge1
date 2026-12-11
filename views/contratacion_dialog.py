@@ -11,7 +11,7 @@ from core.expedientes_contratacion import (
     agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,
     importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv,
     crear_documento,listar_documentos,listar_versiones_documento,
-    registrar_version_documento)
+    registrar_version_documento,actualizar_documento)
 
 
 class ContratacionDialog(QDialog):
@@ -24,7 +24,7 @@ class ContratacionDialog(QDialog):
         root.addWidget(QLabel(f"<b>Proyecto:</b> {nombre_proyecto or self.proyecto_id}"))
         top=QHBoxLayout()
         self.cmb_exp=QComboBox()
-        self.cmb_exp.currentIndexChanged.connect(self._cargar)
+        self.cmb_exp.currentIndexChanged.connect(self._cambiar_expediente)
         top.addWidget(QLabel("Expediente:"))
         top.addWidget(self.cmb_exp,1)
         self.btn_nuevo=QPushButton("Nuevo expediente")
@@ -84,8 +84,10 @@ class ContratacionDialog(QDialog):
         btn_version=QPushButton("Añadir versión"); btn_version.clicked.connect(self._nueva_version)
         btn_hist=QPushButton("Ver historial"); btn_hist.clicked.connect(self._ver_historial)
         btn_open=QPushButton("Abrir archivo"); btn_open.clicked.connect(self._abrir_documento)
+        btn_estado=QPushButton("Cambiar estado"); btn_estado.clicked.connect(self._estado_documento)
         docs_actions.addWidget(btn_doc); docs_actions.addWidget(btn_version)
-        docs_actions.addWidget(btn_hist); docs_actions.addWidget(btn_open); docs_actions.addStretch(1)
+        docs_actions.addWidget(btn_hist); docs_actions.addWidget(btn_open)
+        docs_actions.addWidget(btn_estado); docs_actions.addStretch(1)
         docs_layout.addLayout(docs_actions)
         self.tabla_docs=QTableWidget(0,7)
         self.tabla_docs.setHorizontalHeaderLabels(["Fase","Tipo","Documento","Versión","Estado","Fecha","Archivo"])
@@ -116,6 +118,10 @@ class ContratacionDialog(QDialog):
         idx=next((i for i,e in enumerate(self._expedientes) if e['id']==seleccionar),0)
         if self._expedientes: self.cmb_exp.setCurrentIndex(idx)
         self.cmb_exp.blockSignals(False)
+        self._cargar()
+        self._refrescar_documentos()
+
+    def _cambiar_expediente(self):
         self._cargar()
         self._refrescar_documentos()
 
@@ -340,3 +346,18 @@ class ContratacionDialog(QDialog):
                 "La ruta registrada no existe o el archivo fue movido. Registra una nueva versión con su ubicación actual.")
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(ruta))
+
+
+    def _estado_documento(self):
+        d=self._documento_actual()
+        if not d: return
+        opciones=["borrador","en_revision","vigente","reemplazado","anulado"]
+        actual=d["estado"] if d["estado"] in opciones else "vigente"
+        estado,ok=QInputDialog.getItem(self,"Estado documental","Selecciona:",opciones,opciones.index(actual),False)
+        if not ok: return
+        try:
+            with self._conn() as c:
+                actualizar_documento(c,d["id"],estado=estado)
+            self._refrescar_documentos()
+        except Exception as exc:
+            QMessageBox.warning(self,"No se pudo actualizar",str(exc))
