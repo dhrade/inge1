@@ -19,10 +19,11 @@ Vive en ``USER_DATA_DIR/backups/`` (ver ``core/config.py``).
 from __future__ import annotations
 
 import sqlite3
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from core.config import DB_PATH, BACKUPS_DIR
+from core.config import DB_PATH, BACKUPS_DIR, UPLOADS_DIR
 
 
 # Cuántos backups retener por etiqueta
@@ -45,6 +46,23 @@ def _nombre(label: str) -> str:
     return f"{label}-{now.strftime('%Y-%m-%dT%H-%M-%S')}.db"
 
 
+def _backup_adjuntos(dst_db: Path) -> Path:
+    """Crea ZIP atómico de los documentos del expediente junto al backup DB."""
+    origen = UPLOADS_DIR / "expedientes"
+    destino = dst_db.with_name(dst_db.stem + ".uploads.zip")
+    temporal = destino.with_name(destino.name + ".tmp")
+    try:
+        with zipfile.ZipFile(temporal, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            if origen.exists():
+                for fichero in origen.rglob("*"):
+                    if fichero.is_file():
+                        zf.write(fichero, fichero.relative_to(UPLOADS_DIR))
+        temporal.replace(destino)
+    except Exception:
+        temporal.unlink(missing_ok=True)
+        raise
+    return destino
+
 def crear_backup(label: str = 'manual') -> Path | None:
     """Crea un backup atómico de la BD activa.
 
@@ -60,6 +78,10 @@ def crear_backup(label: str = 'manual') -> Path | None:
     _ensure_dir()
     dst = BACKUPS_DIR / _nombre(label)
     if label == 'daily' and dst.exists():
+        try:
+            _backup_adjuntos(dst)  # refrescar adjuntos incorporados durante el día
+        except Exception:
+            pass
         return None
     if not DB_PATH.exists():
         return None
@@ -87,6 +109,14 @@ def crear_backup(label: str = 'manual') -> Path | None:
         except OSError:
             pass
         return None
+    try:
+        _backup_adjuntos(dst)
+    except Exception:
+        try:
+            dst.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None
     return dst
 
 
@@ -108,6 +138,7 @@ def rotar_backups() -> int:
         for viejo in archivos[max_n:]:
             try:
                 viejo.unlink()
+                viejo.with_name(viejo.stem + ".uploads.zip").unlink(missing_ok=True)
                 eliminados += 1
             except OSError:
                 pass
