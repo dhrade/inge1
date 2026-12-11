@@ -9,8 +9,8 @@ def test_seed_incluye_catalogos_independientes_y_apu(tmp_path, monkeypatch):
     conn=db.get_db()
     resumen=sembrar_catalogo(conn)
     conn.commit()
-    assert resumen=={"mano_obra":16,"materiales":8,"equipos":4,"apus":7,"componentes_apu":30}
-    assert conn.execute("SELECT COUNT(*) FROM catalogo_mano_obra").fetchone()[0]==16
+    assert resumen=={"mano_obra":17,"materiales":8,"equipos":4,"apus":7,"componentes_apu":30}
+    assert conn.execute("SELECT COUNT(*) FROM catalogo_mano_obra").fetchone()[0]==17
     assert conn.execute("SELECT COUNT(*) FROM catalogo_materiales").fetchone()[0]==8
     assert conn.execute("SELECT COUNT(*) FROM catalogo_equipos").fetchone()[0]==4
     assert conn.execute("SELECT COUNT(*) FROM biblioteca_cu").fetchone()[0]==7
