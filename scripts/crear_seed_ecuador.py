@@ -121,8 +121,8 @@ def sembrar_catalogo(conn):
             """INSERT INTO recursos
                (codigo,descripcion,tipo,unidad,precio,indice_inei,proveedor,
                 fuente_precio,fecha_precio,nota)
-               VALUES (?,?,?,?,0,'','','',?,?)""",
-            (codigo, descripcion, tipo, unidad, fecha, fuente)
+               VALUES (?,?,?,?,0,'','',?,?,?)""",
+            (codigo, descripcion, tipo, unidad, fuente, fecha, fuente)
         )
         recursos[(tipo, codigo)] = cur.lastrowid
 
