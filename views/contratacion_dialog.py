@@ -11,7 +11,8 @@ from core.expedientes_contratacion import (
     agregar_requisito,listar_requisitos,actualizar_requisito,eliminar_requisito,
     importar_requisitos_csv,exportar_requisitos_csv,crear_plantilla_requisitos_csv,
     crear_documento,listar_documentos,listar_versiones_documento,
-    registrar_version_documento,actualizar_documento)
+    registrar_version_documento,actualizar_documento,almacenar_archivo_documento,
+    actualizar_ruta_version_documento,resolver_ruta_archivo_documento,eliminar_documento)
 
 
 class ContratacionDialog(QDialog):
@@ -89,10 +90,10 @@ class ContratacionDialog(QDialog):
         docs_actions.addWidget(btn_hist); docs_actions.addWidget(btn_open)
         docs_actions.addWidget(btn_estado); docs_actions.addStretch(1)
         docs_layout.addLayout(docs_actions)
-        self.tabla_docs=QTableWidget(0,7)
-        self.tabla_docs.setHorizontalHeaderLabels(["Fase","Tipo","Documento","Versión","Estado","Fecha","Archivo"])
+        self.tabla_docs=QTableWidget(0,8)
+        self.tabla_docs.setHorizontalHeaderLabels(["Fase","Tipo","Documento","Requisito vinculado","Versión","Estado","Fecha","Archivo"])
         self.tabla_docs.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
-        self.tabla_docs.horizontalHeader().setSectionResizeMode(6,QHeaderView.Stretch)
+        self.tabla_docs.horizontalHeader().setSectionResizeMode(7,QHeaderView.Stretch)
         self.tabla_docs.setSelectionBehavior(QTableWidget.SelectRows)
         self.tabla_docs.setEditTriggers(QTableWidget.NoEditTriggers)
         docs_layout.addWidget(self.tabla_docs,1)
@@ -268,9 +269,10 @@ class ContratacionDialog(QDialog):
             self._documentos=listar_documentos(c,eid)
         self.tabla_docs.setRowCount(len(self._documentos))
         for row,d in enumerate(self._documentos):
-            vals=[d["fase"],d["tipo"],d["nombre"],
+            vinculo=f'Req. #{d["requisito_id"]}' if d.get("requisito_id") else "—"
+            vals=[d["fase"],d["tipo"],d["nombre"],vinculo,
                   f'v{d["numero_version"] or 0}',d["estado"],
-                  d["fecha_documento"],d["archivo_ruta"]]
+                  d["fecha_documento"],os.path.basename(d["archivo_ruta"] or "")]
             for col,val in enumerate(vals):
                 item=QTableWidgetItem(str(val or ""))
                 item.setData(Qt.UserRole,d["id"])
@@ -292,6 +294,14 @@ class ContratacionDialog(QDialog):
         if not ok: return
         tipo,ok=QInputDialog.getText(self,"Tipo de documento","Tipo / categoría:")
         if not ok: return
+        opciones=["— Sin vincular —"] + [
+            f'#{r["id"]} · {r["fase"] or "Sin fase"} · {r["requisito"]}'
+            for r in self._requisitos]
+        elegido,ok=QInputDialog.getItem(self,"Vincular al checklist",
+            "Requisito relacionado (opcional):",opciones,0,False)
+        if not ok: return
+        requisito_id=(self._requisitos[opciones.index(elegido)-1]["id"]
+                      if opciones.index(elegido)>0 else None)
         ruta,_=QFileDialog.getOpenFileName(self,"Seleccionar archivo del documento","",
             "Documentos (*.pdf *.doc *.docx *.xls *.xlsx *.odt *.ods *.jpg *.jpeg *.png);;Todos los archivos (*)")
         if not ruta: return
@@ -299,11 +309,23 @@ class ContratacionDialog(QDialog):
         if not ok: return
         fuente,ok=QInputDialog.getText(self,"Fuente","Fuente, URL o referencia:")
         if not ok: return
+        did=None
+        archivo_guardado=None
         try:
             with self._conn() as c:
-                crear_documento(c,eid,nombre,ruta,fase,tipo,fecha,fuente)
+                did=crear_documento(c,eid,nombre,"",fase,tipo,fecha,fuente,
+                                    requisito_id=requisito_id)
+                archivo_guardado=almacenar_archivo_documento(eid,did,1,ruta)
+                actualizar_ruta_version_documento(c,did,1,archivo_guardado)
             self._refrescar_documentos()
         except Exception as exc:
+            if did is not None:
+                try:
+                    with self._conn() as c: eliminar_documento(c,did)
+                except Exception: pass
+            if archivo_guardado:
+                try: os.remove(str(resolver_ruta_archivo_documento(archivo_guardado)))
+                except OSError: pass
             QMessageBox.warning(self,"No se pudo registrar",str(exc))
 
     def _nueva_version(self):
@@ -318,12 +340,21 @@ class ContratacionDialog(QDialog):
         if not ok: return
         nota,ok=QInputDialog.getText(self,"Observación","Nota de esta versión:")
         if not ok: return
+        numero=int(d["numero_version"] or 0)+1
+        archivo_guardado=None
         try:
+            archivo_guardado=almacenar_archivo_documento(
+                d["expediente_id"],d["id"],numero,ruta)
             with self._conn() as c:
-                numero=registrar_version_documento(c,d["id"],ruta,fecha,fuente,nota)
+                registrado=registrar_version_documento(
+                    c,d["id"],archivo_guardado,fecha,fuente,nota)
             self._refrescar_documentos()
-            QMessageBox.information(self,"Versión registrada",f"Se registró la versión {numero}. La versión anterior se conservó.")
+            QMessageBox.information(self,"Versión registrada",
+                f"Se guardó la versión {registrado} dentro de los datos de la aplicación. La anterior se conservó.")
         except Exception as exc:
+            if archivo_guardado:
+                try: os.remove(str(resolver_ruta_archivo_documento(archivo_guardado)))
+                except OSError: pass
             QMessageBox.warning(self,"No se pudo registrar la versión",str(exc))
 
     def _ver_historial(self):
@@ -340,8 +371,8 @@ class ContratacionDialog(QDialog):
     def _abrir_documento(self):
         d=self._documento_actual()
         if not d: return
-        ruta=d["archivo_ruta"] or ""
-        if not ruta or not os.path.isfile(ruta):
+        ruta=str(resolver_ruta_archivo_documento(d["archivo_ruta"] or ""))
+        if not d["archivo_ruta"] or not os.path.isfile(ruta):
             QMessageBox.warning(self,"Archivo no disponible",
                 "La ruta registrada no existe o el archivo fue movido. Registra una nueva versión con su ubicación actual.")
             return
