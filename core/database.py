@@ -1316,6 +1316,10 @@ def init_db():
     from core.fuentes_precios import migrar_fuentes_precios
     migrar_fuentes_precios(conn)
 
+    # Fuentes ecuatorianas e índices IPCO (los índices no son precios unitarios).
+    from core.fuentes_ecuador import migrar_fuentes_ecuador
+    migrar_fuentes_ecuador(conn)
+
     # APU externos se conservan como referencias, sin entrar en la biblioteca activa.
     from core.importar_referencias_excel import migrar_referencias_apu
     migrar_referencias_apu(conn)
