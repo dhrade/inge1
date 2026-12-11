@@ -133,3 +133,42 @@ def test_migracion_documental_es_idempotente_y_cascada(conn):
     assert conn.execute(
         "SELECT COUNT(*) FROM versiones_documento WHERE documento_id=?", (did,)
     ).fetchone()[0] == 0
+
+
+def test_archivos_se_copian_a_uploads_y_rutas_son_portables(tmp_path, conn, monkeypatch):
+    from core import config
+    from core.expedientes_contratacion import (
+        crear_documento, almacenar_archivo_documento,
+        actualizar_ruta_version_documento, resolver_ruta_archivo_documento,
+        registrar_version_documento, listar_documentos,
+    )
+    monkeypatch.setattr(config, "UPLOADS_DIR", tmp_path / "uploads")
+    origen = tmp_path / "planos.pdf"
+    origen.write_bytes(b"PDF de prueba")
+    eid = crear_expediente(conn, 1, "publica")
+    did = crear_documento(conn, eid, "Planos")
+    ruta_relativa = almacenar_archivo_documento(eid, did, 1, str(origen))
+    actualizar_ruta_version_documento(conn, did, 1, ruta_relativa)
+    assert not ruta_relativa.startswith("/")
+    destino = resolver_ruta_archivo_documento(ruta_relativa)
+    assert destino.is_file()
+    assert destino.read_bytes() == b"PDF de prueba"
+    origen_v2 = tmp_path / "planos_v2.pdf"
+    origen_v2.write_bytes(b"PDF version 2")
+    ruta_v2 = almacenar_archivo_documento(eid, did, 2, str(origen_v2))
+    assert registrar_version_documento(conn, did, ruta_v2) == 2
+    docs = listar_documentos(conn, eid)
+    assert docs[0]["archivo_ruta"] == ruta_v2
+    assert resolver_ruta_archivo_documento(ruta_relativa).read_bytes() == b"PDF de prueba"
+
+
+def test_documento_solo_puede_vincular_requisito_del_mismo_expediente(conn):
+    from core.expedientes_contratacion import crear_documento, actualizar_documento
+    eid1 = crear_expediente(conn, 1, "publica")
+    eid2 = crear_expediente(conn, 1, "privada")
+    requisito_ajeno = agregar_requisito(conn, eid2, "Requisito de otro expediente")
+    with pytest.raises(ValueError):
+        crear_documento(conn, eid1, "Documento", requisito_id=requisito_ajeno)
+    did = crear_documento(conn, eid1, "Documento")
+    with pytest.raises(ValueError):
+        actualizar_documento(conn, did, requisito_id=requisito_ajeno)
