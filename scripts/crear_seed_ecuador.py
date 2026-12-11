@@ -35,7 +35,7 @@ EQUIPOS=[
  ('RETRO','Retroexcavadora','h'),('EST-TOTAL','Estación total y accesorios','h')]
 ALIAS={'ALBANIL':'MO-ALB','PEON':'MO-PEON','MAMPOSTERO':'MO-MAM','AY-ALB':'MO-AY-ALB',
        'ENLUCIDOR':'MO-ENL','FIERRERO':'MO-FIER','AY-FIERRERO':'MO-AY-FIER',
-       'OP-RETRO':'MO-OP-EXC','TOPOGRAFO':'MO-TOPO','CADENERO':'MO-CADENERO'}
+       'OP-RETRO':'MO-OP-RETRO','TOPOGRAFO':'MO-TOPO','CADENERO':'MO-CADENERO'}
 # código, descripción, unidad, especialidad, rendimiento/8h, (tipo,código,cantidad,cuadrilla)
 APUS=[
  ('EC-HOR-001',"Hormigón simple f'c=210 kg/cm² preparado en obra",'m3','Estructuras y hormigones',8,
@@ -66,6 +66,8 @@ def sembrar_catalogo(conn):
           (desc,salario,recursos[('MO',codigo)]))
     recurso('MO-CADENERO','Cadenero (sin salario de referencia cargado)','MO','hh',
             'Sin salario de referencia; completar por usuario')
+    recurso('MO-OP-RETRO','Operador de retroexcavadora (sin salario de referencia cargado)','MO','hh',
+            'Sin salario específico de retroexcavadora; completar por usuario')
     for codigo,desc,unidad in MATERIALES:
         recurso(codigo,desc,'MAT',unidad,'Precio pendiente de cotización')
     for codigo,desc,unidad in EQUIPOS:
@@ -84,7 +86,7 @@ def sembrar_catalogo(conn):
             conn.execute("""INSERT INTO biblioteca_acu_items
               (cu_id,recurso_id,cuadrilla,cantidad,precio) VALUES (?,?,?,?,NULL)""",
               (cur.lastrowid,rid,cuadrilla,cantidad))
-    return {'mano_obra':len(SALARIOS)+1,'materiales':len(MATERIALES),
+    return {'mano_obra':len(SALARIOS)+2,'materiales':len(MATERIALES),
             'equipos':len(EQUIPOS),'apus':len(APUS),'componentes_apu':sum(len(x[5]) for x in APUS)}
 
 def main():
