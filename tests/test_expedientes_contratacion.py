@@ -78,3 +78,38 @@ def test_crear_plantilla_csv(tmp_path):
     ruta = tmp_path / "plantilla.csv"
     crear_plantilla_requisitos_csv(str(ruta))
     assert "requisito" in ruta.read_text(encoding="utf-8-sig").splitlines()[0]
+
+
+def test_documento_y_versiones_se_conservan(conn):
+    from core.expedientes_contratacion import (
+        crear_documento, listar_documentos, listar_versiones_documento,
+        registrar_version_documento,
+    )
+    eid = crear_expediente(conn, 1, "publica")
+    rid = agregar_requisito(conn, eid, "Planos aprobados", fase="preparatoria")
+    did = crear_documento(
+        conn, eid, "Planos arquitectónicos", "/tmp/planos_v1.pdf",
+        fase="preparatoria", tipo="Planos", fecha_documento="2026-12-01",
+        fuente="Expediente técnico", requisito_id=rid,
+    )
+    assert registrar_version_documento(
+        conn, did, "/tmp/planos_v2.pdf", "2026-12-08",
+        "Revisión técnica", "Se corrigieron cotas",
+    ) == 2
+    doc = listar_documentos(conn, eid)[0]
+    assert doc["id"] == did
+    assert doc["numero_version"] == 2
+    assert doc["archivo_ruta"] == "/tmp/planos_v2.pdf"
+    versiones = listar_versiones_documento(conn, did)
+    assert [v["numero_version"] for v in versiones] == [2, 1]
+    assert versiones[1]["archivo_ruta"] == "/tmp/planos_v1.pdf"
+
+
+def test_documento_rechaza_nombre_vacio_y_version_sin_ruta(conn):
+    from core.expedientes_contratacion import crear_documento, registrar_version_documento
+    eid = crear_expediente(conn, 1)
+    with pytest.raises(ValueError):
+        crear_documento(conn, eid, "  ")
+    did = crear_documento(conn, eid, "Acta", "/tmp/acta.pdf")
+    with pytest.raises(ValueError):
+        registrar_version_documento(conn, did, "  ")
