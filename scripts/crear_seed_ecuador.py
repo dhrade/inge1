@@ -91,7 +91,9 @@ def sembrar_catalogo(conn):
 
 def main():
     old_db,old_cfg=d.DB_PATH,cfg.DB_PATH
-    fd,tmp=tempfile.mkstemp(suffix='.db'); os.close(fd); os.remove(tmp)
+    # Crear el temporal junto al destino para evitar mover entre unidades en Windows.
+    fd,tmp=tempfile.mkstemp(prefix='.presupuesto_ec_seed_',suffix='.db',dir=RAIZ)
+    os.close(fd); os.remove(tmp)
     try:
         d.DB_PATH=tmp; cfg.DB_PATH=tmp
         d.init_db()
