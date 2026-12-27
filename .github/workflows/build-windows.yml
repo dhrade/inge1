@@ -1,26 +1,24 @@
 name: Build Windows
 
-# Cuándo correr este workflow:
-#   - Push de un tag versión vX.Y.Z  → build automático + sube a Releases
-#   - Manualmente desde la pestaña Actions de GitHub (workflow_dispatch)
+# Presupuesto Ec para Windows 10/11 x64.
+# Se ejecuta al actualizar la rama de trabajo y también manualmente.
 on:
   push:
-    tags:
-      - 'v*'
+    branches: ['presupuesto-ec']
+    tags: ['v*']
   workflow_dispatch:
 
-# Permiso para que el GITHUB_TOKEN automático pueda crear releases.
-# Sin esto, action-gh-release falla con 403.
 permissions:
   contents: write
 
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
+    name: Windows x64 · pruebas + instalador
     runs-on: windows-latest
-    env:
-      # Se rellena solo si agregaste los secretos R2_* en el repo. Si no están,
-      # el paso de R2 se salta y el build sigue igual (GitHub Releases).
-      HAS_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' }}
 
     steps:
       - name: Checkout código
@@ -33,137 +31,119 @@ jobs:
           cache: 'pip'
 
       - name: Instalar dependencias
-        shell: bash
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install pytest
 
-      # Modelo de embeddings RAG Fase 2 (model2vec int8, ~147 MB). Gitignored →
-      # se baja de R2. Tolerante: si falla/no está, el .spec lo omite y la app
-      # degrada a fuzzy (Fase 1). Súbelo a R2 antes del release (RELEASE_CHECKLIST).
-      # Modelo de búsqueda semántica (opcional): sin la variable de repositorio
-      # RAG_MODEL_URL el binario sale sin él y usa la búsqueda difusa.
+      - name: Comprobar sintaxis y ejecutar pruebas de Ecuador
+        shell: pwsh
+        run: |
+          python -m compileall -q core views tests
+          python -m pytest -q `
+            tests/test_perfil_ecuador.py `
+            tests/test_apu_ec.py `
+            tests/test_formula_ec.py `
+            tests/test_normativa_ec.py `
+            tests/test_indices_catalogo_ec.py `
+            tests/test_cuadrillas_ec.py `
+            tests/test_cuadrillas_fsr.py `
+            tests/test_catalogos_independientes.py `
+            tests/test_fuentes_precios.py `
+            tests/test_fuentes_ecuador.py `
+            tests/test_importar_referencias_excel.py `
+            tests/test_catalogo_obras.py `
+            tests/test_catalogo_cpc.py `
+            tests/test_expedientes_contratacion.py `
+            tests/test_backup_expedientes.py `
+            tests/test_seed_ecuador.py `
+            tests/test_icono_producto.py
+
+      # Modelo opcional: si no existe RAG_MODEL_URL, la app usa búsqueda difusa.
       - name: Modelo de búsqueda semántica (opcional)
-        shell: bash
+        shell: pwsh
         env:
           RAG_MODEL_URL: ${{ vars.RAG_MODEL_URL }}
         run: |
-          if [ -n "$RAG_MODEL_URL" ]; then
-            mkdir -p resources/models
-            curl -fsSL "$RAG_MODEL_URL" -o /tmp/m2v.tar.gz \
-              && tar -xzf /tmp/m2v.tar.gz -C resources/models/ \
-              && echo "modelo RAG OK" \
-              || echo "::warning::no se pudo bajar el modelo; se usará la búsqueda difusa"
-          else
-            echo "RAG_MODEL_URL no definida: sin modelo semántico (búsqueda difusa)"
-          fi
+          if ($env:RAG_MODEL_URL) {
+            New-Item -ItemType Directory -Force resources/models | Out-Null
+            try {
+              Invoke-WebRequest -Uri $env:RAG_MODEL_URL -OutFile "$env:TEMP\m2v.tar.gz"
+              tar -xzf "$env:TEMP\m2v.tar.gz" -C resources/models/
+              Write-Host "Modelo RAG descargado."
+            } catch {
+              Write-Warning "No se pudo descargar el modelo; se usará búsqueda difusa: $_"
+            }
+          } else {
+            Write-Host "RAG_MODEL_URL no definida: se usará búsqueda difusa."
+          }
 
-      - name: Compilar con PyInstaller
-        shell: bash
+      - name: Compilar aplicación con PyInstaller
+        shell: pwsh
         run: |
           pyinstaller ingepresupuestos.spec --noconfirm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-Not (Test-Path "dist\ingepresupuestos\ingepresupuestos.exe")) {
+            throw "No se generó el ejecutable principal."
+          }
+          if (-Not (Test-Path "dist\ingepresupuestos\_internal")) {
+            throw "No se generó la carpeta de dependencias _internal."
+          }
 
-      - name: Listar resultado
-        shell: bash
-        run: |
-          ls -la dist/
-          du -sh dist/ingepresupuestos/
-
-      # ── Construir el INSTALADOR con Inno Setup ─────────────────────────────
-      # Windows runner trae Inno Setup 6 preinstalado en C:\Program Files (x86)\Inno Setup 6\
-      # Compilamos installer\ingepresupuestos.iss pasando la versión desde el tag.
-      # Output: dist\ingepresupuestos-setup-vX.Y.Z.exe
-      - name: Extraer versión del tag (o usar default)
-        id: ver
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/v}"
-          else
-            VERSION=$(grep '^CURRENT_VERSION' core/update_manager.py | head -1 | cut -d'"' -f2)
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Compilando installer para versión: $VERSION"
-
-      - name: Compilar instalador con Inno Setup
+      # Smoke test real del .exe empaquetado, no solo del código fuente.
+      - name: Prueba de arranque del ejecutable
         shell: pwsh
         run: |
-          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          if (-Not (Test-Path $iscc)) {
-            $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $exe = (Resolve-Path "dist\ingepresupuestos\ingepresupuestos.exe").Path
+          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 20
+          $p.Refresh()
+          if ($p.HasExited) {
+            throw "La aplicación terminó durante la prueba de arranque. Código: $($p.ExitCode)"
           }
-          if (-Not (Test-Path $iscc)) {
-            Write-Error "Inno Setup no encontrado"
-            exit 1
+          Stop-Process -Id $p.Id -Force
+          Write-Host "El ejecutable permaneció activo durante 20 segundos."
+
+      - name: Extraer versión
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}" -like "refs/tags/v*") {
+            $version = "${{ github.ref }}".Substring(11)
+          } else {
+            $line = Select-String -Path "core/update_manager.py" -Pattern '^CURRENT_VERSION\s*=\s*"([^"]+)"'
+            if (-Not $line) { throw "No se pudo leer CURRENT_VERSION." }
+            $version = $line.Matches[0].Groups[1].Value
           }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Versión: $version"
+
+      - name: Compilar instalador Windows (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-Not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          if (-Not (Test-Path $iscc)) { throw "Inno Setup 6 no está instalado en el runner." }
           & $iscc "/DMyAppVersion=${{ steps.ver.outputs.version }}" "installer\ingepresupuestos.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = "dist\PresupuestoEc-setup-v${{ steps.ver.outputs.version }}.exe"
+          if (-Not (Test-Path $installer)) { throw "No se generó el instalador esperado: $installer" }
 
-      # ── Empaquetar MSIX para la Microsoft Store ────────────────────────────
-      # Se hace DESPUÉS de Inno Setup y del ZIP para no meter el manifiesto en
-      # esos paquetes. El .msix se sube SIN FIRMAR: Microsoft lo firma al
-      # publicar en la Store. makeappx.exe viene con el Windows SDK del runner.
-      - name: Empaquetar MSIX (Microsoft Store)
-        shell: pwsh
-        run: |
-          & "installer\msix\package-msix.ps1" `
-            -Version "${{ steps.ver.outputs.version }}" `
-            -DistDir "dist\ingepresupuestos" `
-            -Output "dist\PresupuestoEc-${{ steps.ver.outputs.version }}.msix"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Listar archivos generados
-        shell: bash
-        run: |
-          ls -lh dist/
-
-      - name: Subir artifacts (descargables desde la corrida)
+      - name: Publicar artefacto instalable
         uses: actions/upload-artifact@v4
         with:
-          name: ingepresupuestos-windows
-          path: dist/ingepresupuestos-setup-v*.exe
-          retention-days: 3
+          name: presupuesto-ec-windows-x64
+          path: dist/PresupuestoEc-setup-v${{ steps.ver.outputs.version }}.exe
+          if-no-files-found: error
+          retention-days: 14
 
-      # El .msix va SOLO a Partner Center (Microsoft Store) — no es un binario
-      # público, así que no se publica en el Release ni en R2. Se guarda como
-      # artifact aparte. Retención CORTA a propósito: con el repo privado
-      # (2026-08) el almacenamiento de artifacts está limitado a 500 MB y un
-      # solo .msix pesa ~313 MB — a 90 días, dos releases seguidos bloqueaban
-      # los uploads de Actions. Subirlo a Partner Center dentro de la semana.
-      - name: Subir MSIX (artifact para Partner Center)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ingepresupuestos-msix
-          path: dist/PresupuestoEc-*.msix
-          retention-days: 7
-
-      # Si el workflow se disparó por tag (v0.5.0, v1.0.0, etc.),
-      # publica el instalador en la sección Releases del repo. Windows se
-      # entrega SOLO como instalador .exe y como .msix de la Store: la 3.0
-      # retiró el .zip portable (decisión del autor, 2026-08-15).
+      # El MSIX queda fuera de esta primera fase: primero validamos el instalador
+      # de escritorio en Windows real; Store/Partner Center se aborda después.
       - name: Publicar en Releases (solo en tags)
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/ingepresupuestos-setup-v*.exe
+          files: dist/PresupuestoEc-setup-v${{ steps.ver.outputs.version }}.exe
           generate_release_notes: true
-
-      # ── Subir a Cloudflare R2 (opcional: requiere los secretos R2_*) ───────
-      # Sube el instalador Windows. El job de Linux es el que arma y sube
-      # version.json (espera a que estos archivos existan en R2).
-      - name: Subir binarios Windows a R2
-        if: ${{ env.HAS_R2 == 'true' && startsWith(github.ref, 'refs/tags/') }}
-        shell: bash
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-        run: |
-          set -e
-          V="${{ steps.ver.outputs.version }}"
-          EP="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          aws s3 cp "dist/ingepresupuestos-setup-v${V}.exe" "s3://ingepresupuestos-downloads/v${V}/" --endpoint-url "$EP"
-          # El .msix NO se sube a R2 ni al Release: es solo para Partner Center
-          # (Microsoft Store). Queda como artifact de la corrida (ver retención).
-          echo "✓ instalador Windows subido a R2/v${V}/"
