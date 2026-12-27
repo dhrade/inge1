@@ -79,6 +79,11 @@ jobs:
             Write-Host "RAG_MODEL_URL no definida: se usará búsqueda difusa."
           }
 
+      - name: Verificar recursos de marca Windows
+        shell: pwsh
+        run: |
+          if (-Not (Test-Path "resources\\icons\\presupuesto-ec.svg")) { throw "Falta el SVG de marca." }
+
       - name: Compilar aplicación con PyInstaller
         shell: pwsh
         run: |
