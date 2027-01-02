@@ -80,7 +80,7 @@ RestartApplications=no
 ; Mínimo Windows 10. El bundle PyInstaller no anda en 8 ni 7.
 MinVersion=10.0
 
-; Asociación de archivos .db (icono de documento branded, ver ; No se registra una asociación global para .db: son archivos SQLite
+; No se registra una asociación global para .db: son archivos SQLite
 ; usados por muchas aplicaciones y no deben secuestrarse sus asociaciones.
 
 
